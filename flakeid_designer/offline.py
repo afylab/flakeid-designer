@@ -394,19 +394,23 @@ class Offline:
                 _log("the share is not reachable: offline (the stacks kept on this computer)")
             self.offline = True
             return
-        if was or first:
-            # back (or starting): the runs found again, then the changes made here uploaded before the page is served
-            # from the share again
-            if was:
-                _log("the share is back: uploading the changes made here")
-                try:
-                    self.S.scan()
-                except Exception as e:
-                    _log(f"run search failed: {e}")
-            else:
-                self.S.first_scan.wait(120)
+        if was:
+            _log("the share is back: uploading the changes made here")
+        elif first:
+            self.S.first_scan.wait(120)
+        # the changes made here uploaded before the page is served from the share again
+        t0 = time.time()
         self.sync()
         self.offline = False
+        if was:
+            # (2026-11-28) the runs walked again in the background: before, the whole walk of the share came first
+            # (1-2 min over the VPN) and the page stayed offline meanwhile; the run list is this computer's copy
+            # (runs_cache) until the walk ends
+            _log(f"online again ({time.time() - t0:.0f} s after the share answered)")
+            try:
+                self.S.refresh_runs(wait=0)
+            except Exception as e:
+                _log(f"run search failed: {e}")
         if was or first or self.want_pack or time.time() - self.last_pack_t >= PACK_S:
             self.want_pack = False
             self.pack_all()
