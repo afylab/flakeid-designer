@@ -50,7 +50,7 @@ DONE = {"finalized", "final", "done", "archived", "finished"}     # stack status
 RECENT_DAYS = 30
 MAX_FILE = 25 * 2 ** 20                          # attachments bigger than this stay on the share
 VIEW_KEYS = (("img", "nat"), ("img_look", "look"), ("img_c8", "c8"), ("img_dt", "dt"), ("img_ir", "ir"), ("img_mos", "mos"),
-             ("img_mos_look", "moslook"))
+             ("img_mos_look", "moslook"), ("img_mos_c8", "mosc8"))
 HASHED = re.compile(r"_(?=[0-9]*[a-f])[0-9a-f]{10}\.[a-z]+$")
 STACKFILE_PART = re.compile(r"^[A-Za-z0-9_.~@+-]{1,200}$")
 

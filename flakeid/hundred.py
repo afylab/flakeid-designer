@@ -912,6 +912,25 @@ def _mosaic_write_info(path, rows, res, M, files):
                                     gain=np.round(res["gain"], 4).tolist()), separators=(",", ":")))
 
 
+def mosaic_c8(image, weight, tc):
+    """(2026-11-29) A terrace mosaic's high-contrast view, as the single pictures' c8 (analyse): the mosaic over the main
+    picture's terrace colour tc (its _regions.json terrace_rgb, the same linear units), 0.92 .. 1.08 stretched to
+    0 .. 255; uncovered parts black.  Shows the terrace's steps and residue across the fields."""
+    r = cv2.GaussianBlur(image / np.maximum(np.asarray(tc, np.float32), 1.0), (0, 0), 1.0)
+    c8 = _u8((r - 0.92) / 0.16)
+    c8[weight <= 1e-6] = 0
+    return c8
+
+
+def _terrace_rgb(out, stem):
+    """The main picture's terrace colour (linear) from its <stem>_regions.json, or None."""
+    try:
+        tc = json.loads((Path(out) / f"{stem}_regions.json").read_text(encoding="utf-8")).get("terrace_rgb")
+        return [float(v) for v in tc] if tc and len(tc) == 3 and min(tc) > 0 else None
+    except (OSError, ValueError, TypeError):
+        return None
+
+
 def stitch_100x_mosaics(folder, out, mains, gain, material, quality=100, log=print):
     """Each flake's terrace mosaic (flakeid.scope: <piece>_100x_mosaic.csv, fields <main>_mNN.tif) stitched
     (flakeid.fieldmosaic.stitch) and written as <viewer>/100x/<main>_mosaic.jpg (+ preview, + _mosaic.json) with the main
@@ -955,6 +974,15 @@ def stitch_100x_mosaics(folder, out, mains, gain, material, quality=100, log=pri
             cv2.imwrite(str(Path(out) / "preview" / f"{stem}_mosaic_look.jpg"),
                         cv2.resize(lk, (480, max(1, int(480 * lk.shape[0] / lk.shape[1]))), interpolation=cv2.INTER_AREA),
                         jpeg_params(min(quality, DIAG_QUALITY)))
+            # high contrast around the main picture's terrace (as its _c8.jpg): the terrace's steps across the fields
+            tc = _terrace_rgb(out, stem)
+            if tc is not None:
+                c8 = cv2.cvtColor(mosaic_c8(res["image"], res["weight"], tc), cv2.COLOR_RGB2BGR)
+                cv2.imwrite(str(Path(out) / f"{stem}_mosaic_c8.jpg"), c8, jpeg_params(min(quality, MOSAIC_QUALITY)))
+                cv2.imwrite(str(Path(out) / "preview" / f"{stem}_mosaic_c8.jpg"),
+                            cv2.resize(c8, (480, max(1, int(480 * c8.shape[0] / c8.shape[1]))), interpolation=cv2.INTER_AREA),
+                            jpeg_params(min(quality, DIAG_QUALITY)))
+                del c8
             _mosaic_write_info(Path(out) / f"{stem}_mosaic.json", rows, res, M, [r["file"] for r in rows])
             done[main] = [r["file"] for r in rows[1:]]
             log(f"  {stem}: mosaic of {len(rows)} fields ({res['n_pairs_used']} of {len(res['pairs'])} overlaps matched) -> {stem}_mosaic.jpg")
@@ -1357,6 +1385,8 @@ def _attach_mosaics(vdir, H):
                 e.update(mos=f"100x/{stem}_mosaic.jpg", mp=f"100x/preview/{stem}_mosaic.jpg")
                 if (vdir / "100x" / f"{stem}_mosaic_look.jpg").is_file():
                     e.setdefault("look", {}).update(mos=f"100x/{stem}_mosaic_look.jpg", mp=f"100x/preview/{stem}_mosaic_look.jpg")
+                if (vdir / "100x" / f"{stem}_mosaic_c8.jpg").is_file():       # (high contrast, 2026-11-29)
+                    e.update(mos_c8=f"100x/{stem}_mosaic_c8.jpg")
                 try:
                     g = json.loads((vdir / "100x" / f"{stem}_mosaic.json").read_text())
                     e.update(mos_n=len(g["fields"]), mos_um=g["size_um"])

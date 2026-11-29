@@ -176,7 +176,7 @@ def pack_views(cat, src: Path, out: Path, log=print):
     """Replace each flake's img / img_c8 / img_dt / img_ir (file names) with {s: sheet file, x, y, w, h}."""
     sheets = []
     for f in cat["flakes"]:                         # (terrace mosaics: too big for sheets; in one-file bundles only)
-        f.pop("img_mos", None), f.pop("mos", None), f.pop("img_mos_look", None)
+        f.pop("img_mos", None), f.pop("mos", None), f.pop("img_mos_look", None), f.pop("img_mos_c8", None)
     for key in ("img", "img_look", "img_c8", "img_dt", "img_ir"):
         items = [f for f in cat["flakes"] if f.get(key)]
         tag = {"img": "nat", "img_look": "look", "img_c8": "c8", "img_dt": "dt", "img_ir": "ir"}[key]
@@ -231,7 +231,7 @@ def view_files(cat, src: Path, out: Path, log=print, workers=6, prog=None):
     x100_<view>_<flake>_<hash>.jpg (view_bytes; in threads: OpenCV works outside Python's lock)."""
     from concurrent.futures import ThreadPoolExecutor
     jobs = [(f, key, tag) for key, tag in (("img", "nat"), ("img_look", "look"), ("img_c8", "c8"), ("img_dt", "dt"), ("img_ir", "ir"),
-                                           ("img_mos", "mos"), ("img_mos_look", "moslook"))
+                                           ("img_mos", "mos"), ("img_mos_look", "moslook"), ("img_mos_c8", "mosc8"))
             for f in cat["flakes"] if isinstance(f.get(key), str)]
 
     def one(job):
@@ -613,7 +613,7 @@ def update(a, pieces, final: Path, run, run_folder=None):
         for stem, v in todo.items():                    # (a flake made again but left out now keeps its old entry)
             lo[stem] = (lo.get(stem, set()) - v) | {x for x in cat.get("left_out", {}).get(stem, [])
                                                      if f"{run}:{stem}-f{x:04d}" not in old_ids}
-        views = [f[k] for f in flakes for k in ("img", "img_look", "img_c8", "img_dt", "img_ir", "img_mos", "img_mos_look")
+        views = [f[k] for f in flakes for k in ("img", "img_look", "img_c8", "img_dt", "img_ir", "img_mos", "img_mos_look", "img_mos_c8")
                  if isinstance(f.get(k), str)]
         atlases, thumbs = bundle["atlases"] + atl, bundle["thumbs"] + cat["thumbs"]
         files = (atlases + [t["file"] for t in thumbs] + [s["file"] for s in bundle["scans"].values()] + views

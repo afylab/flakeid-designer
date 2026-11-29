@@ -840,6 +840,7 @@ def _pieces(a, out, flakes, cutouts, scans, thumbs, screens, stage):
                 img_ir = f"100x/{stem}_{Path(e['ir']).name}"
                 stage.copy(viewer / e["ir"], out / img_ir)
             img_mos, mos, img_mos_look = None, None, None   # the whole terrace (the scan's mosaic, flakeid.fieldmosaic)
+            img_mos_c8 = None                               # (and its high-contrast view, scans from 2026-11-29)
             mj = viewer / re.sub(r"\.jpg$", ".json", e["mos"]) if e.get("mos") else None
             if mj is not None and mj.is_file() and (viewer / e["mos"]).is_file():
                 try:                                        # placed in the main picture's pixels: same scale, main at 0,0
@@ -854,8 +855,12 @@ def _pieces(a, out, flakes, cutouts, scans, thumbs, screens, stage):
                     if lkm and (viewer / lkm).is_file():
                         img_mos_look = f"100x/{stem}_{Path(lkm).name}"
                         stage.copy(viewer / lkm, out / img_mos_look)
+                    mc8 = e.get("mos_c8")
+                    if mc8 and (viewer / mc8).is_file():
+                        img_mos_c8 = f"100x/{stem}_{Path(mc8).name}"
+                        stage.copy(viewer / mc8, out / img_mos_c8)
                 except (OSError, ValueError, KeyError, TypeError):
-                    img_mos, mos, img_mos_look = None, None, None
+                    img_mos, mos, img_mos_look, img_mos_c8 = None, None, None, None
             terr = dict(id=f"{fidc}.a", t=ti["t"], tlo=ti["t"], thi=ti["t"], alt=ti["alt"], layers=ti["layers"],
                         area=t_area, d=round(2 * float(dist.max()) * float(R["px_um"]), 1),
                         L=t10["L"], W=t10["W"], c=[int(round((tx - x0) * k)), int(round((ty - y0) * k))],
@@ -881,6 +886,7 @@ def _pieces(a, out, flakes, cutouts, scans, thumbs, screens, stage):
                                **(dict(img_look=img_look) if img_look else {}),
                                **(dict(img_mos=img_mos, mos=mos) if img_mos else {}),
                                **(dict(img_mos_look=img_mos_look) if img_mos and img_mos_look else {}),
+                               **(dict(img_mos_c8=img_mos_c8) if img_mos and img_mos_c8 else {}),
                                # (IR on another of its pictures only: a bundle update does not look for it again)
                                **(dict(ir_none=True) if img_ir is None and any(q.get("ir") for q in imgs) else {}),
                                frame=dict(w=Ww, h=Hh, x0=X0, y0=Y0, k=k, thumb=len(thumbs) - 1),

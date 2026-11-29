@@ -156,11 +156,22 @@ def photo_entry(p, fn):
                 h=int(p["h"]) if num(p.get("h")) else None)
 
 
+_STEP_T = {}                                         # step.json path -> (mtime_ns, size, its time): read once per change
+
+
 def _step_time(d):
+    """A step's time (its step.json taken / at), for ordering; read again only when the file changes (the share)."""
+    p = Path(d) / "step.json"
     try:
-        j = json.loads((Path(d) / "step.json").read_text(encoding="utf-8"))
-        return float(j.get("taken") or j.get("at") or 0)
-    except (OSError, ValueError, TypeError):
+        st = p.stat()
+        c = _STEP_T.get(str(p))
+        if c and c[0] == st.st_mtime_ns and c[1] == st.st_size:
+            return c[2]
+        j = json.loads(p.read_text(encoding="utf-8"))
+        t = float(j.get("taken") or j.get("at") or 0)
+        _STEP_T[str(p)] = (st.st_mtime_ns, st.st_size, t)
+        return t
+    except (OSError, ValueError, TypeError, AttributeError):
         return 0.0
 
 

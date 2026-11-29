@@ -115,6 +115,7 @@ def page(server):  # noqa: F811
         pg.on("dialog", lambda d: d.accept())
         pg.goto(server["url"] + "/")
         pg.wait_for_function("typeof markPicked==='function'&&typeof loadStack==='function'")
+        pg.wait_for_load_state("networkidle")         # (the page's own start-up loads done: they would replace the stack)
         yield pg, errs
         b.close()
 
@@ -176,4 +177,31 @@ def test_planned_outline_off_in_fabrication(page):
       enterView("finalize");$("bPlanned").click();r.push(["finalize on",showPlanned]);enterView("stack");enterView("finalize");r.push(["finalize again",showPlanned]);return r}""")
     assert got == [["stack", True, "true"], ["finalize", False, "false"], ["stack", True, "true"],
                    ["finalize on", True], ["finalize again", True]]
+    assert not errs, errs
+
+
+# ---------------------------------------------------------------- 5a: high-contrast terrace mosaics
+def test_mosaic_c8():
+    from flakeid import hundred as H
+    tc = [600.0, 2400.0, 1600.0]
+    img = np.ones((40, 80, 3), np.float32) * np.array(tc, np.float32)
+    img[:, 40:] *= 1.04                                  # (a step of +4 % on the second field)
+    w = np.ones((40, 80), np.float32)
+    w[:, 75:] = 0                                        # (not covered)
+    c8 = H.mosaic_c8(img, w, tc)
+    assert abs(int(c8[20, 10, 0]) - 128) <= 2 and c8[20, 60, 0] > 180 and (c8[:, 76:] == 0).all()
+
+
+def test_whole_terrace_high_contrast_url():
+    assert 'function mosRef(f){return IMG.mosC8&&f.img_mos_c8?f.img_mos_c8:(f.img_mos_look||f.img_mos)}' in HTML
+    assert 'img_mos_c8:f.img_mos_c8?ref(f.img_mos_c8):null' in HTML
+    assert '("img_mos_c8", "mosc8")' in (ROOT / "flakeid_designer" / "offline.py").read_text(encoding="utf-8")
+
+
+def test_whole_terrace_high_contrast_toggle(page):
+    pg, errs = page
+    got = pg.evaluate("""()=>{const f={img_mos:"m.jpg",img_mos_look:"ml.jpg",img_mos_c8:"mc.jpg"};IMG.f=f;IMG.mode="mos";IMG.mosC8=false;
+      window.showImg=()=>{};const r=[mosRef(f)];$("imgC8").onclick();r.push(mosRef(f),IMG.mode);$("imgC8").onclick();r.push(mosRef(f));
+      IMG.mosC8=true;r.push(mosRef({img_mos:"m2.jpg"}));return r}""")
+    assert got == ["ml.jpg", "mc.jpg", "mos", "ml.jpg", "m2.jpg"]
     assert not errs, errs
