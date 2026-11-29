@@ -956,27 +956,47 @@ def add_to_session(lys, layout_block, view_block):
 IMG_ANN = re.compile(r"[ \t]*<annotation>\s*<class>img::Object</class>.*?</annotation>[ \t]*\n?", re.S)
 
 
-def replace_session_pictures(lys, images):
+def view_layout_stems(text):
+    """[(view match, [file stems of the layouts it shows], its title)] of a session's text."""
+    files = {xu.unescape(n): xu.unescape(f) for n, f in re.findall(
+        r"<layout>\s*<name>(.*?)</name>\s*<file-path>(.*?)</file-path>", text, re.S)}
+    out = []
+    for v in re.finditer(r"<view>.*?</view>", text, re.S):
+        refs = [xu.unescape(r) for r in re.findall(r"<layout-ref>(.*?)</layout-ref>", v.group(0), re.S)]
+        t = re.search(r"<title>(.*?)</title>", v.group(0), re.S)
+        out.append((v, [os.path.splitext(os.path.basename(files.get(r, r).replace("\\", "/")))[0].lower() for r in refs],
+                     xu.unescape(t.group(1)) if t else ""))
+    return out
+
+
+def replace_session_pictures(lys, images, device=None, check_only=False):
     """Swap the pictures (img::Object annotations) of an existing session for `images`, after a backup copy; rulers,
-    layers, view and layout stay.  The views changed: those showing pictures and the session's own layout
-    (<session>.gds, as the export writes it), else every view showing pictures, else the first view.
+    layers, view and layout stay.  The views changed: with device (the stack's name), the tabs showing <device>.gds (a
+    session with several devices' tabs: 2026-11-29, DQD15's pictures went into DQD14's tab, the session's own); none
+    of them: an error naming the tabs, nothing changed.  Without device: those showing pictures and the session's own
+    layout (<session>.gds, as the export writes it), else every view showing pictures, else the first view.
     -> (backup path, number of views changed)."""
     with open(lys, encoding="utf-8") as fh:
         text = fh.read()
     if "</session>" not in text:
         raise ValueError("%s does not look like a KLayout session" % lys)
-    views = [m for m in re.finditer(r"<view>.*?</view>", text, re.S)]
-    if not views:
+    V = view_layout_stems(text)
+    if not V:
         raise ValueError("%s has no view to put the pictures in" % lys)
-    files = {xu.unescape(n): xu.unescape(f) for n, f in re.findall(
-        r"<layout>\s*<name>(.*?)</name>\s*<file-path>(.*?)</file-path>", text, re.S)}
+    views = [v for v, _, _ in V]
     own = os.path.splitext(os.path.basename(lys))[0].lower()
-
-    def shows_own(v):
-        refs = [xu.unescape(r) for r in re.findall(r"<layout-ref>(.*?)</layout-ref>", v.group(0), re.S)]
-        return any(os.path.splitext(os.path.basename(files.get(r, r).replace("\\", "/")))[0].lower() == own for r in refs)
-    with_pics = [v for v in views if IMG_ANN.search(v.group(0))]
-    pick = [v for v in with_pics if shows_own(v)] or with_pics or views[:1]
+    if device:
+        dev = str(device).strip().lower()
+        pick = [v for v, stems, _ in V if dev in stems]
+        if not pick:
+            raise ValueError("%s has no tab showing %s.gds (its tabs: %s); nothing changed" % (
+                os.path.basename(lys), device, ", ".join("%s (%s)" % (t or "untitled", ", ".join(s) or "no layout")
+                                                         for _, s, t in V)))
+    else:
+        with_pics = [v for v in views if IMG_ANN.search(v.group(0))]
+        pick = [v for v, stems, _ in V if v in with_pics and own in stems] or with_pics or views[:1]
+    if check_only:                                   # (before the fitting: a wrong session is told at once)
+        return None, len(pick)
     new = "\n".join(image_annotations(images)) + "\n"
     out, last = [], 0
     for v in pick:
@@ -1106,6 +1126,8 @@ def main():
     ap.add_argument("--replace-pictures", metavar="SESSION.lys", help="swap the pictures of this existing session for "
                     "these (e.g. the latest fabrication step's); only the session's pictures change (backup copy first): "
                     "no GDS or new session is written")
+    ap.add_argument("--device", help="with --replace-pictures: the device (stack) the pictures are of; only the tabs "
+                    "showing <device>.gds change (a session holding several devices' tabs)")
     ap.add_argument("--max-rot", type=float, default=45.0,
                     help="pictures are taken upright: rotations further than this from 0 (or name@angle) are not "
                     "considered (default 45 deg)")
@@ -1499,6 +1521,11 @@ def run(a, result):
     replace = os.path.abspath(os.path.expanduser(a.replace_pictures)) if a.replace_pictures else None
     if replace and (not os.path.isfile(replace) or not replace.lower().endswith(".lys")):
         sys.exit("no such session: %s" % replace)
+    if replace:                                      # (the tab to change found before the fitting)
+        try:
+            replace_session_pictures(replace, [], getattr(a, "device", None), check_only=True)
+        except ValueError as e:
+            sys.exit(str(e))
     if a.out:
         out = os.path.abspath(os.path.expanduser(a.out))
     elif replace:
@@ -1523,8 +1550,11 @@ def run(a, result):
     lib, top, tpl, T, fits, images, placed = place_pictures(a, pics, gds_in)
 
     if replace:          # only the session's pictures change: no GDS, no new session
-        sess, _ = session_pictures(a, placed, images, os.path.splitext(replace)[0] + "_images")
-        backup, nv = replace_session_pictures(replace, sess)
+        img_dir = os.path.splitext(replace)[0] + "_images"                      # (another tab's device:
+        if a.device and a.device.strip().lower() != os.path.splitext(os.path.basename(replace))[0].lower():
+            img_dir = os.path.join(img_dir, re.sub(r'[\\/:*?"<>|]+', "_", a.device.strip()))   # its copies apart)
+        sess, _ = session_pictures(a, placed, images, img_dir)
+        backup, nv = replace_session_pictures(replace, sess, a.device)
         result.update(replaced_in=replace, backup=backup)
         print("pictures of %s replaced by these %d (%d view%s; backup: %s)" % (
             replace, len(sess), nv, "" if nv == 1 else "s", os.path.basename(backup)))
