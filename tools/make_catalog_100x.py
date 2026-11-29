@@ -210,18 +210,26 @@ def chip_substrate(paths):
     return np.median(np.array(good), axis=0)
 
 
+def polys_10x(f_poly, smap, R, org=(0, 0)):
+    """The flake's 10x outline (mosaic px) in the 100x frame's px (org: where the frame's top-left lies in the image
+    used, a terrace mosaic around it): [Nx2 arrays]."""
+    Minv = np.linalg.inv(_M100())
+    c = np.array(R["frame_wh"], float) / 2.0 + np.asarray(org, float)
+    base = np.asarray(R["stage_um"], float) - np.asarray(R["offset_100x_um"], float)
+    out = []
+    for p in f_poly:
+        pts = np.array(p, float).reshape(-1, 2)
+        st = np.array([smap.to_stage(x, y) for x, y in pts])
+        out.append((st - base) @ Minv.T + c)
+    return out
+
+
 def region_10x(f_poly, smap, R, shape, margin_um=5.0, org=(0, 0)):
     """The flake's 10x outline (mosaic px) drawn into the 100x frame, grown by margin_um: limits the cut-out to the
     flake that was found at 10x (residue haze around it would otherwise join the mask).  org: where the 100x frame's
     top-left lies in the image of that shape (a terrace mosaic around it)."""
-    Minv = np.linalg.inv(_M100())
-    c = np.array(R["frame_wh"], float) / 2.0 + np.asarray(org, float)
-    base = np.asarray(R["stage_um"], float) - np.asarray(R["offset_100x_um"], float)
     m = np.zeros(shape, np.uint8)
-    for p in f_poly:
-        pts = np.array(p, float).reshape(-1, 2)
-        st = np.array([smap.to_stage(x, y) for x, y in pts])
-        q = (st - base) @ Minv.T + c
+    for q in polys_10x(f_poly, smap, R, org):
         cv2.fillPoly(m, [np.round(q).astype(np.int32)], 1)
     r = max(1, int(round(margin_um / float(R["px_um"]))))
     return cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))) > 0
@@ -331,6 +339,62 @@ def cut_by_cover(mask, cov):
     return bool((mask & near).any())
 
 
+BEYOND_MIN_FRAC = 0.01   # the 10x outline beyond the 100x pictures is added when it is at least this part of the flake
+
+
+def outline_beyond(outline, p10, cov, src_wh, x0, y0, k):
+    """(2026-11-29b) The flake's outline (cut-out px) continued with its 10x outline beyond what the 100x pictures
+    cover: the 100x mask stops at the edge of the picture or of the terrace mosaic (112726_3-f0003: a mosaic of one row
+    of fields, the flake cut flat above and below it).  p10: the 10x outline in the image used (src px), cov: the
+    mosaic's covered area there (None: the whole picture, src_wh), x0 / y0 / k: the cut-out's top-left in src px and its
+    scale.  Returns (outline, added px of the cut-out) or (outline, 0) when nothing is added."""
+    A = np.array(outline, float).reshape(-1, 2)
+    if len(A) < 3 or not p10:
+        return outline, 0
+    B = [(np.asarray(q, float) - (x0, y0)) * k for q in p10 if len(q) >= 3]
+    if not B:
+        return outline, 0
+    allp = np.vstack([A] + B)
+    ox, oy = np.floor(allp.min(axis=0)) - 4
+    W, H = int(np.ceil(allp[:, 0].max() - ox)) + 5, int(np.ceil(allp[:, 1].max() - oy)) + 5
+    if W * H > 6000 * 6000:
+        return outline, 0
+    o = np.array([ox, oy])
+    mA = np.zeros((H, W), np.uint8)
+    cv2.fillPoly(mA, [np.round(A - 0.5 - o).astype(np.int32)], 1)
+    mB = np.zeros((H, W), np.uint8)
+    cv2.fillPoly(mB, [np.round(q - o).astype(np.int32) for q in B], 1)
+    C = np.zeros((H, W), np.uint8)                      # what the 100x pictures cover, in the canvas
+    sw, sh = src_wh
+    cx0, cy0 = int(round(-x0 * k - ox)), int(round(-y0 * k - oy))
+    cw, ch = max(1, int(round(sw * k))), max(1, int(round(sh * k)))
+    if cov is None:
+        cc = np.ones((ch, cw), np.uint8)
+    else:
+        cc = cv2.resize(cov.astype(np.uint8), (cw, ch), interpolation=cv2.INTER_NEAREST)
+    xa, ya, xb, yb = max(cx0, 0), max(cy0, 0), min(cx0 + cw, W), min(cy0 + ch, H)
+    if xb > xa and yb > ya:
+        C[ya:yb, xa:xb] = cc[ya - cy0:yb - cy0, xa - cx0:xb - cx0]
+    C = cv2.erode(C, np.ones((5, 5), np.uint8))          # (the 100x mask ends a pixel or two inside the edge)
+    beyond = (mB > 0) & (C == 0) & (mA == 0)
+    near = cv2.dilate(mA, np.ones((7, 7), np.uint8)) > 0
+    lab, n = ndimage.label(beyond)
+    keep = np.unique(lab[near & beyond])
+    beyond = np.isin(lab, keep[keep > 0])
+    add = int(beyond.sum())
+    if add < BEYOND_MIN_FRAC * max(int(mA.sum()), 1):
+        return outline, 0
+    M = cv2.morphologyEx(((mA > 0) | beyond).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    M = ndimage.binary_fill_holes(M > 0)
+    lab, _ = ndimage.label(M)
+    keep = np.unique(lab[mA > 0])
+    M = np.isin(lab, keep[keep > 0])
+    P = np.array(poly_of(M), float).reshape(-1, 2)
+    if len(P) < 3:
+        return outline, 0
+    return [round(float(v), 1) for v in (P + o).ravel()], add
+
+
 def chip_to_stage(smap, px10, w_um, h_um):
     """The chip's micrometres (the designer's chip map: 10x mosaic px x px10) -> 10x stage um, as an affine
     [[a, b, tx], [c, d, ty]] fitted to the scan's stage map on a 5 x 5 grid (the chips of a block share the stage's
@@ -400,6 +464,8 @@ def main(argv=None):
                     "(default 0.10 hBN, 0.06 graphite)")
     ap.add_argument("--hbn-max-nm", type=float, default=100.0)
     ap.add_argument("--no-screen", action="store_true", help="keep flakes the 100x screening rejects (flakeid.screen100)")
+    ap.add_argument("--no-outline-beyond", action="store_true", help="outlines end where the 100x picture / terrace "
+                    "mosaic ends (before 2026-11-29: not continued with the flake's 10x outline)")
     ap.add_argument("--no-mosaic-outline", action="store_true", help="outlines from the 100x picture only, also where "
                     "the scan took a terrace mosaic around it (before 2026-10-21)")
     ap.add_argument("--only", help="a JSON file {piece name: [flake numbers]}: only these flakes (an update of a built "
@@ -550,6 +616,7 @@ def _pieces(a, out, flakes, cutouts, scans, thumbs, screens, stage):
 
         n_ok, skipped, px_cut, n_redo = 0, {}, None, {}
         n_mos_used, n_mos_kept = 0, {}                   # terraces / outlines from the terrace mosaics
+        n_beyond = 0                                     # outlines continued with the 10x one beyond the 100x pictures
         ms_def = []                                      # (time of the hBN defects per flake)
         n_ref, ref_why, ms_ref = 0, {}, []               # outlines refined (flakeid.outline100), why not, time
         nat = [viewer / e["f"] for imgs in H.values() for e in imgs if not e.get("domain")]
@@ -716,6 +783,14 @@ def _pieces(a, out, flakes, cutouts, scans, thumbs, screens, stage):
                 outline = poly_of(cv2.resize(fm[y0:y1, x0:x1].astype(np.uint8), (cw, ch), interpolation=cv2.INTER_NEAREST))
             ref_info = {} if oref is None else dict(outline_refined=bool(oref["used"]),
                                                     **({} if oref["used"] else dict(outline_why=oref["why"])))
+            # (2026-11-29b) beyond the 100x picture / terrace mosaic: the flake's 10x outline (not cut flat at its edge)
+            add_beyond = 0
+            if fpoly and not (R.get("seed") or {}).get("moved") and not a.no_outline_beyond:
+                outline, add_beyond = outline_beyond(outline, polys_10x(fpoly, smap, R, org=(mx, my)), cov, (Ws, Hs),
+                                                     x0, y0, cw / float(x1 - x0))
+                if add_beyond:
+                    n_beyond += 1
+                    ref_info["outline_beyond_100x"] = True
             px = float(R["px_um"]) * a.downscale                # um per cut-out pixel
             X0, Y0 = x0 - mx, y0 - my                         # the cut-out's top-left in the picture's px (< 0: mosaic)
             # place on the chip overview: cut-out pixel -> stage (10x frame) -> 10x mosaic px -> overview px
@@ -800,7 +875,7 @@ def _pieces(a, out, flakes, cutouts, scans, thumbs, screens, stage):
                                px_um=round(px, 5), w=cw, h=ch, origin_px=[round(p0[0] / (2 ** OV_LEVELS_DOWN) / ovs, 1),
                                                                          round(p0[1] / (2 ** OV_LEVELS_DOWN) / ovs, 1)],
                                origin_um=[round(p0[0] * px10, 1), round(p0[1] * px10, 1)], stage_origin_um=None,
-                               stage_um=R["stage_um"], area=round(float(fm.sum()) * float(R["px_um"]) ** 2, 1),
+                               stage_um=R["stage_um"], area=round(float(fm.sum()) * float(R["px_um"]) ** 2 + add_beyond * px * px, 1),
                                d=terr["d"], L=t10["L"], W=t10["W"], cropped=bool(stats.get("cut_by_frame")),
                                source=e["f"], image100=e["f"], img=f"100x/{stem}_{name}", img_c8=img_c8, img_dt=img_dt, img_ir=img_ir,
                                **(dict(img_look=img_look) if img_look else {}),
@@ -832,6 +907,7 @@ def _pieces(a, out, flakes, cutouts, scans, thumbs, screens, stage):
               + (f"; left out: {', '.join(f'{v} {k}' for k, v in skipped.items())}" if skipped else "")
               + (f"; re-analysed from the JPEG: {', '.join(f'{v} {k}' for k, v in n_redo.items())}" if n_redo else "")
               + (f"; outlines from the terrace mosaic: {n_mos_used}" if n_mos_used else "")
+              + (f"; continued with the 10x outline beyond the 100x pictures: {n_beyond}" if n_beyond else "")
               + (f"; outlines refined on the 100x picture: {n_ref} of {len(ms_ref)}, {np.median(ms_ref):.0f} ms each"
                  + (f" (colour mask kept: {', '.join(f'{v} {k}' for k, v in sorted(ref_why.items()))})" if ref_why else "")
                  if ms_ref else "")

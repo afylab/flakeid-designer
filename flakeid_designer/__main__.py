@@ -96,7 +96,7 @@ for _r in (HERE.parent, HERE / "builder"):         # (2026-11-05y) `python flake
 # decode byte 0xba" (2026-11-20, third_2poly_run_1).  The files this program reads itself name their encoding.
 os.environ.setdefault("PYTHONUTF8", "1")
 APP = "flakeid-designer"
-VERSION = "2026-11-29a"
+VERSION = "2026-11-29b"
 CONFIG = Path.home() / ".flakeid_designer.json"
 LOG = Path.home() / ".flakeid_designer_log.txt"
 DEFAULT_PORT = 8765
@@ -4062,8 +4062,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/klayout/pick":
             kind = body.get("kind")
             start = kl_path(body.get("start"))
-            if kind in ("folder", "outdir"):
-                prompt = "Folder with the pictures of the chip" if kind == "folder" else "Folder for the KLayout files"
+            if kind in ("folder", "outdir", "pictures"):
+                prompt = {"folder": "Folder with the pictures of the chip", "outdir": "Folder for the KLayout files",
+                          "pictures": "Folder of pictures (one in the device's folder is used where it is)"}[kind]
                 return self._json(dict(picked=pick_folder(prompt, start)))
             if kind not in KL_PICKS:
                 return self._json(dict(error="unknown kind"), 400)
@@ -5094,6 +5095,20 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(dict(error=str(e)), 400)
             except Exception as e:
                 return self._json(dict(error=f"{type(e).__name__}: {e}"), 500)
+        if path == "/api/stack/folderpics":
+            # (2026-11-29b) every picture of a folder for the stack's final pictures (in the stack's folder: used in place)
+            if self.headers.get("X-Designer") != "1":
+                return self._json(dict(error="designer page only"), 403)
+            try:
+                b = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode("utf-8") or "{}")
+                sid = str(b.get("stack") or "")
+                if not SD.is_folder_id(sid):
+                    return self._json(dict(error="pictures from a folder need a stack in its own folder (New / Open…)"), 400)
+                return self._json(dict(pictures=S.store.folders.pictures_in(sid, str(b.get("path") or ""))))
+            except (ValueError, OSError) as e:
+                return self._json(dict(error=str(e)), 400)
+            except Exception as e:
+                return self._json(dict(error=f"{type(e).__name__}: {e}"), 500)
         if path == "/api/devicephotos/import":
             if self.headers.get("X-Designer") != "1":
                 return self._json(dict(error="designer page only"), 403)
@@ -5104,7 +5119,13 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(dict(error="save the stack first"), 400)
                 if SD.is_folder_id(sid):                 # (a new step folder NN_<step> in the stack's folder)
                     src = str(b.get("path") or "")
-                    rec = S.store.device_photo_set(src)[0] if not (Path(src) / "step.json").is_file() else None
+                    has = (Path(src) / "step.json").is_file()
+                    rec = S.store.device_photo_set(src)[0] if not has else None
+                    if not has and rec is None:          # (plain pictures: a folder in the stack's folder used in place)
+                        return self._json(dict(step=S.store.folders.step_from_folder(
+                            sid, src, str(b.get("title") or ""), str(b.get("description") or ""), by_name())))
+                    if has and S.store.folders.inside(sid, src)[1] is not None:
+                        raise ValueError(f"{Path(src).name} is already a step of this stack")
                     return self._json(dict(step=S.store.folders.import_step(sid, src, str(b.get("title") or ""),
                                                                             str(b.get("description") or ""), by_name(), rec)))
                 return self._json(S.store.import_device_photos(sid, str(b.get("path") or "")))
