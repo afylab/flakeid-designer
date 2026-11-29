@@ -1309,7 +1309,18 @@ function undo(){const s=undoStack.pop();if(!s)return;layers=JSON.parse(s);sel=Ma
 function changed(noSave){computeOverlap();computeContacts();renderAll();if(!noSave)saveLocal();else saveLocal();
   if(VIEW==="stack"&&STEPSEL!=null&&curStackId){clearTimeout(STEP_AUTOSAVE);STEP_AUTOSAVE=setTimeout(()=>$("bSave").onclick(),1500)}}   // (an open step's record: saved a moment later)
 function newLayer(tid){const used=new Set(layers.map(L=>L.color));const n=PALETTE.findIndex(c=>!used.has(c));return {uid:Math.random().toString(36).slice(2,9),tid,x:0,y:0,rot:0,mirror:false,opacity:0.8,showImg:true,showOutline:true,inOverlap:true,locked:false,color:PALETTE[n<0?layers.length%PALETTE.length:n]}}
-function addLayer(tid,replaceIdx,tsel){if(VIEW!=="plan")enterView("plan");if(replaceIdx!=null&&layers[replaceIdx]&&isPicked(layers[replaceIdx])){status2(`Layer ${num(replaceIdx)} is marked picked up: undo the pick-up (✓) before replacing its flake.`);return}pushUndo();let L;if(replaceIdx!=null&&layers[replaceIdx]){L=layers[replaceIdx];L.tid=tid}else{L=newLayer(tid);layers.unshift(L);sel=0}
+// A flake added to a stack that is already assembled (or finished) goes into that stack's record: on 2026-11-23 the
+// flakes for a new device went into finished DQD11 because it was still open in Plan.  Finalized: asked every time;
+// being stacked: asked once per stack opened.
+let ADD_OK_STACK=null;
+function addToStackOk(){const st=stackStatus(),nm=(STACK&&STACK.name)||$("dname").value||"This stack";
+  if(st==="finalized")return confirm(`${nm} is finalized: its plan is the record of what was stacked.\n\nFor a new device, start a new stack (New) first.\n\nAdd this flake to ${nm} anyway?`);
+  if(st==="stacking"&&ADD_OK_STACK!==(curStackId||STACK)){const n=layers.filter(isPicked).length;
+    if(!confirm(`${nm} is being stacked${n?` (${n} layer${n===1?"":"s"} picked up)`:""}.\n\nFor a new device, start a new stack (New) first.\n\nAdd this flake to ${nm}?`))return false;
+    ADD_OK_STACK=curStackId||STACK}
+  return true}
+function addLayer(tid,replaceIdx,tsel){if(VIEW!=="plan")enterView("plan");if(replaceIdx!=null&&layers[replaceIdx]&&isPicked(layers[replaceIdx])){status2(`Layer ${num(replaceIdx)} is marked picked up: undo the pick-up (✓) before replacing its flake.`);return}if(!(replaceIdx!=null&&layers[replaceIdx])&&!addToStackOk())return;
+  pushUndo();let L;if(replaceIdx!=null&&layers[replaceIdx]){L=layers[replaceIdx];L.tid=tid}else{L=newLayer(tid);layers.unshift(L);sel=0}
   L.tsel=(tsel!=null&&tsel!==TR[tid].t.t)?tsel:null;changed()}
 function removeLayer(i){if(VIEW!=="plan"){status2("Layers are added and removed in Plan.");return}pushUndo();layers.splice(i,1);sel=Math.min(sel,layers.length-1);changed()}
 function moveLayer(i,d){const j=i+d;if(j<0||j>=layers.length)return;pushUndo();[layers[i],layers[j]]=[layers[j],layers[i]];sel=j;changed()}
