@@ -96,7 +96,7 @@ for _r in (HERE.parent, HERE / "builder"):         # (2026-11-05y) `python flake
 # decode byte 0xba" (2026-11-20, third_2poly_run_1).  The files this program reads itself name their encoding.
 os.environ.setdefault("PYTHONUTF8", "1")
 APP = "flakeid-designer"
-VERSION = "2026-11-29b"
+VERSION = "2026-11-29c"
 CONFIG = Path.home() / ".flakeid_designer.json"
 LOG = Path.home() / ".flakeid_designer_log.txt"
 DEFAULT_PORT = 8765
@@ -3475,6 +3475,8 @@ def kl_start(S, body):
     name = kl_name(body, folder)
     if replace:
         cmd = helper_cmd("marks", pics + ["--gds", gds, "--replace-pictures", replace])
+        if body.get("name"):                         # (only this device's tab of a session with several, 2026-11-29)
+            cmd += ["--device", name]
         cfg = load_config()
         k = cfg.get("klayout") if isinstance(cfg.get("klayout"), dict) else {}
         k.update(template_gds=gds, last_image_dir=folder, last_replace=replace)
