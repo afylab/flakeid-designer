@@ -802,11 +802,12 @@ def design_shapes(design, fn):
 
 def own_props(layers):
     """Outline-only layer entries (so the pictures show through); layers = [(layer, datatype, name, colour)].
-    The export's own helper layers (marks found, picture frames, flake outlines) start invalid (greyed, not drawn)."""
+    The export's own helper layers (marks found, picture frames, flake outlines) and the design's layer outlines start
+    invalid (greyed, not drawn; 2026-11-29b: they hid the pictures' own flake edges)."""
     e = xu.escape
     out = []
     for l, d, name, col in layers:
-        valid = "false" if l in (LAYER_FOUND, LAYER_FRAME, LAYER_OUTLINE) else "true"
+        valid = "false" if l in (LAYER_FOUND, LAYER_FRAME, LAYER_OUTLINE, LAYER_DESIGN) else "true"
         out.append("""<properties>
      <frame-color>%s</frame-color>
      <fill-color>%s</fill-color>

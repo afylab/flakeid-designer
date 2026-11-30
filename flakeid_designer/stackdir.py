@@ -26,6 +26,10 @@ PREFIX = "d~"
 REF = "stack:"
 LOCK = ".designer_lock.json"
 STEP_RE = re.compile(r"^(\d{1,3})_")
+PIC_EXT = (".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp")
+# um per pixel of the device-photo microscope (BX51 + its camera), as the page's FAB_UM: for pictures named *_<N>x.*
+UM_PER_PX = {"5x": 2.1788, "10x": 1.0894, "20x": 0.5447, "50x": 0.22839, "100x": 0.11419, "150x": 0.07613}
+OBJ_RE = re.compile(r"(?:^|[_\- .])([0-9!]{1,3})\s*[xX](?=$|[_\- .(])")
 MAX_RECENT = 15
 
 
@@ -152,17 +156,71 @@ def photo_entry(p, fn):
                 h=int(p["h"]) if num(p.get("h")) else None)
 
 
+def _step_time(d):
+    try:
+        j = json.loads((Path(d) / "step.json").read_text(encoding="utf-8"))
+        return float(j.get("taken") or j.get("at") or 0)
+    except (OSError, ValueError, TypeError):
+        return 0.0
+
+
 def step_dirs(folder):
-    """[(number, name)] of the NN_<step> folders holding a step.json, in order."""
-    out = []
+    """[(number, name)] of the step folders (holding a step.json), in order: the NN_<step> folders by their number, and
+    (2026-11-29b) picture folders used in place under their own names (number 0) among them by the time of their
+    pictures."""
+    num, other = [], []
     try:
         for d in Path(folder).iterdir():
+            if d.name.startswith(".") or not d.is_dir() or not (d / "step.json").is_file():
+                continue
             m = STEP_RE.match(d.name)
-            if m and d.is_dir() and (d / "step.json").is_file():
-                out.append((int(m.group(1)), d.name))
+            if m:
+                num.append((int(m.group(1)), d.name))
+            else:
+                other.append((_step_time(d), d.name))
     except OSError:
         pass
-    return sorted(out)
+    num.sort()
+    if not other:
+        return num
+    other.sort()
+    out, i = [], 0
+    for n, name in num:
+        t = _step_time(Path(folder) / name)
+        while i < len(other) and t and other[i][0] < t:
+            out.append((0, other[i][1]))
+            i += 1
+        out.append((n, name))
+    return out + [(0, name) for _, name in other[i:]]
+
+
+def objective_of(name):
+    """'100x' from a picture named like DQD12_tgetch_100x.jpg ('!00x', a slip of the shift key, read as 100x), or None."""
+    m = OBJ_RE.search(Path(name).stem)
+    return (m.group(1).replace("!", "1").lstrip("0") or "0") + "x" if m else None
+
+
+def picture_size(p):
+    try:
+        from PIL import Image
+        with Image.open(str(p)) as im:                   # (the header only)
+            return im.size
+    except Exception:
+        return None, None
+
+
+def folder_pictures(d):
+    """The pictures directly in folder d (sorted by name), each dict(name, objective, um_per_px, w, h, label)."""
+    out = []
+    for p in sorted(Path(d).iterdir(), key=lambda q: q.name.lower()):
+        if p.is_file() and not p.name.startswith(".") and p.suffix.lower() in PIC_EXT:
+            o = objective_of(p.name)
+            w, h = picture_size(p)
+            out.append(dict(name=p.name, objective=o or "picture", um_per_px=UM_PER_PX.get(o or ""), w=w, h=h, label="main"))
+    for x in out:                                        # (two pictures at one magnification: told apart by name)
+        if sum(1 for y in out if y["objective"] == x["objective"]) > 1:
+            x["label"] = Path(x["name"]).stem[:60]
+    return out
 
 
 def next_number(folder):
@@ -405,7 +463,7 @@ class Folders:
     def set_align(self, sid, dname, fname, align):
         """A step photo's placement on the substrate's layout (the aligned photos), written into its step.json."""
         w = self.where(sid)
-        if not w or not STEP_RE.match(dname):
+        if not w or not dname or dname in (".", "..") or "/" in dname or "\\" in dname:
             return False
         p = w[0] / dname / "step.json"
         try:
@@ -478,6 +536,62 @@ class Folders:
                  taken=now, at=now, by=by, source="designer: new step from pictures")
         (dst / "step.json").write_text(json.dumps(j, indent=1), encoding="utf-8")
         return read_step(folder, dname, sid)
+
+    def inside(self, sid, src):
+        """(the stack's folder, the name of src when src is a folder directly in it, else None)."""
+        w = self.where(sid)
+        if not w:
+            raise OSError("this stack's folder is not known here: open it again (Open...)")
+        try:
+            rel = Path(src).resolve().relative_to(w[0].resolve())
+        except (ValueError, OSError):
+            rel = None
+        return w, (rel.parts[0] if rel is not None and len(rel.parts) == 1 else None)
+
+    def step_from_folder(self, sid, src, title, description, by):
+        """(2026-11-29b) A fabrication step from a folder of plain pictures (e.g. DQD12/tgetch): a folder directly in
+        the stack's folder is used where it is (a step.json written into it: nothing copied or renamed); one elsewhere
+        is copied into a new NN_<step> folder as before.  The objective of each picture is read from its name (_100x)."""
+        (folder, fname), name = self.inside(sid, src)
+        src = Path(src)
+        if name is not None and (src / "step.json").is_file():
+            return read_step(folder, name, sid)          # (already a step)
+        pics = folder_pictures(src)
+        if not pics:
+            raise ValueError(f"{src}: no pictures (.jpg .png .tif .bmp) directly in this folder")
+        if name is None:
+            photos = [dict(p, data=(src / p["name"]).read_bytes()) for p in pics]
+            return self.new_step(sid, title or src.name, description, by, photos)
+        if name == "01_stacking":
+            raise ValueError("01_stacking holds the stacking pictures: choose the step's own folder")
+        now = int(time.time() * 1000)
+        taken = min(int((src / p["name"]).stat().st_mtime * 1000) for p in pics)
+        j = dict(format="vdw-fabstep/1", name=(title or "").strip() or name, description=description or "",
+                 device=Path(fname).stem, photos=[photo_entry(p, p["name"]) for p in pics], taken=taken, at=now, by=by,
+                 source="designer: the folder used in place")
+        p = src / "step.json"
+        tmp = src / ".step.json.tmp"
+        tmp.write_text(json.dumps(j, indent=1), encoding="utf-8")
+        os.replace(str(tmp), str(p))
+        return read_step(folder, name, sid)
+
+    def pictures_in(self, sid, src, sub="final"):
+        """(2026-11-29b) The pictures of a folder for the stack's final pictures, as URLs: a folder in the stack's folder
+        used where it is; one elsewhere copied into <stack>/<sub>/ first (names kept, made unique)."""
+        (folder, _), name = self.inside(sid, src)
+        src = Path(src)
+        pics = folder_pictures(src)
+        if not pics:
+            raise ValueError(f"{src}: no pictures (.jpg .png .tif .bmp) directly in this folder")
+        if name is None:
+            d = folder / sub
+            d.mkdir(parents=True, exist_ok=True)
+            for p in pics:
+                fn = unique_name(d, p["name"])
+                shutil.copy2(str(src / p["name"]), str(d / fn))
+                p["name"] = fn
+            name = sub
+        return [dict(p, url=url(sid, f"{name}/{p['name']}")) for p in pics]
 
     def import_step(self, sid, src, title, description, by, photo_set=None):
         """A new step folder NN_<title> from a set of device photos: a step folder of the scanner (step.json: its files

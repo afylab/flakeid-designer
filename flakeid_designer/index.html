@@ -573,7 +573,7 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
         <div class="visrow"><button id="bContacts" aria-pressed="true">Contacts</button><span class="sub">where gate / sample layers touch with no dielectric between them</span></div>
         <div class="visrow"><button id="bLayerImgs" aria-pressed="true">Layer images</button><span class="sub">the layers' own 100x images (off: outlines only, to see a picture under them)</span></div>
         <div class="visrow"><button id="bOutlines" aria-pressed="true">Outlines</button><span class="sub">every layer's outline (off: to check the alignment against a picture; key O in the live view)</span></div>
-        <div class="visrow"><button id="bPlanned" aria-pressed="true">Planned</button><span class="sub">dashed outlines where the layers were planned (Stack and Fabrication; not over the live camera)</span></div>
+        <div class="visrow"><button id="bPlanned" aria-pressed="true">Planned</button><span class="sub">dashed outlines where the layers were planned (Stack: on, Fabrication: off by default; not over the live camera)</span></div>
         <div class="visrow"><button id="bHbn" aria-pressed="true">hBN</button><span class="sub">every hBN layer (the contact check still counts them)</span></div>
         <div class="visrow"><button id="bGrid" aria-pressed="true">Grid</button><span class="sub">the micrometre grid</span></div>
       </div>
@@ -644,6 +644,16 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
       <img id="pickImg" alt="The picture just taken" hidden style="max-width:100%;max-height:40vh;border-radius:6px;border:1px solid var(--rule)">
       <div class="row"><button id="pickShot" class="primary">Take picture</button><button id="pickAdjust">Adjust layer positions</button><button id="pickConfirm" title="The layers are where the picture shows them: record this step and go on">Confirm positions</button><input type="file" id="pickFile" accept="image/*" hidden></div>
       <div id="pickMsg" class="sub"></div>
+    </div>
+  </div>
+</dialog>
+<dialog id="unpickDlg" aria-label="Pictures of an undone pick-up">
+  <div class="dlg">
+    <div class="dhead"><b id="unpickTitle">Pick-up undone</b></div>
+    <div class="pane">
+      <div id="unpickTxt" class="sub" style="font-size:13px;line-height:1.5"></div>
+      <div id="unpickList" style="display:grid;gap:8px;max-height:55vh;overflow:auto"></div>
+      <div class="row"><button id="unpickOk" class="primary">Undo the pick-up</button><button id="unpickNo">Cancel</button></div>
     </div>
   </div>
 </dialog>
@@ -1547,7 +1557,50 @@ function stackUnsaved(){if(!STACK)return false;if(!curStackId)return layers.leng
   if(SAVED_SNAP==null)return false;try{return cmpBody(stackBody())!==SAVED_SNAP}catch(e){return false}}
 function isThisStack(id){return !!id&&(id===curStackId||((STACK&&STACK._ids)||[]).includes(id))}
 function isPicked(L){const e=TR[L.tid];return !!(L.picked||(e&&e.f.terraces.some(t=>REVIEW[t.id]==="used")))}
-async function markPicked(list,on){if(!list.length){status2("Every layer above the marker is already marked picked up.");return}const name=$("dname").value||"Untitled stack";
+// (2026-11-29b) Undoing a pick-up (a layer marked one too early, DQD12 2026-11-23): the layers come off their pick-up
+// steps, a step left with no layer is removed, and the person says which step each of its pictures belongs to: an
+// existing step, the next pick-up recorded (kept in STACK.carry_photos until then), a new note step, or none (taken
+// off the stack; the file stays in the folder).  Cancel changes nothing.
+function unpickPhotosOf(gone,us){const seen=new Set(),out=[];
+  gone.forEach(st=>(st.photos||[]).forEach(ph=>{if(!seen.has(ph.url)){seen.add(ph.url);out.push({ph,from:st})}}));
+  layers.filter(L=>us.has(L.uid)).forEach(L=>(L.photos||[]).forEach(ph=>{if(!seen.has(ph.url)){seen.add(ph.url);out.push({ph,from:null})}}));
+  return out}
+function askPhotoHomes(items,targets,names){return new Promise(res=>{const D=$("unpickDlg");
+  $("unpickTitle").textContent=`${names} no longer picked up`;
+  $("unpickTxt").innerHTML=`${items.length} picture${items.length>1?"s were":" was"} taken under this pick-up. Which step does ${items.length>1?"each":"it"} belong to?`;
+  const opt=[["next","The next pick-up (when it is recorded)"]].concat(targets.map(t=>["s:"+t.id,stepTitle(t)+" · "+fmtT(t.at)]),
+    [["event","A new note step (no layer)"],["off","None: take it off the stack (the file stays)"]]);
+  $("unpickList").innerHTML=items.map((it,j)=>`<div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap"><img src="${escapeHtml(it.ph.url)}" alt="" style="width:120px;max-height:96px;object-fit:contain;border-radius:4px;border:1px solid var(--rule)">
+    <div style="display:grid;gap:4px"><span class="sub">${escapeHtml(fmtT(it.ph.at))}</span><select data-uph="${j}" aria-label="Step of picture ${j+1}">${opt.map(([v,t])=>`<option value="${escapeHtml(v)}">${escapeHtml(t)}</option>`).join("")}</select></div></div>`).join("");
+  const done=v=>{$("unpickOk").onclick=$("unpickNo").onclick=D.oncancel=null;if(D.open)D.close();res(v)};   // (Esc: cancel; not onclose,
+  $("unpickOk").onclick=()=>done([...D.querySelectorAll("select[data-uph]")].map(sl=>sl.value));        // which comes late, after a next open)
+  $("unpickNo").onclick=()=>done(null);D.oncancel=e=>{e.preventDefault();done(null)};D.showModal()})}
+function addPhotoTo(st,ph){const L=layerOfUid(st.layer_uid),q=Object.assign({},ph,L?{layer:num(layers.indexOf(L))}:{});
+  st.photos=(st.photos||[]).filter(x=>x.url!==q.url).concat([q]);
+  if(L&&st.kind==="pickup")L.photos=(L.photos||[]).filter(x=>x.url!==q.url).concat([q])}
+async function unpickSteps(list){const us=new Set(list.map(L=>L.uid)),S0=steps(),gone=[],cut=[];
+  S0.forEach(st=>{if(st.kind!=="pickup")return;const lu=(st.layer_uids&&st.layer_uids.length?st.layer_uids:[st.layer_uid]).filter(Boolean);
+    if(!lu.some(u=>us.has(u))&&!us.has(st.layer_uid))return;const rest=lu.filter(u=>!us.has(u));if(rest.length)cut.push([st,rest]);else gone.push(st)});
+  const items=unpickPhotosOf(gone,us);let dest=[];
+  if(items.length){const targets=S0.filter(st=>!gone.includes(st));
+    dest=await askPhotoHomes(items,targets,list.map(L=>`Layer ${num(layers.indexOf(L))}`).join(", "));if(!dest)return false}
+  if(STEPSEL!=null&&gone.includes(S0[STEPSEL]))leaveStep();
+  cut.forEach(([st,rest])=>{st.layer_uids=rest;if(us.has(st.layer_uid))st.layer_uid=rest.reduce((a,u)=>{const L=layerOfUid(u);return !a||(L&&layers.indexOf(L)<layers.indexOf(layerOfUid(a)))?u:a},null);
+  });
+  STACK.steps=S0.filter(st=>!gone.includes(st));
+  STACK.steps.forEach(st=>{if(st.kind==="pickup"&&st.poses)us.forEach(u=>delete st.poses[u])});   // (it was not on the stamp then)
+  layers.filter(L=>us.has(L.uid)).forEach(L=>{delete L.photos});
+  let ev=null;const carry=[];
+  items.forEach((it,j)=>{const v=dest[j];
+    if(v==="next")carry.push(Object.assign({},it.ph));
+    else if(v==="event"){if(!ev){ev={id:"st"+Date.now().toString(36),kind:"event",what:"Pictures of an undone pick-up",at:it.ph.at||Date.now(),by:(LOCAL&&LOCAL.user)||null,photos:[],attachments:[],poses:{},flags:{},notes:""};STACK.steps.push(ev)}ev.photos.push(Object.assign({},it.ph))}
+    else if(v&&v.startsWith("s:")){const st=STACK.steps.find(x=>x.id===v.slice(2));if(st)addPhotoTo(st,it.ph)}});
+  if(carry.length)STACK.carry_photos=(STACK.carry_photos||[]).concat(carry);
+  if(ev)STACK.steps.sort((a,b)=>(a.at||0)-(b.at||0));
+  UNPICK_NOTE=carry.length?` ${carry.length} picture${carry.length>1?"s go":" goes"} with the next pick-up.`:"";
+  return true}
+let UNPICK_NOTE="";
+async function markPicked(list,on){if(!on&&list.length&&!(await unpickSteps(list))){status2("Nothing changed.");return}if(!list.length){status2("Every layer above the marker is already marked picked up.");return}const name=$("dname").value||"Untitled stack";
   list.forEach(L=>{const e=TR[L.tid];if(!e)return;if(on)L.picked={at:Date.now()};else delete L.picked;
     e.f.terraces.forEach(t=>{const prev=REVIEW[t.id]||null;if(on&&prev==="used")return;
       if(on)setDecision(t,"used",{design:name,design_id:curStackId||null,layer:layerName(L),was:prev});
@@ -1558,11 +1611,11 @@ async function markPicked(list,on){if(!list.length){status2("Every layer above t
     if(nums.length){const want=Math.min(layers.length,Math.max(pickMark,Math.max(...nums)+1));
       if(want!==pickMark){pickMark=want}
       const i=layers.length-pickMark;if(i>=0&&!isPicked(layers[i])){sel=i;nxt=layers[i]}}}
-  if(on)newPickupStep(list);else{if(pickMark!=null){pickMark=firstUnpicked();sel=layers.length-pickMark}const us=new Set(list.map(L=>L.uid));STACK.steps=steps().filter(st=>!(st.kind==="pickup"&&!st.confirmed&&us.has(st.layer_uid)));steps().forEach(st=>{if(st.kind==="pickup"&&us.has(st.layer_uid))st.undone=Date.now()})}
+  if(on)newPickupStep(list);else{if(pickMark!=null){pickMark=firstUnpicked();sel=layers.length-pickMark}}
   changed();await $("bSave").onclick();updateConfirmButtons();renderSteps(true);
   if(on&&pickMark!=null){const last=list.reduce((a,L)=>!a||layers.indexOf(L)<layers.indexOf(a)?L:a,null);if(last)pickPrompt(last)}
   status2(on?`${list.length} layer${list.length>1?"s":""} marked picked up (saved; their flakes are no longer offered for other stacks).`+
-    (nxt?` Next: layer ${num(layers.indexOf(nxt))}, ${layerName(nxt)}.`:pickMark!=null&&layers.every(isPicked)?" Every layer is picked up.":""):"Picked-up mark removed.")}
+    (nxt?` Next: layer ${num(layers.indexOf(nxt))}, ${layerName(nxt)}.`:pickMark!=null&&layers.every(isPicked)?" Every layer is picked up.":""):"Picked-up mark removed."+UNPICK_NOTE);UNPICK_NOTE=""}
 function setPick(v){pickMark=v;$("bPick").setAttribute("aria-pressed",pickMark!=null);computeOverlap();computeContacts();renderAll()}
 function renderLayerPane(live){const p=$("pLayer");const L=layers[sel];
   if(!L||!TR[L.tid]){p.innerHTML=`<div class="empty">No layer selected. Click a flake on the canvas or a row in the stack list to edit it.</div>`;return}
@@ -3243,7 +3296,10 @@ $("simgOp").onchange=saveLocal;
 $("simgRemove").onclick=()=>{if(VIEW==="finalize"&&STACK&&SIMG){const u=SIMG.url;STACK.final.images=finalImages().filter(x=>x.url!==u);const nx=STACK.final.images[0]||null;setSimg(nx);STACK.final.shown=nx&&nx.url;renderFinal(true)}else setSimg(null);
   saveLocal();status2("Picture taken off this stack (Save to keep the change; the files stay in the data folder).")};
 $("bLayerImgs").onclick=()=>setLayerImgs(!showLayerImgs);
-$("bPlanned").onclick=e=>{showPlanned=!showPlanned;e.target.setAttribute("aria-pressed",showPlanned);draw()};
+// (2026-11-29b) per view: on in Stack, off in Fabrication (lining layers up with the final pictures is easier without it)
+const PLANNED_BY_VIEW={finalize:false};
+function applyPlanned(){showPlanned=PLANNED_BY_VIEW[VIEW]!==false;$("bPlanned").setAttribute("aria-pressed",showPlanned)}
+$("bPlanned").onclick=()=>{PLANNED_BY_VIEW[VIEW]=!showPlanned;applyPlanned();draw()};
 // ------------------------------------------------------------------ live camera (stacker version)
 // The station's camera as the stack picture while live view is on (the design's own picture set aside): the same
 // Align / Move / Flip tools place it.  Per station (saved on this computer): the camera, its scale per objective and
@@ -3541,7 +3597,7 @@ function fillDesigns(){const s=$("designs");const st={planning:"plan",stacking:"
 function enterView(v,fresh){if(!VIEWS.includes(v))v="plan";
   if(!fresh){if(VIEW==="stack"&&STEPSEL!=null){storePoses();STEPSEL=null;applyPoses("stack")}if(VIEW==="stack"&&LIVE.on)liveOff();if(VIEW==="finalize"&&STACK){storePoses();STACK.final=Object.assign({},STACK.final,{images:finalImages()})}storePoses()}
   if(VIEW==="library"&&v!=="library")libraryOut();
-  VIEW=v;document.body.dataset.view=v;try{lsSet("view",v)}catch(e){}fabApplyMode();
+  VIEW=v;document.body.dataset.view=v;try{lsSet("view",v)}catch(e){}fabApplyMode();if(typeof applyPlanned==="function")applyPlanned();
   document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.view===v)));
   applyPoses(v);simgMode=null;
   pickMark=v==="stack"&&layers.length?firstUnpicked():null;$("bPick").setAttribute("aria-pressed",String(pickMark!=null));   // (Stack: the marker at the next layer to pick up)
@@ -3759,11 +3815,27 @@ function shapeDown(e,sx,sy,wx,wy){if(!SHAPE||VIEW!=="finalize")return false;cons
 async function uploadFinalOriginal(file){if(!curStackId)await $("bSave").onclick();if(!curStackId)throw new Error("save the stack first");
   const r=await fetch(`/api/stackfile?stack=${encodeURIComponent(curStackId)}&name=${encodeURIComponent(file.name)}&sub=final`,{method:"POST",headers:{"X-Designer":"1","Content-Type":"application/octet-stream"},body:file});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"HTTP "+r.status);return j}
+// (2026-11-29b) the final pictures from a folder: each placed at the layers' centre at its objective's scale (then
+// Align (2 points) as a single picture); pictures already in the list are left as they are
+async function finalFromFolder(){if(!curStackId)await $("bSave").onclick();if(!curStackId||!isFolderStack()){status2("Save the stack in its own folder first (New / Open…).");return}
+  let r;try{r=await klApi("/api/klayout/pick",{kind:"pictures",start:STACK.folder||""})}catch(e){status2(e.message);return}
+  if(!r||!r.picked)return;status2("Reading the folder's pictures…");
+  const j=await fetch("/api/stack/folderpics",{method:"POST",headers:{"Content-Type":"application/json","X-Designer":"1"},body:JSON.stringify({stack:curStackId,path:r.picked})}).then(r=>r.json()).catch(e=>({error:String(e)}));
+  if(j.error){status2("No pictures added: "+j.error);return}
+  STACK.final=STACK.final||{images:[],poses:{},shapes:{},notes:""};STACK.final.images=finalImages();const have=new Set(STACK.final.images.map(x=>x.original||x.url));
+  let cx=view.cx,cy=view.cy;if(OV&&OV.img){const b=OV.img.bb;cx=(b[0]+b[2])/2;cy=(b[1]+b[3])/2}
+  const add=j.pictures.filter(p=>!have.has(p.url)).map(p=>({url:p.url,original:p.url,w:p.w||0,h:p.h||0,f:1,s:p.um_per_px||0.2182,rot:0,mirror:false,tx:cx,ty:cy,opacity:0.9,
+    name:p.name,...(p.objective&&p.objective!=="picture"?{objective:p.objective}:{}),added:Date.now()}));
+  for(const p of add)if(!p.w||!p.h){try{const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=p.url});p.w=im.naturalWidth;p.h=im.naturalHeight}catch(e){}}
+  if(!add.length){status2("Every picture of that folder is already a final picture.");return}
+  STACK.final.images=STACK.final.images.concat(add);const top=add.slice().sort((a,b)=>(magOf(b.objective)||0)-(magOf(a.objective)||0))[0];
+  setSimg(top);STACK.final.shown=top.url;setLayerImgs(false);renderFinal(true);saveLocal();if(curStackId)$("bSave").onclick();
+  status2(`${add.length} picture${add.length>1?"s":""} added (${add.map(p=>p.objective||p.name).join(", ")}); showing ${top.objective||top.name}: line it up with Align (2 points).`)}
 function useFinalImage(k){STACK.final.images=finalImages();const p=STACK.final.images[k];if(!p)return;setSimg(p);STACK.final.shown=p.url;setLayerImgs(false);renderFinal(true);saveLocal()}
 function renderFinal(force){const el=$("pFinal");if(!el||el.hidden)return;
   if(!force&&el.contains(document.activeElement)&&/^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName))return;
   const F=(STACK&&STACK.final)||{},imgs=finalImages(),cur=SIMG&&SIMG.url,ex=(STACK&&STACK.exports)||[];
-  let h=fabListHtml()+`<div class="sthead"><b>Final pictures</b><span class="sub">${imgs.length}</span><button id="fiAdd" title="A picture of the finished stack from the better microscope (its original is kept for the KLayout export)">Add picture…</button></div>
+  let h=fabListHtml()+`<div class="sthead"><b>Final pictures</b><span class="sub">${imgs.length}</span><button id="fiAdd" title="A picture of the finished stack from the better microscope (its original is kept for the KLayout export)">Add picture…</button>${LOCAL&&isFolderStack()?`<button id="fiFolder" title="Every picture in a folder (e.g. the device folder's stack or final): one in the device's folder is used where it is, nothing copied; the objective is read from each name (_100x)">From a folder…</button>`:""}</div>
     <div class="sub">Line each picture up with the layers (Align (2 points), Move picture), move the stack with Move/turn stack, then correct single layers and their shapes (Flake info › Edit outline / terrace).</div>`;
   h+=imgs.map((p,i)=>`<div class="fiitem${p.url===cur?" sel":""}"><span class="stth"><img src="${escapeHtml(p.url)}" alt=""></span><div><b>${escapeHtml(p.name||"picture "+(i+1))}</b>
     <div class="sub">${p.objective?escapeHtml(p.objective)+" · ":""}${p.s&&p.f?(p.s*p.f).toFixed(4)+" µm/px":""}${p.original?" · original kept":""}</div>
@@ -3772,6 +3844,7 @@ function renderFinal(force){const el=$("pFinal");if(!el||el.hidden)return;
   h+=`<div class="lbl" style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)">KLayout exports</div>`+(ex.slice().reverse().map(x=>`<div class="fiexp">${fmtT(x.at)}${x.by?" · "+escapeHtml(whoName(x.by)):""}<br>${x.lys?`<code>${escapeHtml(x.lys)}</code>`:""}${x.added_to?`<br>added to <code>${escapeHtml(x.added_to)}</code>`:""}<br><span class="sub">${(x.pictures||[]).filter(q=>q.placed).length} of ${(x.pictures||[]).length} pictures placed${x.template?" · "+escapeHtml(x.template.split(/[\\/]/).pop()):""}</span></div>`).join("")||`<div class="sub">None yet: Export to KLayout (top bar) uses this stack's pictures.</div>`);
   el.innerHTML=h;fabWire(el);
   $("fiAdd").onclick=()=>$("simgFile").click();
+  if($("fiFolder"))$("fiFolder").onclick=finalFromFolder;
   el.querySelectorAll("[data-fiuse]").forEach(b=>b.onclick=()=>useFinalImage(+b.dataset.fiuse));
   $("fiNotes").oninput=e=>{STACK.final.notes=e.target.value;saveLocal();clearTimeout(STEP_AUTOSAVE);STEP_AUTOSAVE=setTimeout(()=>{if(curStackId)$("bSave").onclick()},1500)}}
 
@@ -4793,6 +4866,7 @@ function fabImpHtml(){const I=FAB.imp;
   const opts=(I.sets||[]).map((x,j)=>`<option value="${j}"${I.path===x.path?" selected":""}>${escapeHtml(x.device)} · ${fmtT(x.taken)} · ${x.n} photos (${escapeHtml(x.objectives.join(", "))})</option>`).join("");
   return `<div class="fabimp"><div class="sub">${I.sets==null?"Looking for device photos…":I.sets.length?"Device photos found next to the library (newest first):":"No device photos found next to the library: choose their folder."}</div>
     ${I.sets&&I.sets.length?`<select id="fabSet"><option value="">Choose a set…</option>${opts}</select>`:""}
+    <div class="sub">${isFolderStack()?"Or a folder of pictures in the device's folder (e.g. tgetch): used where it is, nothing copied; the objective is read from each name (_100x).":""}</div>
     <div class="row"><button id="fabPick">Other folder…</button><span class="sub" style="word-break:break-all">${I.path?escapeHtml(I.path):""}</span></div>
     <label class="sub">Step <input id="fabT" value="${escapeHtml(I.title||"")}" placeholder="e.g. top gate, etch, contacts" style="width:100%"></label>
     <textarea id="fabD" placeholder="What was done in this step: process, recipe, tool, parameters (e.g. CHF3/O2 etch 60 s; Cr/Au 5/50 nm edge contacts, liftoff in acetone)">${escapeHtml(I.desc||"")}</textarea>
@@ -4854,16 +4928,18 @@ function fabWire(el){const S=fab().steps;
       S.push(st);FAB.i=S.length-1;fabSave();status2(`Fabrication step “${st.title}” created: ${st.photos.length} pictures.`);fabSetMode("steps");renderFinal(true)}}
   if(FAB.imp){const keep=()=>{if($("fabT"))FAB.imp.title=$("fabT").value;if($("fabD"))FAB.imp.desc=$("fabD").value};
     if($("fabSet"))$("fabSet").onchange=e=>{keep();const x=FAB.imp.sets[+e.target.value];FAB.imp.path=x?x.path:"";if(x&&!FAB.imp.title)FAB.imp.title="";renderFinal(true)};
-    $("fabPick").onclick=async()=>{keep();const r=await fetch("/api/devicephotos/pick",{method:"POST"}).then(r=>r.json()).catch(()=>({}));if(r.picked){FAB.imp.path=r.picked;renderFinal(true)}};
+    $("fabPick").onclick=async()=>{keep();   // (2026-11-29b: a folder stack's own folder first: a picture folder there is used in place)
+      const r=isFolderStack()&&STACK.folder?await klApi("/api/klayout/pick",{kind:"pictures",start:STACK.folder}).catch(()=>({})):await fetch("/api/devicephotos/pick",{method:"POST"}).then(r=>r.json()).catch(()=>({}));
+      if(r&&r.picked){FAB.imp.path=r.picked;if(!FAB.imp.title)FAB.imp.title=r.picked.split(/[\\/]/).filter(Boolean).pop()||"";renderFinal(true)}};
     $("fabNo").onclick=()=>{FAB.imp=null;renderFinal(true)};
     $("fabGo").onclick=async()=>{keep();const I=FAB.imp;
       if(!I.path){I.msg="Choose a set of device photos.";renderFinal(true);return}
       if(!I.desc.trim()){I.msg="Describe what was done in this step.";renderFinal(true);$("fabD").focus();return}
       if(!curStackId){I.msg="Save the stack first (Save, top bar): the photos are kept with it.";renderFinal(true);return}
-      I.msg=isFolderStack()?"Copying the photos into a new step folder…":"Copying the photos into the stack's files…";renderFinal(true);
+      I.msg=isFolderStack()?"Importing the pictures…":"Copying the photos into the stack's files…";renderFinal(true);
       const r=await fetch("/api/devicephotos/import",{method:"POST",headers:{"Content-Type":"application/json","X-Designer":"1"},body:JSON.stringify({stack:curStackId,path:I.path,title:I.title.trim(),description:I.desc.trim()})}).then(r=>r.json()).catch(e=>({error:String(e)}));
       if(r.error){I.msg="Not imported: "+r.error;renderFinal(true);return}
-      if(r.step){S.push(r.step);FAB.imp=null;FAB.i=S.length-1;fabSave();status2(`Fabrication step “${r.step.title}” imported into ${r.step.dir}: ${r.step.photos.length} photos.`);fabSetMode("steps");renderFinal(true);return}
+      if(r.step){S.push(r.step);FAB.imp=null;FAB.i=S.length-1;fabSave();status2(`Fabrication step “${r.step.title}”: ${r.step.photos.length} photos, in ${r.step.dir}.`);fabSetMode("steps");renderFinal(true);return}
       const st={id:"f"+Date.now().toString(36),title:I.title.trim()||r.device||r.set,description:I.desc.trim(),at:Date.now(),by:(LOCAL&&LOCAL.user)||null,
         taken:r.taken,set:r.set,device:r.device,source:r.source,oxide_nm:r.oxide_nm,photos:r.photos};
       S.push(st);FAB.imp=null;FAB.i=S.length-1;fabSave();status2(`Fabrication step “${st.title}” imported: ${st.photos.length} photos.`);fabSetMode("steps");renderFinal(true)}}
@@ -4963,7 +5039,9 @@ function showStepPhoto(st,i,quiet){const p=(st.photos||[])[i];if(!p)return;if(LI
 function newPickupStep(list){const top=list.reduce((a,L)=>!a||layers.indexOf(L)<layers.indexOf(a)?L:a,null);if(!top)return null;
   const st={id:"st"+Date.now().toString(36),kind:"pickup",layer_uid:top.uid,layer_uids:list.map(L=>L.uid),at:Date.now(),by:(LOCAL&&LOCAL.user)||null,
     station:(LIVE.station&&LIVE.station.source)||null,objective:$("liveObj").value||null,um_per_px:liveUm()||null,photos:[],attachments:[],poses:{},flags:{},notes:"",confirmed:false};
-  layers.forEach(L=>{if(L.picked||list.includes(L))st.poses[L.uid]=POSE(L)});steps().push(st);return st}
+  layers.forEach(L=>{if(L.picked||list.includes(L))st.poses[L.uid]=POSE(L)});steps().push(st);
+  if(STACK.carry_photos&&STACK.carry_photos.length){STACK.carry_photos.forEach(ph=>addPhotoTo(st,ph));delete STACK.carry_photos}   // (pictures of an undone pick-up, 2026-11-29b)
+  return st}
 async function confirmStep(){const st=pendingStep();if(!st)return;if(STEPSEL!=null)leaveStep();storePoses();
   st.poses={};layers.forEach(L=>{if(L.picked)st.poses[L.uid]=POSE(L)});st.confirmed=true;st.confirmed_at=Date.now();
   if(LIVE.on&&LIVE.edit)liveEditSet(false);if($("pickDlg").open)$("pickDlg").close();
