@@ -24,3 +24,10 @@ def test_measure_on_afm_picture():           # (2026-11-30a) Measure also on the
     assert 'if(MEAS.on){if(e.button!==0)return;MEAS.aa={k:K,a,b:null,x:e.clientX,y:e.clientY}' in HTML
     assert 'MEAS.al.push({k:K,a:m.a,b:at(e)})' in HTML and "u=(D.pixel_nm||0)/1000" in HTML and "${fmtUm(um)} µm</text>" in HTML
     assert '$("imgMeasClr").onclick=()=>{MEAS.lines=[];MEAS.al=[];' in HTML
+
+
+def test_view_toolbar_groups():               # (2026-11-30b) View window: grouped segmented controls, star rating, Display ▾, ↗ on the picture
+    assert '<span class="tgrp" role="group" aria-label="Picture"><button id="imgNat"' in HTML
+    assert '<span class="stars" id="imgStars"' in HTML and '>★★★</button>' not in HTML
+    assert '<button id="imgDispB" aria-haspopup="true"' in HTML and 'const IMGMENUS=[["imgAfmB","imgAfmMenu"],["imgDispB","imgDispMenu"]];' in HTML
+    assert '<a id="imgOpen" class="picopen"' in HTML and HTML.index('<a id="imgOpen"') > HTML.index('<div class="iwrap" id="imgWrap">')
