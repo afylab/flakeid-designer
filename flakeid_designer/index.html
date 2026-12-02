@@ -3010,15 +3010,16 @@ async function afmSideDraw(f,ctx){afmSideDraw.last=[f,ctx];const side=$("afmSide
   let sc=fitSc(AFMPX);
   const sizeTo=x=>{sc=x;cv.style.width=Math.round(D.w*sc)+"px";cv.style.height=Math.round(D.h*sc)+"px";afmMeas()};
   const K=P.id+":"+s.n+":"+kk,pick={on:false,pts:[]},msg=t=>{$("afmL3msg").textContent=t};
-  // (2026-11-30a) Measure on the AFM picture: press, drag, release; the segment and its length as on the optical picture (Clear measures clears both)
+  // (2026-12-02a) lengths on the AFM picture, as on the optical one: Measure segments (press, drag, release; Clear measures clears both pictures)
+  // and the profile line's length next to it
   const afmMeas=()=>{const sv=$("afmMeasSv");if(!sv||!cv.isConnected)return;const W=Math.round(D.w*sc),H=Math.round(D.h*sc);sv.setAttribute("width",W);sv.setAttribute("height",H);sv.setAttribute("viewBox",`0 0 ${D.w} ${D.h}`);
     const s1=1/(sc||1),u=(D.pixel_nm||0)/1000,segs=MEAS.al.filter(q=>q.k===K).map(q=>[q.a,q.b,false]);if(MEAS.on&&MEAS.aa&&MEAS.aa.k===K&&MEAS.aa.b)segs.push([MEAS.aa.a,MEAS.aa.b,true]);
-    const dot=p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${3.5*s1}" fill="#3df5ff" stroke="#000" stroke-width="${s1}"/>`;let h="";
-    segs.forEach(([a,b,live])=>{const um=Math.hypot(b[0]-a[0],b[1]-a[1])*u,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
-      h+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#000" stroke-opacity=".55" stroke-width="${4*s1}"/>`+
-        `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#3df5ff" stroke-width="${2*s1}"${live?` stroke-dasharray="${6*s1} ${4*s1}"`:""}/>`+dot(a)+dot(b)+
-        (u>0?`<text x="${mx}" y="${my-9*s1}" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="600" font-size="${13*s1}" fill="#fff" stroke="#000" stroke-width="${3*s1}" paint-order="stroke">${fmtUm(um)} µm</text>`:"")});
-    if(MEAS.on&&MEAS.aa&&MEAS.aa.k===K&&!MEAS.aa.b)h+=dot(MEAS.aa.a);sv.innerHTML=h};
+    const dot=p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${3.5*s1}" fill="#3df5ff" stroke="#000" stroke-width="${s1}"/>`;
+    const lab=(a,b)=>{const um=Math.hypot(b[0]-a[0],b[1]-a[1])*u,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;return u>0&&um>0?`<text x="${mx}" y="${my-9*s1}" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="600" font-size="${13*s1}" fill="#fff" stroke="#000" stroke-width="${3*s1}" paint-order="stroke">${fmtUm(um)} µm</text>`:""};let h="";
+    segs.forEach(([a,b,live])=>{h+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#000" stroke-opacity=".55" stroke-width="${4*s1}"/>`+
+        `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#3df5ff" stroke-width="${2*s1}"${live?` stroke-dasharray="${6*s1} ${4*s1}"`:""}/>`+dot(a)+dot(b)+lab(a,b)});
+    if(MEAS.on&&MEAS.aa&&MEAS.aa.k===K&&!MEAS.aa.b)h+=dot(MEAS.aa.a);
+    const pr=AFMS.prof;if(pr&&pr.k===K&&pr.b)h+=lab(pr.a,pr.b);sv.innerHTML=h};
   MEAS.afmDraw=afmMeas;sizeTo(sc);
   const boxes=()=>{$("afmLo").value=+D.lo.toFixed(2);$("afmHi").value=+D.hi.toFixed(2)};
   const paint=()=>{const im=cv.getContext("2d").createImageData(D.w,D.h),a=im.data,span=(D.hi-D.lo)||1;
@@ -3079,7 +3080,7 @@ async function afmSideDraw(f,ctx){afmSideDraw.last=[f,ctx];const side=$("afmSide
   hsv.onpointerup=()=>{if(hd){if(D.hi<D.lo)[D.lo,D.hi]=[D.hi,D.lo];if(D.hi-D.lo<1e-3){D.lo=D.lo0;D.hi=D.hi0}hd=null;boxes();paint()}};
   const at=e=>{const b=cv.getBoundingClientRect();return [Math.max(0,Math.min(D.w-1,(e.clientX-b.left)/b.width*D.w)),Math.max(0,Math.min(D.h-1,(e.clientY-b.top)/b.height*D.h))]};
   const zAt=(x,y)=>D.z[Math.round(y)*D.w+Math.round(x)];
-  const prof=()=>{const p=AFMS.prof,svg=$("afmProf");if(!p||p.k!==K){svg.innerHTML="";$("afmProfTxt").textContent="";return}
+  const prof=()=>{afmMeas();const p=AFMS.prof,svg=$("afmProf");if(!p||p.k!==K){svg.innerHTML="";$("afmProfTxt").textContent="";return}
     const N=240,pts=[];for(let i=0;i<=N;i++){const x=p.a[0]+(p.b[0]-p.a[0])*i/N,y=p.a[1]+(p.b[1]-p.a[1])*i/N;pts.push(zAt(x,y))}
     const len=Math.hypot(p.b[0]-p.a[0],p.b[1]-p.a[1])*D.pixel_nm/1000,ok=pts.filter(Number.isFinite);if(ok.length<2){svg.innerHTML="";return}
     const lo=Math.min(...ok),hi=Math.max(...ok),W=svg.clientWidth||400,H=120,pad=30,sx=i=>pad+(W-pad-6)*i/N,sy=v=>H-18-(H-28)*(v-lo)/((hi-lo)||1);
