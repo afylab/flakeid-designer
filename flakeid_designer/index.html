@@ -198,7 +198,7 @@ dialog::backdrop{background:rgba(10,14,16,.5)}
 #afmSide[hidden]{display:none}
 /* (2026-11-18l) the AFM panel's width: the bar left of it (dragged); the AFM picture's size: the grip at its corner */
 #afmSplit{flex:0 0 8px;cursor:col-resize;background:#333d40;touch-action:none}#afmSplit:hover,#afmSplit.on{background:#4fe0e0}#afmSplit[hidden]{display:none}
-#afmSide.sized{flex:0 0 auto;border-left:0}#afmSide .afmimg{position:relative}
+#afmSide.sized{flex:0 0 auto;border-left:0}#afmSide .afmimg{position:relative}#afmSide svg.afmmeas{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
 #afmSide .afmgrip{position:absolute;right:-6px;bottom:28px;width:16px;height:16px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 45%,#e4ebec 45%,#e4ebec 55%,transparent 55%,transparent 70%,#e4ebec 70%,#e4ebec 80%,transparent 80%)}#afmSide .sub{color:#9fb0b4}#afmSide .row{flex-wrap:wrap;gap:8px;align-items:center}#afmSide canvas{position:static;inset:auto;display:block;image-rendering:pixelated;cursor:crosshair;touch-action:none}
 #afmSide .afmcv{position:relative;flex:0 0 auto;display:flex;gap:8px;align-items:flex-start}#afmSide svg.cbar{flex:0 0 70px;width:70px;overflow:visible;cursor:default}#afmSide .afmimg{display:flex;flex-direction:column;flex:0 0 auto}#afmSide svg.afmsb{display:block;overflow:visible}.afmpngb{position:absolute;left:0;bottom:2px;display:flex;gap:6px}.afmpngb .iconb{width:30px;height:24px;padding:0;display:inline-grid;place-items:center}.afmpngb .iconb svg{display:block}#afmSide .afmlow{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;flex:0 0 auto}#afmSide .afmtools{flex:0 0 auto;width:132px;display:flex;flex-direction:column;gap:6px;align-items:stretch}#afmSide .afmtools>button,#afmSide .afmtools select{width:100%;white-space:nowrap}#afmSide .afmtools .sub{white-space:normal}#afmSide .afmlow>div{min-width:0;display:flex;flex-direction:column;gap:4px}#afmSide svg.hist{width:100%;height:110px;flex:0 0 auto;background:#11181a;border-radius:6px;cursor:ew-resize;touch-action:none}#afmSide svg.prof{width:100%;height:120px;flex:0 0 auto;background:#11181a;border-radius:6px}#afmSide input[type=number]{width:86px}
 #afmsBar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}#afmsBar code{font-size:12px}
@@ -2134,7 +2134,7 @@ function imgAfmVSync(){const f=IMG.f,show=!!(f&&AFMRES[f.id])&&!(SCREEN.list&&SC
   $("imgVOpt").setAttribute("aria-pressed",String(IMG.afmView==="opt"));$("imgVAfm").setAttribute("aria-pressed",String(IMG.afmView!=="opt"))}
 function imgAfmView(v){IMG.afmView=v;try{localStorage.setItem("fd_afmview",v)}catch(e){}const f=IMG.f,A=f&&AFMRES[f.id];
   if(!A||SCREEN.list&&SCREEN.afm){imgAfmVSync();return}const sd=$("afmSide");sd.hidden=v==="opt";if(!sd.hidden)afmSideDraw(f,{P:A.plan,s:A.site,r:A.r});imgAfmVSync();showImg()}
-function openImg(f,t,mode,nav){const newF=f!==IMG.f;if(newF){MEAS.lines=[];MEAS.a=null;MEAS.hover=null;if(f&&f.run&&typeof noteRecent==="function"&&f.run!==openImg.lastRun){openImg.lastRun=f.run;noteRecent(f.run)}}IMG.f=f;IMG.t=t;IMG.nav=nav||null;IMG.mode=(mode==="sg"&&sgCan(f))?"sg":(mode==="c8"&&f.img_c8)?"c8":(mode==="dt"&&f.img_dt)?"dt":(mode==="ir"&&f.img_ir)?"ir":(mode==="mos"&&f.img_mos)?"mos":(mode==="tenx"&&tenxCan(f))?"tenx":"nat";
+function openImg(f,t,mode,nav){const newF=f!==IMG.f;if(newF){MEAS.lines=[];MEAS.al=[];MEAS.aa=null;MEAS.a=null;MEAS.hover=null;if(f&&f.run&&typeof noteRecent==="function"&&f.run!==openImg.lastRun){openImg.lastRun=f.run;noteRecent(f.run)}}IMG.f=f;IMG.t=t;IMG.nav=nav||null;IMG.mode=(mode==="sg"&&sgCan(f))?"sg":(mode==="c8"&&f.img_c8)?"c8":(mode==="dt"&&f.img_dt)?"dt":(mode==="ir"&&f.img_ir)?"ir":(mode==="mos"&&f.img_mos)?"mos":(mode==="tenx"&&tenxCan(f))?"tenx":"nat";
   if(newF){IMG.wantMos=true;TX.z=1;TX.pan=[0,0]}   // ("AFM was here" stays pressed from flake to flake, 2026-11-03i)   // (each flake opens on its whole terrace when it has one, 2026-10-29)
   if(IMG.wantMos&&f.img_mos&&(IMG.mode==="nat"||IMG.mode==="mos"))IMG.mode="mos";IMG.z=1;IMG.pan=[0,0];$("imgMos").hidden=!f.img_mos;$("imgC8").disabled=!f.img_c8;$("imgSg").disabled=!sgCan(f);$("imgDt").disabled=!f.img_dt;$("imgTx10").disabled=!tenxCan(f);$("imgIr").hidden=!f.img_ir;
   $("imgTitle").textContent=`${f.scan} · flake ${f.rank} · ${tLabel(t)}`;
@@ -2668,8 +2668,8 @@ $("imgWrap").addEventListener("dblclick",e=>{if(IMG.mode!=="tenx")return;e.preve
   w.addEventListener("pointermove",e=>{if(!drag||!TX.V)return;const k=($("imgTx").clientWidth||1)/TX.V.w,a=-viewRot*Math.PI/180,dx=e.clientX-drag.x,dy=e.clientY-drag.y;
     TX.pan=[drag.p[0]-(dx*Math.cos(a)-dy*Math.sin(a))/k,drag.p[1]-(dx*Math.sin(a)+dy*Math.cos(a))/k];tenxDraw()});
   const end=()=>{drag=null;w.classList.remove("panning")};w.addEventListener("pointerup",end);w.addEventListener("pointercancel",end)}
-const MEAS={on:false,a:null,hover:null,lines:[],drag:null};
-function measRender(){const sv=$("imgSvg");sv.classList.toggle("measuring",MEAS.on);$("imgMeasClr").hidden=!MEAS.lines.length;const old=sv.querySelector("#measG");if(old)old.remove();
+const MEAS={on:false,a:null,hover:null,lines:[],drag:null,al:[],aa:null,afmDraw:null};   // (al: measures on the AFM picture {k,a,b}; aa: the one being drawn)
+function measRender(){const sv=$("imgSvg");sv.classList.toggle("measuring",MEAS.on);$("imgMeasClr").hidden=!(MEAS.lines.length||MEAS.al.length);if(MEAS.afmDraw)MEAS.afmDraw();const old=sv.querySelector("#measG");if(old)old.remove();
   if(!IMG.f||!IMG.f.frame||!(IMG.f.px_um>0))return;const segs=MEAS.lines.map(q=>[q[0],q[1],false]);if(MEAS.on&&MEAS.a&&MEAS.hover)segs.push([MEAS.a,MEAS.hover,true]);
   if(!segs.length&&!(MEAS.on&&MEAS.a))return;
   const s=1/(scrPerPx()||1),u=umPerPx();let h=`<g id="measG" style="pointer-events:none">`;
@@ -2680,9 +2680,9 @@ function measRender(){const sv=$("imgSvg");sv.classList.toggle("measuring",MEAS.
       `<text x="${mx}" y="${ty}" transform="rotate(${-viewRot} ${mx} ${my})" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="600" font-size="${13*s}" fill="#fff" stroke="#000" stroke-width="${3*s}" paint-order="stroke">${fmtUm(um)} µm</text>`});
   if(MEAS.on&&MEAS.a&&!MEAS.hover)h+=dot(MEAS.a);
   sv.insertAdjacentHTML("beforeend",h+"</g>")}
-function measStart(){if(IMG.mode==="tenx"){status2("Measure on a 100x picture (keys 1, 2, 3, 5).");return}if(!IMG.f||!IMG.f.frame||!(IMG.f.px_um>0)){status2("No scale known for this picture: nothing to measure.");return}if(DRAW.on)drawStop();
+function measStart(){const afmOn=!$("afmSide").hidden&&!!$("afmCv");if(!afmOn&&IMG.mode==="tenx"){status2("Measure on a 100x picture (keys 1, 2, 3, 5).");return}if(!afmOn&&(!IMG.f||!IMG.f.frame||!(IMG.f.px_um>0))){status2("No scale known for this picture: nothing to measure.");return}if(DRAW.on)drawStop();
   MEAS.on=true;MEAS.a=null;MEAS.hover=null;$("imgMeas").setAttribute("aria-pressed","true");measRender();rimSync()}
-function measStop(){MEAS.on=false;MEAS.a=null;MEAS.hover=null;$("imgMeas").setAttribute("aria-pressed","false");measRender();cleanRender()}
+function measStop(){MEAS.on=false;MEAS.aa=null;MEAS.a=null;MEAS.hover=null;$("imgMeas").setAttribute("aria-pressed","false");measRender();cleanRender()}
 $("imgMeas").onclick=()=>MEAS.on?measStop():measStart();
 // the shortcuts' box kept inside the window (it opens below the ⓘ, shifted left or right as needed)
 // (2026-11-03a) the keyboard shortcuts: a window, one shortcut per row (key ? or the "Shortcuts" buttons); while it is
@@ -2705,10 +2705,10 @@ function openKeys(){const d=$("keysDlg");if(d.open){d.close();return}
 $("keysClose").onclick=()=>$("keysDlg").close();$("imgKeysB").onclick=e=>{e.preventDefault();openKeys()};
 $("keysDlg").addEventListener("click",e=>{if(e.target===$("keysDlg"))$("keysDlg").close()});
 window.addEventListener("keydown",e=>{if(!$("keysDlg").open)return;e.stopImmediatePropagation();if(e.key==="Escape"||e.key==="?"){e.preventDefault();$("keysDlg").close()}},true);
-$("imgMeasClr").onclick=()=>{MEAS.lines=[];MEAS.a=null;MEAS.hover=null;measRender()};
+$("imgMeasClr").onclick=()=>{MEAS.lines=[];MEAS.al=[];MEAS.aa=null;MEAS.a=null;MEAS.hover=null;measRender()};
 document.querySelectorAll("#imgStars [data-star]").forEach(b=>b.onclick=()=>{if(IMG.f)setStars(IMG.f,+b.dataset.star)});
 // (2026-11-27) press on the first point, drag to the second, release: one line (was: click, click)
-$("imgSvg").addEventListener("pointerdown",e=>{if(!MEAS.on||DRAW.on||e.button!==0)return;const q=drawPt(e);if(!q)return;e.preventDefault();e.stopPropagation();
+$("imgSvg").addEventListener("pointerdown",e=>{if(!MEAS.on||DRAW.on||e.button!==0||IMG.mode==="tenx")return;const q=drawPt(e);if(!q)return;e.preventDefault();e.stopPropagation();
   try{$("imgSvg").setPointerCapture(e.pointerId)}catch(_){}MEAS.drag={id:e.pointerId,x:e.clientX,y:e.clientY};MEAS.a=q;MEAS.hover=null;measRender()});
 $("imgSvg").addEventListener("pointermove",e=>{if(!MEAS.on||!MEAS.a||!MEAS.drag||e.pointerId!==MEAS.drag.id)return;const q=drawPt(e);if(q){MEAS.hover=q;measRender()}});
 const measUp=e=>{const D=MEAS.drag;if(!D||e.pointerId!==D.id)return;MEAS.drag=null;const q=drawPt(e);
@@ -2719,9 +2719,9 @@ $("imgSvg").addEventListener("click",e=>{if(MEAS.on&&!DRAW.on)e.stopPropagation(
 $("imgSvg").addEventListener("contextmenu",e=>{if(!MEAS.on)return;e.preventDefault();if(MEAS.a)MEAS.a=null;else MEAS.lines.pop();MEAS.hover=null;measRender()});
 document.addEventListener("keydown",e=>{if(!MEAS.on||!$("imgDlg").open)return;if(["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName)&&e.key!=="Escape")return;
   if(e.key==="Escape"){e.preventDefault();e.stopPropagation();if(MEAS.a){MEAS.a=null;MEAS.hover=null;measRender()}else measStop()}
-  else if(e.key==="Backspace"||e.key==="Delete"){e.preventDefault();e.stopPropagation();if(MEAS.a)MEAS.a=null;else MEAS.lines.pop();MEAS.hover=null;measRender()}},true);
+  else if(e.key==="Backspace"||e.key==="Delete"){e.preventDefault();e.stopPropagation();if(MEAS.a)MEAS.a=null;else if(MEAS.lines.length)MEAS.lines.pop();else MEAS.al.pop();MEAS.hover=null;measRender()}},true);
 window.addEventListener("resize",()=>{if($("imgDlg").open&&IMG.f)layoutImg()});
-$("imgDlg").addEventListener("close",()=>{MEAS.lines=[];measStop()});
+$("imgDlg").addEventListener("close",()=>{MEAS.lines=[];MEAS.al=[];MEAS.aa=null;measStop()});
 $("imgSvg").addEventListener("click",e=>{if(!DRAW.on)return;e.stopPropagation();const q0=drawPt(e);if(!q0)return;const P=DRAW.pts;
   if(P.length>2){const sv=$("imgSvg"),r=sv.getBoundingClientRect(),k=Math.max(IMG.f.frame.w,IMG.f.frame.h)/Math.max(r.width,r.height);
     if(Math.hypot(q0[0]-P[0][0],q0[1]-P[0][1])<12*k){drawClose();return}}
@@ -2968,7 +2968,7 @@ async function afmSideDraw(f,ctx){afmSideDraw.last=[f,ctx];const side=$("afmSide
   // (2026-11-26) less height: the file and the step on one line, the buttons in a column right of the picture, the
   // profile under the histogram; the picture fits the room down to the histogram (larger: no button rows above it)
   side.innerHTML=`<div class="row afmhd"><b>Point ${s.n} · ${escapeHtml(r.file||"")}</b>${FS.length>1?`<span class="row seg" id="afmKs">${FS.map((x,i)=>`<button data-afmk="${i}" aria-pressed="${i===kk}" title="${escapeHtml(x.file||"")}">${i+1}</button>`).join("")}</span>`:""}<b style="font-size:16px" title="AFM step${L&&L.err_nm!=null?" ± "+L.err_nm+" nm":""}${r.levels&&r.levels.length>1?"; other levels: "+r.levels.slice(1).map(q=>q.step_nm+" nm").join(", "):""}; optical ${f.terraces[0].t} nm">${L?`${L.step_nm} nm`:"–"}</b></div>
-    <div class="afmcv"><div class="afmimg"><canvas id="afmCv"></canvas><span class="afmgrip" id="afmGrip" title="Drag: the AFM picture larger or smaller (double-click: fit the panel again)"></span><svg id="afmSb" class="afmsb" height="${AFMSB_H}" aria-label="Scale bar"></svg><div class="afmpngb"><button id="afmCopy" class="iconb" title="Copy PNG: the AFM picture as it looks here, with its colour bar and scale bar" aria-label="Copy PNG"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.5"/><path d="M10.5 5.5V3a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v6.5a1 1 0 0 0 1 1h2.5"/></svg></button><button id="afmSave" class="iconb" title="Save PNG: the AFM picture as it looks here, next to its .spm, with the same name (.png)" aria-label="Save PNG"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M2 3a1 1 0 0 1 1-1h8.6L14 4.4V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/><path d="M5 2v3.5h5.5V2"/><rect x="4.5" y="9" width="7" height="5"/></svg></button></div></div><svg id="afmBar" class="cbar" aria-label="Colour bar (nm)"></svg>
+    <div class="afmcv"><div class="afmimg"><canvas id="afmCv"></canvas><svg id="afmMeasSv" class="afmmeas" aria-hidden="true"></svg><span class="afmgrip" id="afmGrip" title="Drag: the AFM picture larger or smaller (double-click: fit the panel again)"></span><svg id="afmSb" class="afmsb" height="${AFMSB_H}" aria-label="Scale bar"></svg><div class="afmpngb"><button id="afmCopy" class="iconb" title="Copy PNG: the AFM picture as it looks here, with its colour bar and scale bar" aria-label="Copy PNG"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.5"/><path d="M10.5 5.5V3a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v6.5a1 1 0 0 0 1 1h2.5"/></svg></button><button id="afmSave" class="iconb" title="Save PNG: the AFM picture as it looks here, next to its .spm, with the same name (.png)" aria-label="Save PNG"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M2 3a1 1 0 0 1 1-1h8.6L14 4.4V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/><path d="M5 2v3.5h5.5V2"/><rect x="4.5" y="9" width="7" height="5"/></svg></button></div></div><svg id="afmBar" class="cbar" aria-label="Colour bar (nm)"></svg>
       <div class="afmtools"><button id="afmGwy" title="Open this .spm in Gwyddion on this computer (levelling, profiles, statistics, …)">Open in Gwyddion</button><button id="afmL3" aria-pressed="false" title="3-point level: click three points of the same flat surface (e.g. the substrate) on the AFM picture; the plane through them is taken off">3-point level</button><button id="afmStep" title="Fix step: part of the picture at another height after a line (a jump of the scan, not the sample): the lines put back in line">Fix step</button><button id="afmL3r" hidden title="Back to the heights as read (no 3-point level, no step fix)">Undo level</button>
         <select id="afmCm" aria-label="Colour scale" title="Colour scale">${Object.keys(CMAPS).map(k=>`<option${k===AFMS.cmap?" selected":""}>${k}</option>`).join("")}</select><button id="afmAuto" title="2–98 % of the heights">Auto range</button><span class="sub" id="afmL3msg"></span></div></div><div class="row"><span class="sub" id="afmHover">&nbsp;</span></div>
     <div class="afmlow"><div class="afmhistb"><div class="row" style="gap:6px"><b class="sub" style="color:#e4ebec" title="Drag across a peak (e.g. the flake's or the substrate's heights): its left end is black, its right end white; or drag the black / white handle">Histogram</b><label class="sub">black <input type="number" id="afmLo" step="0.1"></label><label class="sub">white <input type="number" id="afmHi" step="0.1"> nm</label><label class="sub"><input type="checkbox" id="afmLog"${AFMS.hlog?" checked":""}> log</label></div>
@@ -2988,8 +2988,19 @@ async function afmSideDraw(f,ctx){afmSideDraw.last=[f,ctx];const side=$("afmSide
   // never wider than the panel (drag the bar left of it for more), taller than the panel: it scrolls
   const fitSc=px=>{const w=px?RW:avW;return px?Math.min(w/D.w,Math.max(120,px)/Math.max(D.w,D.h)):Math.min(w/D.w,AFM_FIT*avH/D.h)};   // (AFM_FIT: 15 % over the room, 2026-11-25h: the panel scrolls)
   let sc=fitSc(AFMPX);
-  const sizeTo=x=>{sc=x;cv.style.width=Math.round(D.w*sc)+"px";cv.style.height=Math.round(D.h*sc)+"px"};sizeTo(sc);
+  const sizeTo=x=>{sc=x;cv.style.width=Math.round(D.w*sc)+"px";cv.style.height=Math.round(D.h*sc)+"px";afmMeas()};
   const K=P.id+":"+s.n+":"+kk,pick={on:false,pts:[]},msg=t=>{$("afmL3msg").textContent=t};
+  // (2026-12-02a) lengths on the AFM picture, as on the optical one: Measure segments (press, drag, release; Clear measures clears both pictures)
+  // and the profile line's length next to it
+  const afmMeas=()=>{const sv=$("afmMeasSv");if(!sv||!cv.isConnected)return;const W=Math.round(D.w*sc),H=Math.round(D.h*sc);sv.setAttribute("width",W);sv.setAttribute("height",H);sv.setAttribute("viewBox",`0 0 ${D.w} ${D.h}`);
+    const s1=1/(sc||1),u=(D.pixel_nm||0)/1000,segs=MEAS.al.filter(q=>q.k===K).map(q=>[q.a,q.b,false]);if(MEAS.on&&MEAS.aa&&MEAS.aa.k===K&&MEAS.aa.b)segs.push([MEAS.aa.a,MEAS.aa.b,true]);
+    const dot=p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${3.5*s1}" fill="#3df5ff" stroke="#000" stroke-width="${s1}"/>`;
+    const lab=(a,b)=>{const um=Math.hypot(b[0]-a[0],b[1]-a[1])*u,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;return u>0&&um>0?`<text x="${mx}" y="${my-9*s1}" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="600" font-size="${13*s1}" fill="#fff" stroke="#000" stroke-width="${3*s1}" paint-order="stroke">${fmtUm(um)} µm</text>`:""};let h="";
+    segs.forEach(([a,b,live])=>{h+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#000" stroke-opacity=".55" stroke-width="${4*s1}"/>`+
+        `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#3df5ff" stroke-width="${2*s1}"${live?` stroke-dasharray="${6*s1} ${4*s1}"`:""}/>`+dot(a)+dot(b)+lab(a,b)});
+    if(MEAS.on&&MEAS.aa&&MEAS.aa.k===K&&!MEAS.aa.b)h+=dot(MEAS.aa.a);
+    const pr=AFMS.prof;if(pr&&pr.k===K&&pr.b)h+=lab(pr.a,pr.b);sv.innerHTML=h};
+  MEAS.afmDraw=afmMeas;sizeTo(sc);
   const boxes=()=>{$("afmLo").value=+D.lo.toFixed(2);$("afmHi").value=+D.hi.toFixed(2)};
   const paint=()=>{const im=cv.getContext("2d").createImageData(D.w,D.h),a=im.data,span=(D.hi-D.lo)||1;
     for(let i=0;i<D.z.length;i++){const v=D.z[i];let c;if(!Number.isFinite(v))c=[110,110,110];else c=cmapAt(AFMS.cmap,(v-D.lo)/span);a[4*i]=c[0];a[4*i+1]=c[1];a[4*i+2]=c[2];a[4*i+3]=255}
@@ -3049,7 +3060,7 @@ async function afmSideDraw(f,ctx){afmSideDraw.last=[f,ctx];const side=$("afmSide
   hsv.onpointerup=()=>{if(hd){if(D.hi<D.lo)[D.lo,D.hi]=[D.hi,D.lo];if(D.hi-D.lo<1e-3){D.lo=D.lo0;D.hi=D.hi0}hd=null;boxes();paint()}};
   const at=e=>{const b=cv.getBoundingClientRect();return [Math.max(0,Math.min(D.w-1,(e.clientX-b.left)/b.width*D.w)),Math.max(0,Math.min(D.h-1,(e.clientY-b.top)/b.height*D.h))]};
   const zAt=(x,y)=>D.z[Math.round(y)*D.w+Math.round(x)];
-  const prof=()=>{const p=AFMS.prof,svg=$("afmProf");if(!p||p.k!==K){svg.innerHTML="";$("afmProfTxt").textContent="";return}
+  const prof=()=>{afmMeas();const p=AFMS.prof,svg=$("afmProf");if(!p||p.k!==K){svg.innerHTML="";$("afmProfTxt").textContent="";return}
     const N=240,pts=[];for(let i=0;i<=N;i++){const x=p.a[0]+(p.b[0]-p.a[0])*i/N,y=p.a[1]+(p.b[1]-p.a[1])*i/N;pts.push(zAt(x,y))}
     const len=Math.hypot(p.b[0]-p.a[0],p.b[1]-p.a[1])*D.pixel_nm/1000,ok=pts.filter(Number.isFinite);if(ok.length<2){svg.innerHTML="";return}
     const lo=Math.min(...ok),hi=Math.max(...ok),W=svg.clientWidth||400,H=120,pad=30,sx=i=>pad+(W-pad-6)*i/N,sy=v=>H-18-(H-28)*(v-lo)/((hi-lo)||1);
@@ -3068,10 +3079,15 @@ async function afmSideDraw(f,ctx){afmSideDraw.last=[f,ctx];const side=$("afmSide
       if(D.lev)D.z.set(D.zb||D.z0);const er=afmLevel3(D,pick.pts);pick.on=false;
       if(er){afmStats(D);msg("Not levelled: "+er);pick.pts=[]}else msg("Levelled: the plane through the three points (each the mean within 2 px) is taken off; they are at 0 nm.");
       boxes();levUi();paint();prof();return}
-    cv.setPointerCapture(e.pointerId);drag=true;AFMS.prof={k:K,a,b:a};paint()};
+    cv.setPointerCapture(e.pointerId);if(MEAS.on){if(e.button!==0)return;MEAS.aa={k:K,a,b:null,x:e.clientX,y:e.clientY};afmMeas();return}
+    drag=true;AFMS.prof={k:K,a,b:a};paint()};
   cv.onpointermove=e=>{const p=at(e),v=zAt(p[0],p[1]);$("afmHover").textContent=`x ${(p[0]*D.pixel_nm/1000).toFixed(2)} µm, y ${(p[1]*D.pixel_nm/1000).toFixed(2)} µm: ${Number.isFinite(v)?v.toFixed(2)+" nm":"no data"}`;
+    if(MEAS.aa&&MEAS.aa.k===K){MEAS.aa.b=p;afmMeas();return}
     if(drag){AFMS.prof.b=p;paint();prof()}};
-  cv.onpointerup=()=>{drag=null;prof()};
+  cv.onpointerup=e=>{const m=MEAS.aa;if(m&&m.k===K){MEAS.aa=null;if(MEAS.on&&Math.hypot(e.clientX-m.x,e.clientY-m.y)>=4)MEAS.al.push({k:K,a:m.a,b:at(e)});measRender();afmMeas();return}   // (a click without a drag: nothing)
+    drag=null;prof()};
+  cv.onpointercancel=()=>{if(MEAS.aa){MEAS.aa=null;afmMeas()}drag=null};
+  cv.oncontextmenu=e=>{if(!MEAS.on)return;e.preventDefault();e.stopPropagation();const i=MEAS.al.map(q=>q.k).lastIndexOf(K);if(i>=0)MEAS.al.splice(i,1);measRender();afmMeas()};
   $("afmCm").onchange=e=>{AFMS.cmap=e.target.value;paint()};
   $("afmLog").onchange=e=>{AFMS.hlog=e.target.checked;hist()};
   $("afmLo").onchange=e=>{const v=parseFloat(e.target.value);if(Number.isFinite(v)){D.lo=v;paint()}};$("afmHi").onchange=e=>{const v=parseFloat(e.target.value);if(Number.isFinite(v)){D.hi=v;paint()}};
