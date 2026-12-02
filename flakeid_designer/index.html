@@ -2558,11 +2558,21 @@ function copyRows(f,L){if(!copyLook(f))return L.filter(x=>!/^look/.test(x.k)).co
 function copyUrl(f){return sgCan(f)?`/api/framefiles?run=${encodeURIComponent(f.run)}&scan=${encodeURIComponent(tenxScan(f))}&flake=${encodeURIComponent(f.rank)}${typeof f.img==="string"?"&img="+encodeURIComponent(f.img):""}`:null}
 function copyClose(){$("imgCopyMenu").hidden=true;$("imgCopy").setAttribute("aria-expanded","false")}
 function copyDone(b,ok){const t=b.innerHTML;b.textContent=ok?"✓":"✗";b.disabled=true;setTimeout(()=>{b.innerHTML=t;b.disabled=false},900)}   // (innerHTML: icon buttons keep their icon, 2026-11-25h)
-// the image turned by the view rotation, as the 100x window shows it
-async function copyImage(url){const blob=await fetch(url).then(r=>{if(!r.ok)throw new Error(r.statusText);return r.blob()});
+// the image turned by the view rotation, as the 100x window shows it, with its scale bar (2026-12-02c: always;
+// fieldUm: the picture's width in µm, so µm per pixel of whatever size the file is)
+async function copyImage(url,fieldUm){const blob=await fetch(url).then(r=>{if(!r.ok)throw new Error(r.statusText);return r.blob()});
   const bm=await createImageBitmap(blob),c=document.createElement("canvas"),R=vrFit(bm.width,bm.height);c.width=Math.round(R.W);c.height=Math.round(R.H);
-  const g=c.getContext("2d");g.translate(c.width/2,c.height/2);g.rotate(viewRot*Math.PI/180);g.drawImage(bm,-bm.width/2,-bm.height/2);
+  const g=c.getContext("2d");g.save();g.translate(c.width/2,c.height/2);g.rotate(viewRot*Math.PI/180);g.drawImage(bm,-bm.width/2,-bm.height/2);g.restore();
+  if(fieldUm>0)copyScaleBar(g,c.width,c.height,fieldUm/bm.width);
   const png=await new Promise(res=>c.toBlob(res,"image/png"));await navigator.clipboard.write([new ClipboardItem({"image/png":png})])}
+// a scale bar as the 100x window shows it: bottom right, white with a black edge, its length above it (1, 2 or 5 x 10^n µm, ~1/8 of the width)
+function copyScaleBar(g,W,H,umPx){if(!(umPx>0)||!isFinite(umPx))return;const want=W/8*umPx,e=10**Math.floor(Math.log10(want)),L=[5,2,1].map(m=>m*e).find(v=>v<=want)||e;
+  const px=L/umPx,fs=Math.max(14,Math.round(Math.min(W,H)/28)),bh=Math.max(4,Math.round(fs*0.42)),m=Math.round(fs*1.1),x1=W-m,x0=x1-px,y1=H-m,y0=y1-bh;
+  g.save();g.fillStyle="#fff";g.strokeStyle="#000";g.lineWidth=Math.max(1,fs/12);g.shadowColor="rgba(0,0,0,.6)";g.shadowBlur=fs/6;g.fillRect(x0,y0,px,bh);g.shadowBlur=0;g.strokeRect(x0,y0,px,bh);
+  g.font=`600 ${fs}px system-ui,-apple-system,"Segoe UI",sans-serif`;g.textAlign="center";g.textBaseline="bottom";g.lineJoin="round";g.lineWidth=Math.max(2,fs/5);g.strokeStyle="rgba(0,0,0,.85)";
+  const t=`${+L.toPrecision(3)} µm`,tx=(x0+x1)/2,ty=y0-Math.round(fs*0.3);g.strokeText(t,tx,ty);g.fillText(t,tx,ty);g.restore()}
+// the width in µm of a copied picture: the 100x frame, or the whole-terrace mosaic
+function copyFieldUm(f,k){if(!f||!f.frame||!(f.px_um>0))return 0;const u=f.px_um*(f.frame.k||1);return /mos$/.test(k)?(f.mos&&f.mos.w?f.mos.w*u:0):f.frame.w*u}
 // (2026-11-05q) "<the run's parent folder> <chip> F034", e.g. "BN_15_auto 20261025_4 F034", from
 // .../<parent>/<run>/<chip>/100x/<file>; the flake from f.rank, else the file name's F###
 function pathNames(p,f){const a=String(p||"").split(/[\\/]+/).filter(Boolean);let i=a.length-2;for(let k=a.length-2;k>=0;k--)if(/^100x$/i.test(a[k])){i=k;break}
@@ -2574,7 +2584,7 @@ async function copyFill(f,m,cur){const u=f&&copyUrl(f);
   const L=copyRows(f,d.files||[]);if(!L.length){m.innerHTML=`<span class="sub">${escapeHtml(d.error||"No 100x picture of the scan for this flake")}</span>`;return}
   m.innerHTML=`<table><tr><th></th><th>Parent folder</th><th>File path</th><th>Folder and file name</th><th>Image</th></tr>${L.map((x,i)=>`<tr${x.k===cur?' class="cur"':""}><td class="k" title="${escapeHtml(x.path)}">${escapeHtml(x.label)}</td><td><button data-cp="folder" data-i="${i}" title="${escapeHtml(x.folder)}">Copy</button></td><td><button data-cp="path" data-i="${i}" title="${escapeHtml(x.path)}">Copy</button></td><td><button data-cp="names" data-i="${i}" title="${escapeHtml(pathNames(x.path,f))}">Copy</button></td><td><button data-cp="img" data-i="${i}">Copy</button></td></tr>`).join("")}</table>`;
   m.querySelectorAll("[data-cp]").forEach(b=>b.onclick=async e=>{e.stopPropagation();const x=L[+b.dataset.i];
-    try{if(b.dataset.cp==="img")await copyImage(u.replace("/api/framefiles?","/api/framefiles/img?")+"&k="+encodeURIComponent(x.k));
+    try{if(b.dataset.cp==="img")await copyImage(u.replace("/api/framefiles?","/api/framefiles/img?")+"&k="+encodeURIComponent(x.k),copyFieldUm(f,x.k));
       else await navigator.clipboard.writeText(b.dataset.cp==="folder"?x.folder:b.dataset.cp==="names"?pathNames(x.path,f):x.path);copyDone(b,true)}
     catch(err){copyDone(b,false);status2("Could not copy: "+(err&&err.message||err))}})}
 async function copyOpen(){const m=$("imgCopyMenu");m.dataset.f=IMG.f?IMG.f.id:"";m.hidden=false;$("imgCopy").setAttribute("aria-expanded","true");await copyFill(IMG.f,m,copyKey(IMG.f,IMG.mode))}
