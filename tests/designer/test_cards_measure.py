@@ -25,3 +25,9 @@ def test_measure_on_afm_picture():           # (2026-12-02a) lengths on the AFM 
     assert 'MEAS.al.push({k:K,a:m.a,b:at(e)})' in HTML and "u=(D.pixel_nm||0)/1000" in HTML and "${fmtUm(um)} µm</text>" in HTML
     assert 'const pr=AFMS.prof;if(pr&&pr.k===K&&pr.b)h+=lab(pr.a,pr.b);' in HTML and 'const prof=()=>{afmMeas();' in HTML
     assert '$("imgMeasClr").onclick=()=>{MEAS.lines=[];MEAS.al=[];' in HTML
+
+
+def test_copied_picture_has_scale_bar():      # (2026-12-02c) a copied flake picture always carries its scale bar
+    assert "async function copyImage(url,fieldUm){" in HTML and "if(fieldUm>0)copyScaleBar(g,c.width,c.height,fieldUm/bm.width);" in HTML
+    assert "function copyScaleBar(g,W,H,umPx){" in HTML and "function copyFieldUm(f,k){" in HTML
+    assert 'encodeURIComponent(x.k),copyFieldUm(f,x.k));' in HTML
