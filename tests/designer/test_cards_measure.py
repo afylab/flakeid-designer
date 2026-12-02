@@ -19,10 +19,11 @@ def test_measure_drag():
     assert '$("imgMeasClr").hidden=!(MEAS.lines.length||MEAS.al.length);' in HTML
 
 
-def test_measure_on_afm_picture():           # (2026-11-30a) Measure also on the AFM picture: same segment and µm label, Clear measures clears both
+def test_measure_on_afm_picture():           # (2026-12-02a) lengths on the AFM picture as on the optical one: Measure segments and the profile line
     assert '<canvas id="afmCv"></canvas><svg id="afmMeasSv" class="afmmeas"' in HTML
     assert 'if(MEAS.on){if(e.button!==0)return;MEAS.aa={k:K,a,b:null,x:e.clientX,y:e.clientY}' in HTML
     assert 'MEAS.al.push({k:K,a:m.a,b:at(e)})' in HTML and "u=(D.pixel_nm||0)/1000" in HTML and "${fmtUm(um)} µm</text>" in HTML
+    assert 'const pr=AFMS.prof;if(pr&&pr.k===K&&pr.b)h+=lab(pr.a,pr.b);' in HTML and 'const prof=()=>{afmMeas();' in HTML
     assert '$("imgMeasClr").onclick=()=>{MEAS.lines=[];MEAS.al=[];' in HTML
 
 
