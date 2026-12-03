@@ -403,6 +403,8 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 .runcnt{display:contents;font:700 13.5px var(--sans);color:var(--ink)}.runcnt .rc{white-space:nowrap;font-weight:700}.runcnt .ok{color:var(--ok)}.runcnt .part{color:var(--part)}.runcnt .none{color:var(--err)}.runcnt .scr{color:var(--muted)}.runcnt .afm{color:var(--afm)}.runcnt .afm .afmn{color:var(--ink)}.afmdonemark{color:var(--afm);font-size:15px}.runcard .sub.mid{text-align:center;margin-top:2px}
 .archrow{margin-top:6px}.archrow>summary{cursor:pointer;color:var(--muted);font-size:13px;padding:6px 2px}.archrow>.runrow{margin-top:8px;opacity:.85}
 .status.err{color:var(--err)}
+/* (2026-12-02) after an update: large, bright, centred in the Update window */
+#updReopen{display:block;margin:14px auto 4px;padding:16px 22px;max-width:520px;text-align:center;font-size:22px;line-height:1.3;color:#fff;background:#18b45b;border-radius:12px;box-shadow:0 0 0 3px rgba(24,180,91,.35),0 6px 22px rgba(24,180,91,.45)}
 /* export to KLayout (portable version only) */
 #klDlg{width:min(1100px,calc(100vw - 32px))}
 #klDlg .pane{grid-auto-rows:max-content}
@@ -5663,7 +5665,7 @@ async function updInstall(){const g=$("updGo");g.disabled=true;g.textContent="In
     if(st.state==="done"){clearInterval(UPDS.poll);const R=st.result||{};
       $("updBanner").hidden=true;
       L.textContent+=`\nInstalled ${sha7(R.installed&&R.installed.sha)} (${R.files} files; the previous code in ${R.backup}).`+(R.moved_to?`\nMoved to ${R.moved_to}: start it from its shortcut (a taskbar pin: pin it again); ${R.moved_from} can be deleted.`:"")+(R.requirements_changed?"\nrequirements.txt changed: new Python packages may be needed (run \"Install shortcut\" in the flakeid_designer folder again).":"");
-      g.textContent="Installed";L.insertAdjacentHTML("afterend",`<div class="status ok" id="updReopen"><b>Close the window and reopen the designer</b></div>`)}},800)}
+      g.textContent="Installed";L.insertAdjacentHTML("afterend",`<div class="status ok" id="updReopen" role="alert"><b>Close the window and reopen the designer</b></div>`);$("updReopen").scrollIntoView({block:"center"})}},800)}
 $("updClose").onclick=()=>$("updDlg").close();
 if(LOCAL){$("bUpd").hidden=false;$("bUpd").onclick=updOpen}
 // (2026-11-16) "Update available": asked at each load and every 30 min (GET /api/update/available); a failed check
