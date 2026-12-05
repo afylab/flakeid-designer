@@ -238,10 +238,19 @@ def candidates(mask, max_frac=0.3):
             parent[i] = parent[parent[i]]
             i = parent[i]
         return i
+    # an L (sparse in its box): the other L of its mark may be a few px off at 100x (DQD16: 5 px for 62 px Ls, each
+    # alone too small to be the mark, so only the one mark a flake bridged was used, 2026-12-05); two whole Ls only, of
+    # about the same area (one half hidden by a flake would pull the centre 1.2 um toward the other, DQD10 100x: that
+    # mark is left to its outline, find_hidden_marks)
+    sz = np.maximum(b[:, 2] - b[:, 0], b[:, 3] - b[:, 1])
+    ar = np.array([st[i, 4] for i in idx], float)
+    ell = (sz >= 10) & (ar / np.maximum((b[:, 2] - b[:, 0]) * (b[:, 3] - b[:, 1]), 1) < 0.55)
     for i in range(len(idx)):
-        g = max(1.5, 0.04 * max(b[i, 2] - b[i, 0], b[i, 3] - b[i, 1]))
-        near = np.nonzero((b[:, 0] <= b[i, 2] + g) & (b[:, 2] >= b[i, 0] - g) &
-                          (b[:, 1] <= b[i, 3] + g) & (b[:, 3] >= b[i, 1] - g))[0]
+        g = max(1.5, 0.04 * sz[i])
+        twin = ell & ell[i] & (np.minimum(ar, ar[i]) >= 0.8 * np.maximum(ar, ar[i]))
+        gl = np.where(twin, np.maximum(g, 0.1 * np.minimum(sz, sz[i])), g)
+        near = np.nonzero((b[:, 0] <= b[i, 2] + gl) & (b[:, 2] >= b[i, 0] - gl) &
+                          (b[:, 1] <= b[i, 3] + gl) & (b[:, 3] >= b[i, 1] - gl))[0]
         for j in near:
             parent[find(j)] = find(i)
     groups = {}
@@ -617,6 +626,12 @@ def sift_place(im, ref_im, ref_sim, mirror=False):
             n = int(inl.sum())
             pin = pa[inl.ravel() > 0]
             if n < 12 or np.ptp(pin[:, 0]) < 0.2 * w or np.ptp(pin[:, 1]) < 0.2 * h:     # matches all in one corner
+                continue
+            # ... or all onto one spot of the reference (a collapsed transform, scale 0: DQD16's 100x against its 50x
+            # shrunk to 1/8, 37 "inliers" within 3 px of one point, outvoted the true match at full size, 24 inliers,
+            # and was then thrown out with it, 2026-12-05)
+            qin = pb[inl.ravel() > 0] * f_ref
+            if np.ptp(qin[:, 0]) < 10 or np.ptp(qin[:, 1]) < 10:
                 continue
             if best is None or n > best[0]:
                 best = (n, M, pa[inl.ravel() > 0], pb[inl.ravel() > 0])
@@ -1368,7 +1383,10 @@ def place_pictures(a, pics, gds_in):
                 continue
             f2 = fit_picture(images[f["path"]], tpl, a.mirror, f["rot"], max_rot=a.max_rot, smin=ex / 1.25,
                              smax=ex * 1.25, log=lambda *x: None)
-            if fit_good(f) and (f2 is None or f2["score"] <= f["score"]):
+            # (only real marks can outvote the other pictures: DQD16's 50x "fitted far better" at 27 um/px on 6 specks
+            # of 3 px taken for 4 um squares (score 6 x 0.35 = 2.1, rms 36 um) than on its two clear marks near
+            # 0.22 um/px; kept, it also left the 100x nothing to be matched to, 2026-12-05)
+            if fit_good(f) and f["n_resolved"] >= 3 and (f2 is None or f2["score"] <= f["score"]):
                 # its marks fit better at their own scale than near the name's: the name is the wrong one (DQD13's
                 # "20x" picture was taken at 6.3x like the 10x ones: 21 marks at 1.088 um/px against 8 at half that)
                 if not given:
