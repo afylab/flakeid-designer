@@ -3445,6 +3445,34 @@ class AlignJob(KlJob):
         return d
 
 
+def kl_manual_marks(mm, names):
+    """The export's pictures placed by hand ("Place by hand" in the result): {picture name: [[x_px, y_px, layout_x_um,
+    layout_y_um], ...]}, only the chosen pictures' -> (dict, None) or (None, error message)."""
+    if not mm:
+        return {}, None
+    if not isinstance(mm, dict):
+        return None, "manual_marks: expected {picture: [[x, y, layout x, layout y], ...]}"
+    out = {}
+    for k, pts in mm.items():
+        if k not in names:
+            continue
+        try:
+            pts = [[float(v) for v in p] for p in pts]
+        except (TypeError, ValueError):
+            return None, "manual_marks of %s: each point is [x, y, layout x, layout y]" % k
+        if len(pts) < 2 or any(len(p) != 4 or not all(math.isfinite(v) for v in p) for p in pts):
+            return None, "%s: place it by hand on 2 marks or more" % k
+        out[k] = pts
+    return out, None
+
+
+def kl_write_manual(manual, path):
+    """The marks clicked by hand, kept next to the export's files (also a record of them); -> the file."""
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    Path(path).write_text(json.dumps(manual, indent=1), encoding="utf-8")
+    return path
+
+
 def kl_start(S, body):
     """Check the request, remember the choices and start the export.  -> (job, None) or (None, error message)."""
     gds, lyp, add_to = kl_path(body.get("gds")), kl_path(body.get("lyp")), kl_path(body.get("add_to"))
@@ -3473,10 +3501,15 @@ def kl_start(S, body):
     if miss:
         return None, "This Python is missing %s, which the export needs. Install with:  %s" % (", ".join(miss), kl_pip_command(miss))
     name = kl_name(body, folder)
+    manual, err = kl_manual_marks(body.get("manual_marks"), names)
+    if err:
+        return None, err
     if replace:
         cmd = helper_cmd("marks", pics + ["--gds", gds, "--replace-pictures", replace])
         if body.get("name"):                         # (only this device's tab of a session with several, 2026-11-29)
             cmd += ["--device", name]
+        if manual:
+            cmd += ["--manual-marks", kl_write_manual(manual, str(Path(replace).with_suffix("")) + "_manual_marks.json")]
         cfg = load_config()
         k = cfg.get("klayout") if isinstance(cfg.get("klayout"), dict) else {}
         k.update(template_gds=gds, last_image_dir=folder, last_replace=replace)
@@ -3491,6 +3524,8 @@ def kl_start(S, body):
         cmd += ["--lyp", lyp]
     if add_to:
         cmd += ["--add-to", add_to]
+    if manual:
+        cmd += ["--manual-marks", kl_write_manual(manual, str(Path(out_dir) / (name + "_manual_marks.json")))]
     design = body.get("design")
     if isinstance(design, dict) and isinstance(design.get("simg"), dict):
         # the stack picture: the original when it is one of the chosen pictures, else the designer's stored copy

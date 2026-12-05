@@ -238,10 +238,19 @@ def candidates(mask, max_frac=0.3):
             parent[i] = parent[parent[i]]
             i = parent[i]
         return i
+    # an L (sparse in its box): the other L of its mark may be a few px off at 100x (DQD16: 5 px for 62 px Ls, each
+    # alone too small to be the mark, so only the one mark a flake bridged was used, 2026-12-05); two whole Ls only, of
+    # about the same area (one half hidden by a flake would pull the centre 1.2 um toward the other, DQD10 100x: that
+    # mark is left to its outline, find_hidden_marks)
+    sz = np.maximum(b[:, 2] - b[:, 0], b[:, 3] - b[:, 1])
+    ar = np.array([st[i, 4] for i in idx], float)
+    ell = (sz >= 10) & (ar / np.maximum((b[:, 2] - b[:, 0]) * (b[:, 3] - b[:, 1]), 1) < 0.55)
     for i in range(len(idx)):
-        g = max(1.5, 0.04 * max(b[i, 2] - b[i, 0], b[i, 3] - b[i, 1]))
-        near = np.nonzero((b[:, 0] <= b[i, 2] + g) & (b[:, 2] >= b[i, 0] - g) &
-                          (b[:, 1] <= b[i, 3] + g) & (b[:, 3] >= b[i, 1] - g))[0]
+        g = max(1.5, 0.04 * sz[i])
+        twin = ell & ell[i] & (np.minimum(ar, ar[i]) >= 0.8 * np.maximum(ar, ar[i]))
+        gl = np.where(twin, np.maximum(g, 0.1 * np.minimum(sz, sz[i])), g)
+        near = np.nonzero((b[:, 0] <= b[i, 2] + gl) & (b[:, 2] >= b[i, 0] - gl) &
+                          (b[:, 1] <= b[i, 3] + gl) & (b[:, 3] >= b[i, 1] - gl))[0]
         for j in near:
             parent[find(j)] = find(i)
     groups = {}
@@ -617,6 +626,12 @@ def sift_place(im, ref_im, ref_sim, mirror=False):
             n = int(inl.sum())
             pin = pa[inl.ravel() > 0]
             if n < 12 or np.ptp(pin[:, 0]) < 0.2 * w or np.ptp(pin[:, 1]) < 0.2 * h:     # matches all in one corner
+                continue
+            # ... or all onto one spot of the reference (a collapsed transform, scale 0: DQD16's 100x against its 50x
+            # shrunk to 1/8, 37 "inliers" within 3 px of one point, outvoted the true match at full size, 24 inliers,
+            # and was then thrown out with it, 2026-12-05)
+            qin = pb[inl.ravel() > 0] * f_ref
+            if np.ptp(qin[:, 0]) < 10 or np.ptp(qin[:, 1]) < 10:
                 continue
             if best is None or n > best[0]:
                 best = (n, M, pa[inl.ravel() > 0], pb[inl.ravel() > 0])
@@ -1161,6 +1176,10 @@ def main():
                     "lies (its pixels -> layout um) to this file; no session or GDS (the designer's aligned photos)")
     ap.add_argument("--expect-um", metavar="SCALES.json", help="{picture file name: um per pixel} of pictures whose scale "
                     "is known: their mark search stays near it and placements far from it (> 25 %%) are not used")
+    ap.add_argument("--manual-marks", metavar="JSON", help="pictures placed by hand: a JSON file (or JSON text) "
+                    "{picture file name: [[x_px, y_px, layout_x_um, layout_y_um], ...]} of alignment-mark centres clicked "
+                    "in the picture (pixels x right, y down) and the layout marks they are; 2 or more per picture. Such a "
+                    "picture is fitted on these points only (how: manual marks); the others can be matched to it")
     ap.add_argument("--outline-max-um-px", type=float, default=0,
                     help="trace flake outlines from pictures at most this many um per pixel (default 0 = none; "
                          "the 50x / 100x outlines are noisy, the pictures themselves are clearer)")
@@ -1172,6 +1191,7 @@ def main():
         run(a, res)
         res["ok"] = True
     except SystemExit as ex:
+        res.update(NOT_PLACED)
         res["message"] = str(ex.code) if ex.code not in (None, 0) else res["message"]
         if ex.code in (None, 0):
             res["ok"] = True
@@ -1237,7 +1257,10 @@ def scale_consensus(fits, tol=0.15):
         if len(grp) > len(best):
             best = grp
     if len(best) < 2 or 2 * len(best) <= len(pts):
-        return None
+        # (no two marks fits agree: the pictures placed by hand set it, their marks checked by eye; e.g. a 100x placed
+        # by hand and a 50x whose specks "fit" at 27 um/px)
+        man = [f["sim"].scale * name_mag(f["name"]) for f in fits if f.get("how") == "manual marks" and name_mag(f["name"])]
+        return float(np.median(man)) if man else None
     return float(np.median(best))
 
 
@@ -1317,6 +1340,74 @@ def find_hidden_marks(im, f, tpl, T, mirror=False, min_ncc=0.45):
     return [(T[ti], best) for ti, best in found], [T[ti] for ti in hidden]
 
 
+NOT_PLACED = {}      # no picture placed: what the result reports for placing them by hand
+MANUAL = {}          # picture file name -> [[x_px, y_px, layout_x_um, layout_y_um], ...] (--manual-marks: placed by hand)
+
+
+def read_manual_marks(arg):
+    """--manual-marks: a JSON file, or JSON text, {picture name: [[x_px, y_px, layout_x, layout_y], ...]}."""
+    txt = arg.strip()
+    if not txt.startswith("{"):
+        path = os.path.expanduser(txt)
+        if not os.path.isfile(path):
+            sys.exit("no such manual marks file: %s" % arg)
+        with open(path, encoding="utf-8") as fh:
+            txt = fh.read()
+    try:
+        d = json.loads(txt)
+    except ValueError as e:
+        sys.exit("--manual-marks is not JSON: %s" % e)
+    if not isinstance(d, dict):
+        sys.exit("--manual-marks: expected {picture name: [[x_px, y_px, layout_x_um, layout_y_um], ...]}")
+    out = {}
+    for k, v in d.items():
+        try:
+            pts = [[float(x) for x in p] for p in v]
+        except (TypeError, ValueError):
+            sys.exit("--manual-marks: %s: each point is [x_px, y_px, layout_x_um, layout_y_um]" % k)
+        if any(len(p) != 4 or not all(math.isfinite(x) for x in p) for p in pts):
+            sys.exit("--manual-marks: %s: each point is [x_px, y_px, layout_x_um, layout_y_um]" % k)
+        out[os.path.basename(k)] = pts
+    return out
+
+
+def manual_fit(name, path, rot, im, pts, tpl, T, mirror=False):
+    """A picture placed by hand: the similarity through the clicked mark centres (fit_sim), how = "manual marks".
+    Fewer than 2 distinct points (or 2 on the same layout mark): not placed, left to the matching."""
+    h, w = im.shape[:2]
+    P = np.array(pts, float).reshape(-1, 4)
+    uv, L = to_uv(P[:, :2], w, h), P[:, 2:]
+    spread = lambda q: float(np.hypot(*(q - q.mean(axis=0)).T).max()) if len(q) else 0.0
+    if len(P) < 2 or spread(uv) < 2 or spread(L) < 0.5:
+        print("%-28s manual marks: need 2 or more different marks (got %d): not used" % (name, len(P)))
+        return dict(name=name, path=path, rot=rot, how=None, prev=None)
+    sim = fit_sim(uv, L, mirror)
+    res = np.hypot(*(sim.fwd(uv) - L).T)
+    # each click on a layout fiducial (within 1 um): shown on the check picture and in the fit report
+    assign = np.full(len(tpl), -1)
+    for i in range(len(P)):
+        d = np.hypot(*(T - L[i]).T)
+        ti = int(np.argmin(d))
+        if d[ti] < 1.0 and assign[ti] < 0:
+            assign[ti] = i
+    size = np.array([tpl[int(np.argmin(np.hypot(*(T - q).T)))]["size"] / sim.scale for q in L], float)
+    fit = dict(name=name, path=path, rot=rot, how="manual marks", sim=sim, assign=assign, det_uv=uv, det_size=size,
+               det_kind=["mark"] * len(P), n=len(P), rms=float(np.sqrt(np.mean(res ** 2))), max=float(res.max()),
+               shape=None, manual=P.tolist())
+    print("%-28s %.4f um/px  rotation %7.2f deg  placed by hand on %d marks%s" % (
+        name, sim.scale, sim.angle, len(P), "  rms %.2f um  max %.2f um" % (fit["rms"], fit["max"]) if len(P) > 2 else ""))
+    if len(P) == 2:
+        # (two points give an exact similarity: a misplaced click moves, turns and scales the picture unseen)
+        print("%-28s warning: 2 marks fix the placement exactly, so nothing checks the clicks; click a third mark if "
+              "one is in view" % name)
+        fit["warning"] = "placed by hand on 2 marks: exact, unchecked"
+    elif fit["max"] > max(2.0, 10 * sim.scale):
+        print("%-28s warning: the clicked marks disagree by up to %.1f um: check which layout mark each one is" % (
+            name, fit["max"]))
+        fit["warning"] = "clicked marks disagree by up to %.1f um" % fit["max"]
+    return fit
+
+
 def place_pictures(a, pics, gds_in):
     """The pictures [(path, rotation)] placed on the layout's alignment marks (fit_picture), the weak fits checked and
     the pictures without enough marks matched to placed ones (sift_place / ncc_place).  Returns (lib, top, tpl, T,
@@ -1336,6 +1427,9 @@ def place_pictures(a, pics, gds_in):
         im = read_picture(path)
         images[path] = im
         name = os.path.basename(path)
+        if name in MANUAL:                               # (placed by hand: its clicks only, no mark search)
+            fits.append(manual_fit(name, path, rot, im, MANUAL[name], tpl, T, a.mirror))
+            continue
         ex = EXPECT_UM.get(name)                         # (its scale known: the mark search only near it)
         fit = fit_picture(im, tpl, a.mirror, rot, max_rot=a.max_rot, **(dict(smin=ex / 1.3, smax=ex * 1.3) if ex else {}))
         if fit is not None and fit_good(fit) and not scale_ok(name, fit["sim"]):
@@ -1369,7 +1463,10 @@ def place_pictures(a, pics, gds_in):
                 continue
             f2 = fit_picture(images[f["path"]], tpl, a.mirror, f["rot"], max_rot=a.max_rot, smin=ex / 1.25,
                              smax=ex * 1.25, log=lambda *x: None)
-            if fit_good(f) and (f2 is None or f2["score"] <= f["score"]):
+            # (only real marks can outvote the other pictures: DQD16's 50x "fitted far better" at 27 um/px on 6 specks
+            # of 3 px taken for 4 um squares (score 6 x 0.35 = 2.1, rms 36 um) than on its two clear marks near
+            # 0.22 um/px; kept, it also left the 100x nothing to be matched to, 2026-12-05)
+            if fit_good(f) and f["n_resolved"] >= 3 and (f2 is None or f2["score"] <= f["score"]):
                 # its marks fit better at their own scale than near the name's: the name is the wrong one (DQD13's
                 # "20x" picture was taken at 6.3x like the 10x ones: 21 marks at 1.088 um/px against 8 at half that)
                 if not given:
@@ -1389,6 +1486,21 @@ def place_pictures(a, pics, gds_in):
                 print("%-28s its marks fit (%.4f um/px) is not the scale its objective gives (%.4f, from the other "
                       "pictures): will try matching to another picture" % (f["name"], f["sim"].scale, ex))
                 fits[k] = dict(name=f["name"], path=f["path"], rot=f["rot"], how=None, prev=f)
+
+    for f in fits:
+        if f["how"] != "manual marks":
+            continue
+        ex = EXPECT_UM.get(f["name"])
+        notes = [f["warning"]] if f.get("warning") else []
+        if ex and abs(f["sim"].scale / ex - 1) > 0.15:
+            print("%-28s warning: placed by hand at %.4f um/px, but its objective gives %.4f: check the clicked marks" % (
+                f["name"], f["sim"].scale, ex))
+            notes.append("scale %.4f um/px, its objective gives %.4f: check the clicks" % (f["sim"].scale, ex))
+        if angdiff(f["sim"].angle, f["rot"]) > a.max_rot:
+            print("%-28s warning: placed by hand turned %.1f deg: check the clicked marks" % (f["name"], f["sim"].angle))
+            notes.append("turned %.1f deg: check the clicks" % f["sim"].angle)
+        if notes:
+            f["warning"] = "; ".join(notes)
 
     for f in fits:
         if f["how"] == "marks" and f.get("margin", float("inf")) < 1.0 and not (
@@ -1504,6 +1616,9 @@ def place_pictures(a, pics, gds_in):
             f["warning"] = "2 marks only, unchecked"
     placed = [f for f in fits if f.get("how")]
     if not placed:
+        # (the designer still offers "Place by hand" for each: their sizes and the layout's marks go in the result)
+        NOT_PLACED.update(pictures=[dict(name=f["name"], placed=False, how=None, **picture_extra(a, f, images))
+                                    for f in fits], layout_marks=layout_marks(tpl))
         sys.exit("no picture could be placed (no alignment marks found, and none to match to)")
     return lib, top, tpl, T, fits, images, placed
 
@@ -1534,6 +1649,8 @@ def run(a, result):
     if getattr(a, "expect_um", None):
         with open(a.expect_um, encoding="utf-8") as fh:
             EXPECT_UM.update({os.path.basename(k): float(v) for k, v in json.load(fh).items() if v})
+    if getattr(a, "manual_marks", None):
+        MANUAL.update(read_manual_marks(a.manual_marks))
     design = None
     if a.design:
         with open(os.path.expanduser(a.design), encoding="utf-8") as fh:
@@ -1688,6 +1805,24 @@ def run(a, result):
     print("wrote %s.lys (open in KLayout: File > Restore Session), %s.gds, %s_check.jpg, %s_fit.json" % (out, out, out, out))
 
 
+def layout_marks(tpl):
+    """The layout's fiducials for placing a picture by hand (the designer's picker): centre, size, kind."""
+    return [dict(x=round(float(f["c"][0]), 3), y=round(float(f["c"][1]), 3), size=round(float(f["size"]), 3),
+                 kind=f["kind"]) for f in tpl]
+
+
+def picture_extra(a, f, images):
+    """For the designer's "Place by hand": the picture's size, the rotation it was taken at, its expected scale, and
+    the marks clicked before."""
+    im = images.get(f["path"])
+    h, w = im.shape[:2] if im is not None else (0, 0)
+    e = dict(w=int(w), h=int(h), rot=float(f.get("rot") or 0.0), mirror=bool(a.mirror),
+             expect_um_per_px=EXPECT_UM.get(f["name"]))
+    if f.get("manual"):
+        e["manual_marks"] = f["manual"]
+    return e
+
+
 def write_report(a, out, fits, placed, images, tpl, T, gds_in, top, result):
     """The check picture (<out>_check.jpg), the fit report (<out>_fit.json) and the per-picture result."""
     tiles = []
@@ -1708,6 +1843,10 @@ def write_report(a, out, fits, placed, images, tpl, T, gds_in, top, result):
                                          found_um=list(map(float, f["sim"].fwd(f["det_uv"][f["assign"][ti]][None])[0])))
                                     for ti in np.nonzero(sel)[0]],
                         rms_um=f["rms"], max_um=f["max"], flake_outlines=f.get("outlines", 0)))
+        if f.get("manual"):
+            rep[-1]["manual_marks"] = [dict(px=p[:2], layout_um=p[2:], residual_um=float(np.hypot(*(
+                f["sim"].fwd(f["det_uv"][i][None])[0] - np.array(p[2:])))))
+                for i, p in enumerate(f["manual"])]
     with open(out + "_fit.json", "w", encoding="utf-8") as fh:
         json.dump(dict(layout=os.path.abspath(gds_in), cell=top.name, pictures=rep), fh, indent=1)
     result.update(check_jpg=out + "_check.jpg", fit_json=out + "_fit.json",
@@ -1716,8 +1855,9 @@ def write_report(a, out, fits, placed, images, tpl, T, gds_in, top, result):
                                  rotation_deg=f["sim"].angle if f.get("how") else None,
                                  n_marks=int(f.get("n", 0)) if f.get("how") else 0,
                                  rms_um=(None if not f.get("how") or not np.isfinite(f["rms"]) else f["rms"]),
-                                 warning=f.get("warning"))
-                            for f in fits])
+                                 warning=f.get("warning"), **picture_extra(a, f, images))
+                            for f in fits],
+                  layout_marks=layout_marks(tpl))
     nplaced = sum(1 for f in fits if f.get("how"))
     result["message"] = "%d of %d pictures placed" % (nplaced, len(fits))
 

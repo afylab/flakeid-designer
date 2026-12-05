@@ -429,6 +429,16 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 .kltab td.no{color:var(--err)}.kltab td.yes{color:#2f9e63}
 .klchk{max-width:100%;max-height:80vh;width:auto;border-radius:8px;border:1px solid var(--rule);display:block;background:var(--canvas)}
 .klok{font-weight:600}.klok.bad{color:var(--err)}
+.kltab td button{font:600 11.5px var(--sans);padding:2px 8px;margin-left:6px}
+.kltab .klw{display:block;color:var(--warn);font-size:11.5px}
+#klMan{display:grid;gap:8px;border:1px solid var(--rule);border-radius:8px;padding:10px;background:var(--panel2)}
+#klMan .klmv{position:relative;overflow:auto;max-height:62vh;border-radius:6px;background:var(--canvas);border:1px solid var(--rule)}
+#klMan .klmv>div{position:relative;width:max-content;cursor:crosshair}
+#klMan .klmv img{display:block;image-orientation:none;user-select:none;-webkit-user-drag:none}
+#klMan .klmv svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#klMan ol{margin:0;padding-left:22px;display:grid;gap:4px;font-size:12.5px}
+#klMan ol li span{font-family:var(--mono);font-size:12px}
+#klMan select{font-size:12px}
 @media (max-width:760px){.klform{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 #updBanner{display:flex;align-items:center;gap:12px;padding:6px 14px;border-radius:8px;background:#ffb02e;color:#1a1a1a;font-weight:600}#updBanner button{margin-left:auto}
@@ -5684,7 +5694,7 @@ $("runFiles").addEventListener("change",e=>{const f=[...e.target.files];e.target
 
 // ------------------------------------------------------------------ export to KLayout (portable version only)
 // The server runs marks_to_klayout.py (numpy, opencv, gdstk) on the chosen pictures; the page polls its progress.
-const KL={cfg:null,job:null,since:0,timer:null,pics:[],off:new Set(),folder:null,outAuto:true,defOut:"",last:null};
+const KL={cfg:null,job:null,since:0,timer:null,pics:[],off:new Set(),folder:null,outAuto:true,defOut:"",last:null,manual:{},man:null};
 const klApi=(p,b)=>fetch(p,b?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j});
 const klMsg=(t,err)=>{const s=$("klStatus");s.textContent=t;s.className="status"+(err?" err":"")};
 const klBase=p=>String(p||"").split(/[\\/]/).filter(Boolean).pop()||String(p||"");
@@ -5721,7 +5731,7 @@ async function klList(){const dir=$("klDir").value.trim();const P=$("klPics");
   if(!dir){KL.pics=[];KL.folder=null;P.innerHTML=`<span class="klnote">Choose the folder with the pictures.</span>`;return}
   P.innerHTML=`<span class="klnote">Looking in the folder…</span>`;
   let r;try{r=await klApi("/api/klayout/pictures",{folder:dir,name:klDevName()})}catch(e){KL.pics=[];KL.folder=null;P.innerHTML=`<span class="status err">${escapeHtml(e.message)}</span>`;return}
-  if(KL.folder!==r.folder)KL.off=new Set();
+  if(KL.folder!==r.folder){KL.off=new Set();KL.manual={}}
   KL.folder=r.folder;KL.pics=r.pictures;KL.sessions=r.sessions||[];
   if(klUpd()&&!$("klRep").value.trim()&&KL.sessions.length)$("klRep").value=KL.sessions[0];KL.autoOut=(KL.stackOut&&curStackId&&String(curStackId).startsWith("d~")&&r.folder===$("klDir").value.trim()&&KL.stackOut)||r.default_out;
   // (an output folder chosen by hand before, e.g. a local Lithography folder, is the default until "Back to the default")
@@ -5758,13 +5768,14 @@ async function klExport(){
   if(!KL.folder||KL.folder!==$("klDir").value.trim())await klList();
   const pics=KL.pics.filter(p=>!KL.off.has(p.name)).map(p=>p.name);
   if(!pics.length){klMsg("No pictures ticked.",true);return}
+  const manual={};pics.forEach(n=>{if(KL.manual&&KL.manual[n])manual[n]=KL.manual[n]});   // ("Place by hand")
   if(klUpd()){const rep=$("klRep").value.trim();if(!rep){klMsg("Choose the session to update (.lys).",true);return}
     $("klRes").innerHTML="";klMsg("Starting…");
-    let r;try{r=await klApi("/api/klayout/export",{gds:$("klGds").value.trim(),folder:KL.folder,pictures:pics,replace:rep,name:klDevName()})}catch(e){klMsg(e.message,true);return}
+    let r;try{r=await klApi("/api/klayout/export",{gds:$("klGds").value.trim(),folder:KL.folder,pictures:pics,replace:rep,name:klDevName(),manual_marks:manual})}catch(e){klMsg(e.message,true);return}
     KL.job=r.job;KL.since=0;$("klLog").textContent="";$("klLog").hidden=false;klBusy(true);
     klMsg(`Aligning ${pics.length} picture${pics.length>1?"s":""}… (usually 10–60 s)`);klPoll();return}
   const body={gds:$("klGds").value.trim(),folder:KL.folder,pictures:pics,lyp:$("klLyp").value.trim()||null,add_to:$("klLys").value.trim()||null,out_dir:$("klOut").value.trim()||null,name:klDevName(),
-    remember_out:!KL.outAuto&&!!$("klOut").value.trim(),forget_out:!!KL.forgetOut};
+    remember_out:!KL.outAuto&&!!$("klOut").value.trim(),forget_out:!!KL.forgetOut,manual_marks:manual};
   if(body.remember_out&&KL.cfg){KL.forgetOut=false;KL.cfg.klayout=Object.assign({},KL.cfg.klayout,{out_dir:body.out_dir})}
   else if(body.forget_out&&KL.cfg&&KL.cfg.klayout)delete KL.cfg.klayout.out_dir;
   if($("klDesign").checked&&!$("klDesign").disabled){body.design=klDesignPayload()}
@@ -5786,11 +5797,14 @@ async function klPoll(){clearTimeout(KL.timer);KL.timer=null;if(!KL.job)return;
 function klResult(j){const r=j.result||{},R=$("klRes");const pics=r.pictures||[];const placed=pics.filter(p=>p.placed).length;
   klMsg(j.state==="cancelled"?"Stopped.":r.ok?`Done in ${Math.round(j.elapsed)} s.`:"The export failed.",!r.ok&&j.state!=="cancelled");
   const f=(v,d)=>v==null||v===""||isNaN(+v)?"–":(+v).toFixed(d);
-  const rows=pics.map(p=>`<tr><td>${escapeHtml(p.name||"")}</td><td class="${p.placed?"yes":"no"}">${p.placed?"placed":"left out"}</td><td style="font-family:var(--sans)">${escapeHtml(p.how||"")}</td><td>${f(p.um_per_px,4)}</td><td>${f(p.rotation_deg,2)}°</td><td>${p.n_marks==null?"–":p.n_marks}</td><td>${f(p.rms_um,2)}</td></tr>`).join("");
+  const canHand=p=>p.w>0&&(r.layout_marks||[]).length>=2&&(KL.pics.find(q=>q.name===p.name)||{}).shown&&(j.info||{}).folder===KL.folder;
+  const hand=p=>!canHand(p)?"":!p.placed?`<button data-klman="${escapeHtml(p.name)}" title="Click the alignment marks in the picture and say which layout mark each one is">Place by hand</button>`:
+    p.how==="manual marks"?`<button data-klman="${escapeHtml(p.name)}">Change marks</button>`:"";
+  const rows=pics.map(p=>`<tr><td>${escapeHtml(p.name||"")}</td><td class="${p.placed?"yes":"no"}">${p.placed?"placed":"left out"}</td><td style="font-family:var(--sans)">${escapeHtml(p.how||"")}${hand(p)}${p.how==="manual marks"&&p.warning?`<span class="klw">${escapeHtml(p.warning)}</span>`:""}</td><td>${f(p.um_per_px,4)}</td><td>${f(p.rotation_deg,2)}°</td><td>${p.n_marks==null?"–":p.n_marks}</td><td>${f(p.rms_um,2)}</td></tr>`).join("");
   const paths=[["lys","Session (.lys)"],["gds","Layout (.gds)"],["check_jpg","Check picture"],["fit_json","Fit details"],["added_to","Added as a new tab to"],["replaced_in","Pictures updated in"],["backup","Backup of that session"]].filter(([k])=>r[k]);
   R.innerHTML=`<div class="klok${r.ok?"":" bad"}">${escapeHtml(r.message||(r.ok?`${placed} of ${pics.length} picture${pics.length>1?"s":""} placed.`:"Not exported."))}</div>`+
     (r.design?`<div class="klok${r.design.placed?"":" bad"}">${r.design.placed?`Design “${escapeHtml(r.design.name||"")}”: ${r.design.shorts} short region${r.design.shorts===1?"":"s"} and ${r.design.sample_contacts} sample–sample region${r.design.sample_contacts===1?"":"s"} on layer 253, layer outlines on 254.`:`The design's stack picture could not be placed, so the design was left out.`}</div>`:"")+
-    (rows?`<table class="kltab"><thead><tr><th>Picture</th><th></th><th>How</th><th>µm / px</th><th>Rotation</th><th>Marks</th><th>rms (µm)</th></tr></thead><tbody>${rows}</tbody></table>`:"")+
+    (rows?`<table class="kltab"><thead><tr><th>Picture</th><th></th><th>How</th><th>µm / px</th><th>Rotation</th><th>Marks</th><th>rms (µm)</th></tr></thead><tbody>${rows}</tbody></table><div id="klMan" hidden></div>`:"")+
     (paths.length?`<dl class="kv">${paths.map(([k,t])=>`<dt>${t}</dt><dd>${escapeHtml(r[k])} <button data-klrev="${k}">${klShow()}</button></dd>`).join("")}</dl>`:"")+
     (r.ok&&r.replaced_in?(()=>{const K=j.klayout||{};
       return `<div class="klwarn"><b>Pictures of <code>${escapeHtml(klBase(r.replaced_in))}</code> updated</b> (its layout untouched). ${K.running?"KLayout is open: a window that already shows this session still has the old pictures (KLayout does not reload a session file). Close that window <b>without saving the session</b> (saving it would put the old pictures back), then open the session again:":"Open the session to see them:"}${K.found?` <button data-klopen="replaced_in">Open in KLayout</button>`:""} (or File › Restore Session…). The check picture shows the layout's marks where the fit puts them (green) and the marks found (red).</div>`})():"")+
@@ -5800,7 +5814,83 @@ function klResult(j){const r=j.result||{},R=$("klRes");const pics=r.pictures||[]
     (r.check_jpg?`<a href="/api/klayout/out?job=${encodeURIComponent(j.id)}&what=check_jpg" target="_blank" rel="noopener"><img class="klchk" id="klChk" alt="Check picture: the fitted layout marks drawn on each picture" src="/api/klayout/out?job=${encodeURIComponent(j.id)}&what=check_jpg"></a>`:"");
   R.scrollIntoView({block:"start",behavior:"smooth"});
   R.querySelectorAll("[data-klopen]").forEach(b=>b.onclick=()=>klApi("/api/klayout/openkl",{job:j.id,what:b.dataset.klopen}).then(()=>klMsg("Opening KLayout…")).catch(e=>klMsg(e.message,true)));
-  R.querySelectorAll("[data-klrev]").forEach(b=>b.onclick=()=>klApi("/api/klayout/reveal",{job:j.id,what:b.dataset.klrev}).catch(e=>klMsg(e.message,true)))}
+  R.querySelectorAll("[data-klrev]").forEach(b=>b.onclick=()=>klApi("/api/klayout/reveal",{job:j.id,what:b.dataset.klrev}).catch(e=>klMsg(e.message,true)));
+  R.querySelectorAll("[data-klman]").forEach(b=>b.onclick=()=>klManOpen(j,pics.find(p=>p.name===b.dataset.klman)))}
+// ---- "Place by hand": a picture the export could not place (its marks under flakes, nothing to match it to). The
+// person clicks 2 or more mark centres and picks the layout mark each one is (the nearest one under the current guess
+// by default); the export then runs again with --manual-marks, which fits the picture on these points (fit_sim) and
+// lets the other pictures be matched to it.
+const klMag=n=>{const m=String(n||"").replace(/\.[^.]*$/,"").match(/(?:^|[^0-9.])(\d+(?:\.\d+)?)\s*[xX](?![A-Za-z0-9])/g);return m?parseFloat(m[m.length-1].replace(/^[^0-9]/,"")):null};
+const klMed=a=>{const b=a.slice().sort((x,y)=>x-y);return b.length?(b[(b.length-1)>>1]+b[b.length>>1])/2:null};
+// picture pixel (x right, y down) -> layout um under a similarity {a:[re,im],t:[x,y]} (as marks_to_klayout's Sim)
+function klUv(p,x,y){return [(x+0.5-p.w/2)*(p.mirror?-1:1),p.h/2-0.5-y]}
+function klFwd(S,p,x,y){const [u,v]=klUv(p,x,y);return [S.a[0]*u-S.a[1]*v+S.t[0],S.a[1]*u+S.a[0]*v+S.t[1]]}
+function klFitSim(p,P){const U=P.map(q=>klUv(p,q[0],q[1])),n=P.length;     // least squares, as fit_sim
+  const mu=[U.reduce((s,u)=>s+u[0],0)/n,U.reduce((s,u)=>s+u[1],0)/n],mq=[P.reduce((s,q)=>s+q[2],0)/n,P.reduce((s,q)=>s+q[3],0)/n];
+  let re=0,im=0,d=0;U.forEach((u,i)=>{const a=u[0]-mu[0],b=u[1]-mu[1],c=P[i][2]-mq[0],e=P[i][3]-mq[1];re+=a*c+b*e;im+=a*e-b*c;d+=a*a+b*b});
+  if(!(d>0))return null;const A=[re/d,im/d];return {a:A,t:[mq[0]-(A[0]*mu[0]-A[1]*mu[1]),mq[1]-(A[1]*mu[0]+A[0]*mu[1])]}}
+// the current guess from the clicks before click k: 2+ marks chosen -> the similarity through them; else the expected
+// scale and the rotation the picture was taken at, anchored on the one chosen mark or on the marks' middle
+function klManGuess(M,k){const p=M.p,C=M.clicks.slice(0,k).filter(c=>c.mark!=null);
+  const pts=C.map(c=>[c.x,c.y,M.marks[c.mark].x,M.marks[c.mark].y]);
+  if(new Set(C.map(c=>c.mark)).size>=2){const S=klFitSim(p,pts);if(S)return S}
+  const th=(p.rot||0)*Math.PI/180,s=M.scale,A=[s*Math.cos(th),s*Math.sin(th)];
+  const S={a:A,t:[0,0]};let o;
+  if(pts.length){const f=klFwd(S,p,pts[0][0],pts[0][1]);o=[pts[0][2]-f[0],pts[0][3]-f[1]]}
+  else{const f=klFwd(S,p,(p.w-1)/2,(p.h-1)/2);o=[M.mid[0]-f[0],M.mid[1]-f[1]]}
+  S.t=o;return S}
+function klManAuto(M){M.clicks.forEach((c,k)=>{if(!c.auto)return;const S=klManGuess(M,k),q=klFwd(S,M.p,c.x,c.y);
+  const used=new Set(M.clicks.slice(0,k).map(d=>d.mark));let best=null,bd=1/0,bu=null,bud=1/0;
+  M.list.forEach(i=>{const m=M.marks[i],d=Math.hypot(m.x-q[0],m.y-q[1]);if(d<bd){bd=d;best=i}if(!used.has(i)&&d<bud){bud=d;bu=i}});
+  c.mark=bu!=null?bu:best})}
+function klManOpen(j,p){const r=j.result||{},D=$("klMan");if(!D||!p)return;
+  const marks=r.layout_marks||[];let list=marks.map((m,i)=>i).filter(i=>marks[i].kind==="mark");if(list.length<2)list=marks.map((m,i)=>i);
+  const mid=[klMed(list.map(i=>marks[i].x)),klMed(list.map(i=>marks[i].y))];
+  // the expected scale: the script's (objective in the name, from the other pictures), else the placed pictures' um/px
+  // x objective, else the marks spread over the picture
+  let scale=p.expect_um_per_px;const mag=klMag(p.name);
+  if(!scale&&mag){const K=(r.pictures||[]).filter(q=>q.placed&&q.um_per_px&&klMag(q.name)).map(q=>q.um_per_px*klMag(q.name));if(K.length)scale=klMed(K)/mag}
+  if(!scale){const xs=list.map(i=>marks[i].x),ys=list.map(i=>marks[i].y);scale=1.6*Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys),1)/Math.max(p.w,p.h)}
+  const near=(x,y)=>{let b=0,bd=1/0;marks.forEach((m,i)=>{const d=Math.hypot(m.x-x,m.y-y);if(d<bd){bd=d;b=i}});return b};
+  const prev=(KL.manual&&KL.manual[p.name])||p.manual_marks||[];
+  const M=KL.man={p,job:j,marks,list,mid,scale,zoom:0,clicks:prev.map(q=>({x:q[0],y:q[1],mark:near(q[2],q[3]),auto:false}))};
+  if(prev.length)prev.forEach((q,i)=>{if(!list.includes(M.clicks[i].mark))list.push(M.clicks[i].mark)});
+  const src=`/api/klayout/thumb?folder=${encodeURIComponent((j.info||{}).folder||KL.folder)}&name=${encodeURIComponent(p.name)}`;
+  D.hidden=false;
+  D.innerHTML=`<div class="row" style="justify-content:space-between"><b>Place ${escapeHtml(p.name)} by hand</b><span class="row"><button data-klz="-1" title="Zoom out">−</button><button data-klz="0">Fit</button><button data-klz="1" title="Zoom in">+</button></span></div>
+    <div class="klnote">Click the centre of each alignment mark you can see (where its two Ls meet), 2 or more, and choose which layout mark each one is: the nearest one under the current guess is chosen for you. Three or more marks let the fit check your clicks.</div>
+    <div class="klmv" id="klManV"><div id="klManB"><img id="klManImg" alt="${escapeHtml(p.name)}" draggable="false" src="${src}"><svg id="klManSvg" viewBox="0 0 ${p.w} ${p.h}" preserveAspectRatio="none"></svg></div></div>
+    <ol id="klManL"></ol><div class="klnote" id="klManW"></div>
+    <div class="row"><button id="klManGo" class="primary">Export again with these marks</button><button id="klManClr">Clear the clicks</button><button id="klManX">Cancel</button></div>`;
+  const img=$("klManImg");
+  const size=()=>{const V=$("klManV"),fit=Math.min(1,(V.clientWidth-2)/p.w,(0.62*innerHeight-2)/p.h),z=M.zoom?fit*Math.pow(2,M.zoom):fit;img.style.width=Math.max(50,Math.round(p.w*z))+"px"};
+  img.onload=size;if(img.complete)size();
+  D.querySelectorAll("[data-klz]").forEach(b=>b.onclick=()=>{const V=$("klManV"),cx=(V.scrollLeft+V.clientWidth/2)/img.clientWidth,cy=(V.scrollTop+V.clientHeight/2)/img.clientHeight;
+    const z=+b.dataset.klz;M.zoom=z?Math.max(0,Math.min(5,M.zoom+z)):0;size();V.scrollLeft=cx*img.clientWidth-V.clientWidth/2;V.scrollTop=cy*img.clientHeight-V.clientHeight/2});
+  $("klManB").onclick=e=>{const b=img.getBoundingClientRect();if(!b.width)return;
+    const x=(e.clientX-b.left)*p.w/b.width-0.5,y=(e.clientY-b.top)*p.h/b.height-0.5;
+    if(x<-0.5||y<-0.5||x>p.w-0.5||y>p.h-0.5)return;
+    M.clicks.push({x:+x.toFixed(1),y:+y.toFixed(1),mark:null,auto:true});klManDraw()};
+  $("klManClr").onclick=()=>{M.clicks=[];klManDraw()};
+  $("klManX").onclick=()=>{D.hidden=true;D.innerHTML="";KL.man=null};
+  $("klManGo").onclick=()=>{const pts=klManPoints(M);if(pts.length<2)return;
+    KL.manual=Object.assign({},KL.manual||{},{[p.name]:pts});KL.off.delete(p.name);klExport()};
+  klManDraw();D.scrollIntoView({block:"start",behavior:"smooth"})}
+function klManPoints(M){return M.clicks.filter(c=>c.mark!=null).map(c=>[c.x,c.y,M.marks[c.mark].x,M.marks[c.mark].y])}
+function klManDraw(){const M=KL.man;if(!M||!$("klManL"))return;const p=M.p;klManAuto(M);
+  const lbl=i=>{const m=M.marks[i];return `(${+m.x.toFixed(2)}, ${+m.y.toFixed(2)}) µm${m.kind==="mark"?"":" "+m.kind}`};
+  const r=Math.max(6,Math.min(p.w,p.h)/90);
+  $("klManSvg").innerHTML=M.clicks.map((c,k)=>`<g><circle cx="${c.x+0.5}" cy="${c.y+0.5}" r="${r}" fill="none" stroke="#ff3b3b" stroke-width="${r/4}"/><path d="M${c.x+0.5-r*1.8} ${c.y+0.5}H${c.x+0.5+r*1.8}M${c.x+0.5} ${c.y+0.5-r*1.8}V${c.y+0.5+r*1.8}" stroke="#ff3b3b" stroke-width="${r/6}"/><text x="${c.x+0.5+r*1.4}" y="${c.y+0.5-r*1.4}" font-size="${r*2.6}" font-family="sans-serif" font-weight="700" fill="#fff" stroke="#000" stroke-width="${r/5}" paint-order="stroke">${k+1}</text></g>`).join("");
+  $("klManL").innerHTML=M.clicks.map((c,k)=>`<li><span>(${c.x.toFixed(0)}, ${c.y.toFixed(0)}) px</span> is layout mark <select data-klmk="${k}">${M.list.map(i=>`<option value="${i}"${i===c.mark?" selected":""}>${lbl(i)}</option>`).join("")}</select> <button data-klmx="${k}" title="Remove this click">Remove</button></li>`).join("");
+  $("klManL").querySelectorAll("[data-klmk]").forEach(s=>s.onchange=()=>{const c=M.clicks[+s.dataset.klmk];c.mark=+s.value;c.auto=false;klManDraw()});
+  $("klManL").querySelectorAll("[data-klmx]").forEach(b=>b.onclick=()=>{M.clicks.splice(+b.dataset.klmx,1);klManDraw()});
+  const pts=klManPoints(M),n=new Set(M.clicks.map(c=>c.mark)).size,dup=n<M.clicks.length;
+  $("klManGo").disabled=pts.length<2||n<2||dup||$("klGo").disabled;
+  let w=!M.clicks.length?"No marks clicked yet.":M.clicks.length<2?"Click at least one more mark.":dup?"Two clicks are on the same layout mark: change one.":"";
+  if(!w&&pts.length===2)w="Two marks fix the placement exactly, so nothing checks the clicks: click a third mark if one is in view.";
+  if(!w&&pts.length>2){const S=klFitSim(p,pts);if(S){const e=Math.max(...pts.map(q=>{const f=klFwd(S,p,q[0],q[1]);return Math.hypot(f[0]-q[2],f[1]-q[3])}));
+    w=`${pts.length} marks: ${Math.hypot(...S.a).toFixed(4)} µm/px, rotation ${(Math.atan2(S.a[1],S.a[0])*180/Math.PI).toFixed(2)}°, the clicks agree within ${e.toFixed(2)} µm.`}}
+  $("klManW").textContent=w}
 if(LOCAL){$("bKl").hidden=false;$("bKl").onclick=klOpen;$("klDesign").onchange=()=>{klDesignRow.touched=true};$("klClose").onclick=()=>$("klDlg").close();
   $("klDlg").querySelectorAll("[data-klpick]").forEach(b=>b.onclick=async()=>{const inp=$(b.dataset.for),kind=b.dataset.klpick;
     klMsg("Choose in the window that opened (it can be behind the browser)…");
