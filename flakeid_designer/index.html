@@ -165,6 +165,13 @@ dialog::backdrop{background:rgba(10,14,16,.5)}
 #pgmMergeRow{order:99;margin-left:auto}#pgmMerge{font-size:11px;padding:1px 8px;color:var(--muted)}   /* (2026-11-05: small, last) */
 .results{overflow:auto;padding:12px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .results{align-content:start}
+/* (2026-12-06) Add layer › Add updated flake image: a new picture of a flake (AFM cut, ...) with its scale set from two points */
+#dlg .dlg{grid-template-rows:auto auto minmax(0,1fr) auto}.dfoot{display:flex;justify-content:center;padding:10px 14px;border-top:1px solid var(--rule)}
+.dfoot .updadd{font-weight:600;padding:8px 18px;border:1.5px dashed var(--accent);color:var(--accent);background:transparent;border-radius:10px}.dfoot .updadd:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+#ucalDlg{width:min(1240px,calc(100vw - 32px))}#ucalDlg .dlg{grid-template-rows:auto auto minmax(0,1fr);height:calc(100vh - 60px)}
+#ucalDlg .ucalbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--rule)}#ucalDlg .ucalbar input{width:70px}
+#ucalWrap{position:relative;min-height:0;background:var(--canvas);overflow:hidden}#ucalCv{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+#ucalRes{font-weight:600}
 .cand{border:1px solid var(--rule);border-radius:8px;padding:6px;display:grid;gap:4px;cursor:pointer;background:var(--panel2);text-align:left;font:inherit;color:inherit}
 .cand:hover{border-color:var(--accent)}
 .cinfo{display:grid;grid-template-columns:auto minmax(0,1fr) auto;justify-content:start;column-gap:14px;row-gap:2px;align-items:baseline;padding:4px 4px 0}
@@ -866,6 +873,16 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
       <label class="sub vrsel" title="Turn the view of every flake and stack together (clockwise), e.g. to see them as at the microscope (Olympus Stream camera: 180°). View only: saved positions, angles and exported designs stay in the scan camera's frame.">View ↻ <select data-vrsel aria-label="View rotation"></select></label>
     </div>
     <div class="results" id="results"></div>
+    <div class="dfoot"><button id="updAddB" class="updadd" title="A new picture of a flake changed after the scan (an AFM cut, ...), e.g. from the run's flakes_updated folder: set its scale from two points, draw its outline, then it is added as a layer">＋ Add updated flake image</button></div>
+  </div>
+</dialog>
+<dialog id="ucalDlg" aria-label="Scale of the picture">
+  <div class="dlg">
+    <div class="dhead"><b id="ucalTitle">Scale</b><div class="row"><button id="ucalOk" class="primary" disabled>Next</button><button id="ucalCancel">Cancel</button></div></div>
+    <div class="ucalbar"><label class="sub" title="The distance between the two points clicked on the picture">Distance <input type="number" id="ucalUm" value="10" min="0.01" step="any"> µm</label>
+      <span class="seg"><button id="ucalOut" title="Zoom out (−)">−</button><button id="ucalIn" title="Zoom in (+)">+</button><button id="ucalFit" title="Whole picture (0)">Fit</button></span>
+      <span class="sub" id="ucalHint" title="Scroll or + / −: zoom where the mouse is · drag: move the picture · drag a point: move it · Backspace: remove the last point"></span><span id="ucalRes"></span></div>
+    <div id="ucalWrap"><canvas id="ucalCv"></canvas></div>
   </div>
 </dialog>
 
@@ -3821,10 +3838,68 @@ $("manSave").onclick=async()=>{const M=$("manMsg");if(!MANE)return;
   if(!db){M.textContent="Saving imported flakes needs the designer app or its portable version.";return}
   const rec={name:$("manName").value.trim()||MANE.id,chip:$("manChip").value.trim(),material:$("manMat").value,oxide_nm:+$("manOx").value||285,linear:$("manSrc").value==="linear",source:$("manSrc").value,
     thickness_nm:t,thickness_how:$("manHow").value,alt:MANE.alt||[],picture:MANE.picture,picture_hc:MANE.picture_hc||null,outline:MANE.outline,context:MANE.context||null,notes:$("manNotes").value,
-    created:MANE.created||Date.now(),updated:Date.now()};
-  try{await db.collection("manual").doc(MANE.id).set(rec);$("manDlg").close();status2(`Imported flake “${rec.name}” saved: it is in the flake browser (Scan: ${rec.chip?"manual: "+rec.chip:"manual"}).`)}
+    created:MANE.created||Date.now(),updated:Date.now()};if(MANE.updated)rec.updated_from=MANE.updated;const addL=MANE.addLayer,mid=MANE.id;
+  try{await db.collection("manual").doc(MANE.id).set(rec);$("manDlg").close();status2(`Imported flake “${rec.name}” saved: it is in the flake browser (Scan: ${rec.chip?"manual: "+rec.chip:"manual"}).`);
+    if(addL){const tid=`manual:${mid}.a`,t0=Date.now(),w=()=>{if(TR[tid]){addLayer(tid,addL.ri);return}if(Date.now()-t0<15000)setTimeout(w,200);else status2(`“${rec.name}” saved; add it from Add layer (Scan: manual).`)};w()}}
   catch(e){M.textContent="Could not save: "+(e.message||e.code)}};
 $("manClose").onclick=()=>$("manDlg").close();
+// ---- (2026-12-06) Add layer › Add updated flake image: a picture chosen from Microscope Images/<you>/ (e.g. a run's
+// flakes_updated folder), its scale from two points a typed distance apart (zoom to place them), then the flake's
+// outline and thickness in the Import a flake window; saved as an imported flake and added as the layer
+const UCAL={img:null,file:null,pts:[],z:1,ox:0,oy:0,drag:null,ri:null};
+$("updAddB").onclick=async()=>{const B=$("updAddB");B.disabled=true;
+  try{const r=await fetch("/api/updated/pick",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).then(x=>x.json());
+    if(r.error){status2(r.error);return}if(!r.picked)return;
+    const q=await fetch("/api/updated/image?path="+encodeURIComponent(r.picked));if(!q.ok)throw new Error(await q.text());
+    const blob=await q.blob(),bmp=await createImageBitmap(blob);
+    UCAL.img=bmp;UCAL.file=Object.assign(r,{blob});UCAL.pts=[];UCAL.ri=replaceIdx;$("dlg").close();
+    $("ucalTitle").textContent="Scale: "+r.name;$("ucalDlg").showModal();ucalFit();ucalDraw()}
+  catch(e){status2("Could not open the picture: "+(e.message||e))}finally{B.disabled=false}};
+function ucalSize(){const cv=$("ucalCv"),r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=Math.max(1,Math.round(r.width*d));cv.height=Math.max(1,Math.round(r.height*d));return d}
+function ucalFit(){const cv=$("ucalCv");ucalSize();const I=UCAL.img;if(!I)return;UCAL.z=Math.min(cv.width/I.width,cv.height/I.height)*0.96;UCAL.ox=(cv.width-I.width*UCAL.z)/2;UCAL.oy=(cv.height-I.height*UCAL.z)/2}
+function ucalPx(){const p=UCAL.pts;return p.length===2?Math.hypot(p[1][0]-p[0][0],p[1][1]-p[0][1]):0}
+function ucalScale(){const um=+$("ucalUm").value,px=ucalPx();return um>0&&px>0?um/px:0}
+function ucalDraw(){const cv=$("ucalCv"),g=cv.getContext("2d"),I=UCAL.img,d=devicePixelRatio||1;g.fillStyle=getCss("--canvas");g.fillRect(0,0,cv.width,cv.height);if(!I)return;
+  g.imageSmoothingEnabled=UCAL.z<2;g.drawImage(I,UCAL.ox,UCAL.oy,I.width*UCAL.z,I.height*UCAL.z);
+  const S=p=>[UCAL.ox+p[0]*UCAL.z,UCAL.oy+p[1]*UCAL.z],P=UCAL.pts.map(S);
+  if(P.length===2){g.lineWidth=4*d;g.strokeStyle="rgba(0,0,0,.6)";g.beginPath();g.moveTo(...P[0]);g.lineTo(...P[1]);g.stroke();g.lineWidth=2*d;g.strokeStyle="#3df5ff";g.stroke()}
+  P.forEach(([x,y])=>{const r=12*d;g.lineWidth=3*d;g.strokeStyle="rgba(0,0,0,.7)";g.beginPath();g.moveTo(x-r,y);g.lineTo(x+r,y);g.moveTo(x,y-r);g.lineTo(x,y+r);g.stroke();
+    g.lineWidth=1*d;g.strokeStyle="#3df5ff";g.stroke();g.beginPath();g.arc(x,y,5*d,0,7);g.stroke()});
+  const um=+$("ucalUm").value,k=ucalScale();
+  if(P.length===2&&um>0){const mx=(P[0][0]+P[1][0])/2,my=(P[0][1]+P[1][1])/2;g.font=`600 ${14*d}px system-ui,sans-serif`;g.textAlign="center";g.lineWidth=4*d;g.strokeStyle="#000";g.fillStyle="#fff";
+    const t=`${um} µm`;g.strokeText(t,mx,my-10*d);g.fillText(t,mx,my-10*d)}
+  $("ucalHint").textContent=P.length===0?"Click the first point":P.length===1?"Click the second point":"";
+  $("ucalRes").textContent=k?`${k.toFixed(4)} µm/px`:"";$("ucalOk").disabled=!k}
+function ucalAt(e){const r=$("ucalCv").getBoundingClientRect(),d=devicePixelRatio||1;return [((e.clientX-r.left)*d-UCAL.ox)/UCAL.z,((e.clientY-r.top)*d-UCAL.oy)/UCAL.z]}
+function ucalZoom(f,cx,cy){const cv=$("ucalCv");cx=cx??cv.width/2;cy=cy??cv.height/2;const z=Math.max(0.02,Math.min(64,UCAL.z*f));
+  UCAL.ox=cx-(cx-UCAL.ox)*z/UCAL.z;UCAL.oy=cy-(cy-UCAL.oy)*z/UCAL.z;UCAL.z=z;ucalDraw()}
+$("ucalCv").addEventListener("wheel",e=>{e.preventDefault();const r=$("ucalCv").getBoundingClientRect(),d=devicePixelRatio||1;ucalZoom(Math.exp(-e.deltaY*(e.deltaMode?0.05:0.0015)),(e.clientX-r.left)*d,(e.clientY-r.top)*d)},{passive:false});
+$("ucalCv").addEventListener("pointerdown",e=>{if(e.button!==0||!UCAL.img)return;const q=ucalAt(e),d=devicePixelRatio||1;
+  const near=UCAL.pts.findIndex(p=>Math.hypot(p[0]-q[0],p[1]-q[1])*UCAL.z<10*d);
+  UCAL.drag={x:e.clientX,y:e.clientY,ox:UCAL.ox,oy:UCAL.oy,pt:near,moved:false};$("ucalCv").setPointerCapture(e.pointerId)});
+$("ucalCv").addEventListener("pointermove",e=>{const D=UCAL.drag;if(!D)return;const d=devicePixelRatio||1;
+  if(!D.moved&&Math.hypot(e.clientX-D.x,e.clientY-D.y)<4)return;D.moved=true;
+  if(D.pt>=0){const q=ucalAt(e),I=UCAL.img;UCAL.pts[D.pt]=[Math.max(0,Math.min(I.width,q[0])),Math.max(0,Math.min(I.height,q[1]))]}
+  else{UCAL.ox=D.ox+(e.clientX-D.x)*d;UCAL.oy=D.oy+(e.clientY-D.y)*d}ucalDraw()});
+$("ucalCv").addEventListener("pointerup",e=>{const D=UCAL.drag;UCAL.drag=null;if(!D||D.moved)return;const q=ucalAt(e),I=UCAL.img;
+  if(q[0]<0||q[1]<0||q[0]>I.width||q[1]>I.height)return;if(UCAL.pts.length>=2)UCAL.pts=[];UCAL.pts.push(q);ucalDraw()});
+$("ucalCv").addEventListener("pointercancel",()=>{UCAL.drag=null});
+$("ucalUm").addEventListener("input",ucalDraw);
+$("ucalIn").onclick=()=>ucalZoom(1.6);$("ucalOut").onclick=()=>ucalZoom(1/1.6);$("ucalFit").onclick=()=>{ucalFit();ucalDraw()};
+$("ucalDlg").addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;
+  if(e.key==="+"||e.key==="="){ucalZoom(1.6);e.preventDefault()}else if(e.key==="-"){ucalZoom(1/1.6);e.preventDefault()}else if(e.key==="0"){ucalFit();ucalDraw();e.preventDefault()}
+  else if(e.key==="Backspace"&&UCAL.pts.length){UCAL.pts.pop();ucalDraw();e.preventDefault()}});
+new ResizeObserver(()=>{if($("ucalDlg").open&&UCAL.img){const w=$("ucalCv").width;ucalSize();if(w>1)ucalZoom($("ucalCv").width/w,0,0);else{ucalFit();ucalDraw()}}}).observe($("ucalWrap"));
+$("ucalCancel").onclick=()=>$("ucalDlg").close();
+$("ucalOk").onclick=async()=>{const k=ucalScale();if(!k)return;const F=UCAL.file,ri=UCAL.ri;$("ucalDlg").close();
+  manOpen(null);$("manTitle").textContent="Updated flake image: "+F.name;$("manMsg").textContent="Storing the picture…";
+  const e=ri!=null&&layers[ri]?TR[layers[ri].tid]:null;           // (replacing a layer: that flake's material, oxide and thickness)
+  if(e){$("manMat").value=e.f.material||"hbn";$("manOx").value=e.f.oxide_nm||285;$("manT").value=+(+(e.t.t100||e.t.t)).toFixed(1);$("manHow").value="optical, by eye"}
+  $("manName").value=e?`${e.f.rank!=null?"F"+String(e.f.rank).padStart(3,"0"):e.f.id} updated`:F.name.replace(/\.[^.]+$/,"");$("manChip").value=F.run||"";
+  try{const P=await manStore(new File([F.blob],F.name.replace(/\.tiff?$/i,".png"),{type:F.blob.type||"image/png"}),3000);
+    P.um_per_px=k/P.f;MANE.picture=P;MANE.updated={path:F.picked,run:F.run||"",um_per_px:k,from:e?e.t.id:null};MANE.addLayer={ri};
+    $("manObj").value="";$("manUm").value=k.toFixed(4);const im=new Image();im.onload=()=>{MANIMG=im;manDraw()};im.src=P.url;$("manMsg").textContent=""}
+  catch(err){$("manMsg").textContent="Could not store the picture: "+(err.message||err)}};
 function openContext(f){const m=f.manual||{},C=m.context;if(!C){status2("This imported flake has no context picture: add one (Library › Imported flakes › Edit).");return}
   $("ctxTitle").textContent=`Where ${m.name||"the flake"} is`;$("ctxImg").src=C.url;const mk=$("ctxMark");
   if(C.mark){mk.hidden=false;mk.style.left=(C.mark[0]/C.w*100)+"%";mk.style.top=(C.mark[1]/C.h*100)+"%"}else mk.hidden=true;
