@@ -8,7 +8,7 @@ HTML = (Path(__file__).resolve().parents[2] / "flakeid_designer" / "index.html")
 
 def test_pink_toggle():
     assert 'id="imgOffHide"' not in HTML and "HIDEPINK" not in HTML
-    assert "const pinkHidden=()=>!OFFPT.on;" in HTML and "const T=pinkHidden()?null:" in HTML
+    assert "const pinkHidden=()=>!OFFPT.on||!afmVis(IMG.f);" in HTML and "const T=pinkHidden()?null:" in HTML
     assert '3px solid #ff5fd2' not in HTML
     assert '$("imgOff").onclick=()=>{OFFPT.on=!OFFPT.on;offSync();cleanRender()};' in HTML
     assert '#imgOff[aria-pressed="true"]{background:#ff5fd2' in HTML
