@@ -165,6 +165,13 @@ dialog::backdrop{background:rgba(10,14,16,.5)}
 #pgmMergeRow{order:99;margin-left:auto}#pgmMerge{font-size:11px;padding:1px 8px;color:var(--muted)}   /* (2026-11-05: small, last) */
 .results{overflow:auto;padding:12px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .results{align-content:start}
+/* (2026-12-06) Add layer › Add updated flake image: a new picture of a flake (AFM cut, ...) with its scale set from two points */
+#dlg .dlg{grid-template-rows:auto auto minmax(0,1fr) auto}.dfoot{display:flex;justify-content:center;padding:10px 14px;border-top:1px solid var(--rule)}
+.dfoot .updadd{font-weight:600;padding:8px 18px;border:1.5px dashed var(--accent);color:var(--accent);background:transparent;border-radius:10px}.dfoot .updadd:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+#ucalDlg{width:min(1240px,calc(100vw - 32px))}#ucalDlg .dlg{grid-template-rows:auto auto minmax(0,1fr);height:calc(100vh - 60px)}
+#ucalDlg .ucalbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--rule)}#ucalDlg .ucalbar input{width:70px}
+#ucalWrap{position:relative;min-height:0;background:var(--canvas);overflow:hidden}#ucalCv{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+#ucalRes{font-weight:600}
 .cand{border:1px solid var(--rule);border-radius:8px;padding:6px;display:grid;gap:4px;cursor:pointer;background:var(--panel2);text-align:left;font:inherit;color:inherit}
 .cand:hover{border-color:var(--accent)}
 .cinfo{display:grid;grid-template-columns:auto minmax(0,1fr) auto;justify-content:start;column-gap:14px;row-gap:2px;align-items:baseline;padding:4px 4px 0}
@@ -187,24 +194,7 @@ dialog::backdrop{background:rgba(10,14,16,.5)}
 .cand .zoomb{position:absolute;right:5px;top:5px;z-index:2;font:600 12px var(--sans);color:#fff;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);border-radius:5px;padding:1px 7px;cursor:zoom-in}
 .cand .zoomb:hover,.cand .zoomb:focus-visible{background:rgba(0,0,0,.8);outline:none;border-color:#fff}
 #imgDlg{width:calc(100vw - 16px);height:calc(100vh - 16px);max-width:none;max-height:none;padding:0}   /* (a fixed size: nearly the whole window, 2026-10-29) */
-#imgDlg .dhead [hidden],#imgTools [hidden]{display:none!important}   /* (2026-11-30: no gaps kept for hidden buttons) */
-#imgAfmW{position:relative;display:inline-block}#imgAfmMenu{position:absolute;left:0;top:calc(100% + 4px);display:flex;flex-direction:column;gap:6px;padding:8px 10px}#imgAfmMenu[hidden]{display:none!important}
-#imgAfmMenu .amrow{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}#imgAfmMenu .amrow:empty,#afmsMenu:empty{display:none}#imgAfmMenu .amlbl{font-size:11px;color:var(--muted);min-width:62px}
-#imgInfo.none{padding:0;border:0}
-/* (2026-11-30b) View window: a toolbar of grouped segmented controls, star rating, Display ▾ menu, ↗ on the picture */
-#imgDlg .tbar{gap:8px;align-items:center}
-#imgDlg .tgrp,#imgDlg #imgAfmV,#imgDlg #imgNavB,#imgDlg #imgZbar,#imgDlg #imgCtrNav{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:9px;background:var(--panel2);border:1px solid var(--rule)}
-#imgDlg .tgrp>button,#imgDlg #imgAfmV>button,#imgDlg #imgNavB>button,#imgDlg #imgZbar>button,#imgDlg #imgCtrNav>button{border:0;background:transparent;border-radius:7px;padding:4px 10px;color:var(--muted);font-weight:600}
-#imgDlg .tgrp>button:hover,#imgDlg #imgAfmV>button:hover,#imgDlg #imgNavB>button:hover,#imgDlg #imgZbar>button:hover,#imgDlg #imgCtrNav>button:hover{background:var(--panel);color:var(--ink)}
-#imgDlg .tgrp>button[aria-pressed="true"],#imgDlg #imgAfmV>button[aria-pressed="true"],#imgDlg #afmsQuick .tgrp>button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
-#imgDlg #imgStars{display:inline-flex;gap:0;padding:0 2px}#imgDlg #imgStars button{border:0;background:none;padding:0 2px;font-size:21px;line-height:1;color:var(--muted);opacity:.45}
-#imgDlg #imgStars button[aria-pressed="true"]{color:#f5b400;opacity:1;background:none}#imgDlg #imgStars:hover button{color:#f5b400;opacity:1}#imgDlg #imgStars:hover button:hover~button{color:var(--muted);opacity:.45}
-#imgDispW{position:relative;display:inline-block}#imgDispMenu{position:absolute;right:0;left:auto;top:calc(100% + 4px);display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:10px 12px;min-width:170px;z-index:30}#imgDispMenu[hidden]{display:none!important}
-#imgDlg #imgHdr{align-items:center;padding-right:56px}#imgHdr #imgNavB button{font:600 12.5px var(--sans)}#imgHdr .hdrr{margin-left:auto;display:inline-flex;gap:6px;align-items:center}#imgHdr .hdrr button{font:500 15px/1 var(--sans);width:32px;height:30px;padding:0;border-radius:8px}
-#imgDlg .iwrap a.picopen{position:absolute;top:8px;right:8px;z-index:3;width:30px;height:30px;display:grid;place-items:center;border-radius:8px;background:rgba(0,0,0,.55);color:#fff;text-decoration:none;font:600 16px/1 var(--sans);opacity:.7;transition:opacity .15s}#imgDlg .iwrap a.picopen:hover{opacity:1}#imgDlg .iwrap a.picopen[hidden]{display:none}
-#imgTools button{border-radius:8px}
-#imgAfmMenu button{font-size:12px;padding:3px 9px}#imgAfmMenu [hidden]{display:none!important}#afmsMenu{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--rule);padding-top:6px}
-#afmsQuick:empty{display:none}#imgDlg .dhead{padding-top:2px;padding-bottom:2px}
+#imgDlg .dhead [hidden],#imgTools [hidden]{display:inline-flex!important;visibility:hidden}
 #imgRedShow{color:#ff6b6b}#imgRedShow[aria-pressed="true"]{background:#e5322d;border-color:#e5322d;color:#fff}
 #imgDlg>.dlg{height:100%;max-height:none;display:flex;flex-direction:column}#imgDlg>.dlg>*{flex:none}#imgDlg #imgTitle{display:none}
 #imgDlg .ibody{flex:1 1 auto!important;min-height:0;overflow:auto;background:var(--canvas)}
@@ -286,7 +276,7 @@ dialog::backdrop{background:rgba(10,14,16,.5)}
 #keysList .kr:last-child{border-bottom:0}#keysList h4{margin:14px 0 2px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 #keysList kbd{min-width:20px;text-align:center}.keysb{white-space:nowrap}
 #imgHdr{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:2px 2px 6px;font:700 17px/1.25 var(--sans);color:var(--ink)}#imgHdrList{font:700 17px/1.25 var(--sans);color:var(--ink);background:var(--panel2);border:1px solid var(--accent);border-radius:6px;padding:1px 6px;cursor:pointer}#imgHdr:empty,#imgHdrRun:empty{display:none}#imgHdrPar{font-weight:500;color:var(--muted)}
-#imgTools{display:flex;justify-content:flex-start;gap:6px 8px;flex-wrap:wrap;align-items:center;padding-top:4px;padding-bottom:4px}
+#imgTools{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center;padding-top:6px;padding-bottom:6px}
 #imgDlg .dlg,#afmDlg .dlg,#afmRunsDlg .dlg,#afm3dDlg .dlg{position:relative}#imgDlg .dhead,#afmDlg .dhead,#afmRunsDlg .dhead,#afm3dDlg .dhead,#fmapDlg .dhead,#afmFilesDlg .dhead,#camDlg .dhead{padding-right:64px}
 #afm3dDlg{width:min(1180px,calc(100vw - 32px));max-height:calc(100vh - 24px)}#afm3dDlg .dlg{max-height:calc(100vh - 26px);overflow:auto}#afm3dDlg .pane{min-width:0}
 #afm3dCan{position:static;inset:auto;display:block;margin:0 auto;width:min(100%,calc((100vh - 290px) * 1100 / 640));height:auto;aspect-ratio:1100 / 640;background:#05070b;border-radius:8px;cursor:grab;touch-action:none}
@@ -446,6 +436,16 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 .kltab td.no{color:var(--err)}.kltab td.yes{color:#2f9e63}
 .klchk{max-width:100%;max-height:80vh;width:auto;border-radius:8px;border:1px solid var(--rule);display:block;background:var(--canvas)}
 .klok{font-weight:600}.klok.bad{color:var(--err)}
+.kltab td button{font:600 11.5px var(--sans);padding:2px 8px;margin-left:6px}
+.kltab .klw{display:block;color:var(--warn);font-size:11.5px}
+#klMan{display:grid;gap:8px;border:1px solid var(--rule);border-radius:8px;padding:10px;background:var(--panel2)}
+#klMan .klmv{position:relative;overflow:auto;max-height:62vh;border-radius:6px;background:var(--canvas);border:1px solid var(--rule)}
+#klMan .klmv>div{position:relative;width:max-content;cursor:crosshair}
+#klMan .klmv img{display:block;image-orientation:none;user-select:none;-webkit-user-drag:none}
+#klMan .klmv svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#klMan ol{margin:0;padding-left:22px;display:grid;gap:4px;font-size:12.5px}
+#klMan ol li span{font-family:var(--mono);font-size:12px}
+#klMan select{font-size:12px}
 @media (max-width:760px){.klform{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 #updBanner{display:flex;align-items:center;gap:12px;padding:6px 14px;border-radius:8px;background:#ffb02e;color:#1a1a1a;font-weight:600}#updBanner button{margin-left:auto}
@@ -627,21 +627,25 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 </dialog>
 <dialog id="imgDlg" aria-label="100x image">
   <div class="dlg">
-    <div id="imgHdr"><span class="row seg" id="imgNavB" hidden><button id="imgPrev" title="The previous flake (key ←), e.g. to change a keep / discard you made by mistake">◀</button><button id="imgNext" title="The next flake (key → or Space)">▶</button></span><b id="imgHdrRun"></b><span id="imgHdrPar"></span><span id="imgHdrAfm" hidden><b></b><select id="imgHdrList" hidden aria-label="AFM list" title="AFM list"></select></span><span class="hdrr"><button id="imgKeysB" class="keysb" title="All the keyboard shortcuts (key ?)" aria-label="Keyboard shortcuts">⌨</button></span></div>
-    <div class="dhead"><b id="imgTitle">100x image</b><div class="row seg tbar">
+    <div id="imgHdr"><b id="imgHdrRun"></b><span id="imgHdrPar"></span><span id="imgHdrAfm" hidden><b></b><select id="imgHdrList" hidden aria-label="AFM list" title="AFM list"></select></span></div>
+    <div class="dhead"><b id="imgTitle">100x image</b><div class="row seg">
       <span class="row seg" id="imgAfmV" hidden><button id="imgVOpt" aria-pressed="false" title="The optical picture alone">Optical</button><button id="imgVAfm" aria-pressed="true" title="The optical picture with the flake's AFM picture next to it">Optical+AFM</button></span>
-      <span class="tgrp" role="group" aria-label="Picture"><button id="imgNat" aria-pressed="true" title="Key 1">Natural</button><button id="imgSg" aria-pressed="false" title="Black and white: the green channel against the terrace, ±4 %, flattened (the scanner's _sg picture; key 2)">B/W green</button><button id="imgC8" aria-pressed="false" title="Colour, each channel against the terrace ±8 % (key 3)">High contrast</button><button id="imgTx10" aria-pressed="false" title="The flake in the chip's 10x scan, where the 10x analysis found it (key 4): scroll to zoom, drag to move, double-click to go back; O shows its 10x outline">10x</button><button id="imgTxOrig" aria-pressed="false" hidden title="The 10x scan as the 10x camera saw it (pressed), instead of in the colours of the 100x pictures (each 10x colour read as a thickness and shown in that thickness's 100x colour). The analysis always uses the original 10x data">Original 10x colours</button><button id="imgDt" aria-pressed="false" title="Thickness change: the equivalent thickness change from the terrace (±1.5 nm): fine terraces (key 5)">Δ thickness</button><button id="imgIr" aria-pressed="false" title="The IR camera's picture (stacking domains), laid over this 100x frame (key I)">IR domains</button><button id="imgMos" aria-pressed="false" hidden title="The whole terrace: the scan's mosaic of 100x pictures around this one, at the same scale (key M); zoom out with the mouse wheel or −, drag to move">Whole terrace</button></span>
-      <span class="tgrp" role="group" aria-label="Zoom"><button id="imgFit" aria-pressed="true">Fit</button><button id="imgOne" aria-pressed="false">1:1</button></span><span id="imgZbar" class="row seg" hidden><button id="imgZo" title="Zoom out (mouse wheel)">−</button><button id="imgZi" title="Zoom in (mouse wheel)">+</button><button id="imgZw" title="The whole mosaic in the box">Whole</button><button id="imgZ1" title="Back to the 100x picture's scale and place">100 %</button></span>
-      <span class="tgrp tog" role="group" aria-label="Show"><button id="imgOut" aria-pressed="false">Outline</button><button id="imgWr" aria-pressed="false" title="Wrinkle / fold lines found by the 100x analysis (off by default; key W; remembered on this computer)">Wrinkles</button></span>
-      <span class="tgrp tog" role="group" aria-label="Edit"><button id="imgOutEdit" aria-pressed="false" title="Correct the flake's outline (its whole edge): drag corners, add or remove them. Saved for everyone using this library; every stack, the flake's size and the exports use it">Edit outline</button><button id="imgDraw" aria-pressed="false" title="Draw a terrace by hand: click its corners, then click the first corner, double-click or press Enter (Backspace: undo a corner, Esc: cancel). Saved for everyone using this library, and as examples for the automatic terrace finding">Draw terrace</button></span>
-      <span class="stars" id="imgStars" title="Stars for this flake (keys 8, 9, 0: 1, 2, 3 stars; again to clear)"><button data-star="1" aria-pressed="false">★</button><button data-star="2" aria-pressed="false">★</button><button data-star="3" aria-pressed="false">★</button></span>
-      <span id="imgDispW"><button id="imgDispB" aria-haspopup="true" aria-expanded="false" title="Display: turn the view, grids">Display ▾</button><div id="imgDispMenu" class="copymenu dispmenu" hidden><label class="sub vrsel" title="Turn the view of every flake and stack together (clockwise), e.g. to see them as at the microscope (Olympus Stream camera: 180°). View only: saved positions, angles and exported designs stay in the scan camera's frame.">Rotate <select data-vrsel aria-label="View rotation"></select></label><label class="sub grdchk" title="Horizontal and vertical lines over the whole picture, one scale-bar length apart (this computer)"><input type="checkbox" id="imgGridOn"> Grid</label><label class="sub grdchk" title="Long horizontal and vertical lines through the mouse pointer, across the whole picture (this computer)"><input type="checkbox" id="imgCurOn"> Cursor grid</label></div></span>
-      <button id="imgClose" class="xclose" title="Close (Esc)" aria-label="Close">✕</button></div></div>
-    <div class="dfilters imgtools" id="imgTools"><span id="afmsQuick" class="row"></span><button id="imgRedShow" aria-pressed="false" title="Show or hide the red cross and scan square (this computer). Shown: click or drag on the picture to move them. Hidden: a click does not move them">AFM center</button><button id="imgOff" aria-pressed="false" style="color:#ff5fd2" title="Where the AFM really was (pink cross; key P). On (pink): the pink cross is shown and a click on the picture sets it (it stays on from flake to flake until you press it again; Alt + click then sets the red cross); off: the pink cross is hidden. Sent to this flake's red cross, the AFM's crosshair showed another place: turn this on and click that place on the picture (or Alt + click), or type where it is from the red cross (right, up in µm, as the picture is shown here). AFM lists made after it send the AFM the other way by as much, so that it lands on the red cross.">AFM offset</button><span id="imgAfmW"><button id="imgAfmB" aria-haspopup="true" aria-expanded="false" title="The AFM controls: the AFM center's earlier positions and scan size, ＋ AFM scan, the manual AFM offset in µm, and in AFM screening the AFM files">AFM ▾</button><div id="imgAfmMenu" class="copymenu afmmenu" hidden><div class="amrow"><span class="amlbl">Center</span><span class="row seg" id="imgCtrNav"><button id="imgCtrPrev" aria-label="Previous AFM center position">&lt;</button><button id="imgCtrNext" aria-label="Next AFM center position">&gt;</button></span><label class="sub" id="imgScanBox" title="AFM scan size: the red square (and the scan size of the AFM lists made from now on)"><input type="number" id="imgScanUm" min="1" max="200" step="1" style="width:58px"> µm</label><button id="imgPtClr" hidden title="Put the AFM center back at the center of the picture">Reset AFM center</button></div><div class="amrow"><button id="imgAfmAdd" title="Link an AFM scan (.spm) of this flake, found on the AFM by hand: the file window opens in the run's afm_scans folder. A flake already in an AFM list gets one more file there; else it goes in the chip's list &quot;Added by hand&quot;. Any number of files per flake">＋ AFM scan</button><button id="imgAfmDel" class="dangerbtn" hidden title="Take this flake out of this AFM list (its decision and stars stay)">Remove from AFM scan list</button></div><div class="amrow" id="imgOffBox"><span class="amlbl">Offset µm</span><label class="sub" title="From the red cross, to the right as the picture is shown">x <input type="number" id="imgOffX" step="0.5" style="width:78px"></label><label class="sub" title="From the red cross, up as the picture is shown">y <input type="number" id="imgOffY" step="0.5" style="width:78px"></label><button id="imgOffClr" hidden title="Remove this flake's manual AFM offset (the pink cross): no correction">Clear</button><button id="imgOffAll" title="Remove the pink cross (where the AFM really was) of every flake: click twice (the second click within 6 s confirms); Cmd + Z brings them back">Clear all offsets…</button></div><div id="afmsMenu"></div></div></span><button id="imgMap" title="This flake on the chip's 10x scan (the chip map, zoomed in on it; the Library's shown flakes numbered too)">Chip map</button><span id="imgCopyW"><button id="imgCopy" aria-haspopup="true" aria-expanded="false" title="The files of this flake's 100x picture in the run's folder: copy a picture's parent folder, its file path or the image itself">Copy ▾</button><div id="imgCopyMenu" class="copymenu" hidden></div></span><button id="imgMeas" aria-pressed="false" title="Measure distances on the picture (key R): press on the first point, drag to the second and release; each line shows its length in µm. Right-click or Backspace removes the last line, Esc stops. The lines stay while you switch views and are cleared at the next flake"><svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true" style="vertical-align:-1px;margin-right:6px"><rect x="0.75" y="2.75" width="16.5" height="7.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4 3v3M7 3v2M10 3v3M13 3v2" stroke="currentColor" stroke-width="1.2"/></svg>Measure</button><button id="imgMeasClr" class="danger" hidden title="Remove all the measuring lines on this picture">Clear measures</button><button id="imgThk" aria-pressed="false" title="Thickness (key T): the thickness under the cursor, read live from the 100x colour as the scan program does it (against the bare substrate of the picture, with the run's own calibrated 100x oxide)">Thickness</button><span id="imgThkInfo" class="sub" hidden></span><button id="imgThkSet" aria-pressed="false" title="Manually set the flake's thickness (key Y): a click on the picture sets it to the local thickness under the cursor; or type it in the box (Enter)">Set thickness</button><input id="imgThkVal" type="number" step="0.1" min="0" hidden aria-label="Thickness (nm)" placeholder="nm" title="The flake's thickness in nm (Enter sets it)"></div>
+      <span class="row seg" id="imgNavB" hidden><button id="imgPrev" title="The previous flake (key ←), e.g. to change a keep / discard you made by mistake">◀</button><button id="imgNext" title="The next flake (key → or Space)">▶</button></span>
+      <button id="imgNat" aria-pressed="true" title="Key 1">Natural</button><button id="imgSg" aria-pressed="false" title="Black and white: the green channel against the terrace, ±4 %, flattened (the scanner's _sg picture; key 2)">B/W green</button><button id="imgC8" aria-pressed="false" title="Colour, each channel against the terrace ±8 % (key 3)">High contrast</button><button id="imgTx10" aria-pressed="false" title="The flake in the chip's 10x scan, where the 10x analysis found it (key 4): scroll to zoom, drag to move, double-click to go back; O shows its 10x outline">10x</button><button id="imgTxOrig" aria-pressed="false" hidden title="The 10x scan as the 10x camera saw it (pressed), instead of in the colours of the 100x pictures (each 10x colour read as a thickness and shown in that thickness's 100x colour). The analysis always uses the original 10x data">Original 10x colours</button><button id="imgDt" aria-pressed="false" title="Equivalent thickness change from the terrace (±1.5 nm): fine terraces (key 5)">Thickness change</button><button id="imgIr" aria-pressed="false" title="The IR camera's picture (stacking domains), laid over this 100x frame (key I)">IR domains</button><button id="imgMos" aria-pressed="false" hidden title="The whole terrace: the scan's mosaic of 100x pictures around this one, at the same scale (key M); zoom out with the mouse wheel or −, drag to move">Whole terrace</button>
+      <button id="imgFit" aria-pressed="true">Fit</button><button id="imgOne" aria-pressed="false">1:1</button><span id="imgZbar" class="row seg" hidden><button id="imgZo" title="Zoom out (mouse wheel)">−</button><button id="imgZi" title="Zoom in (mouse wheel)">+</button><button id="imgZw" title="The whole mosaic in the box">Whole</button><button id="imgZ1" title="Back to the 100x picture's scale and place">100 %</button></span>
+      <button id="imgOut" aria-pressed="false">Outline</button><button id="imgOutEdit" aria-pressed="false" title="Correct the flake's outline (its whole edge): drag corners, add or remove them. Saved for everyone using this library; every stack, the flake's size and the exports use it">Edit outline</button><button id="imgWr" aria-pressed="false" title="Wrinkle / fold lines found by the 100x analysis (off by default; key W; remembered on this computer)">Wrinkles</button>
+      <button id="imgDraw" aria-pressed="false" title="Draw a terrace by hand: click its corners, then click the first corner, double-click or press Enter (Backspace: undo a corner, Esc: cancel). Saved for everyone using this library, and as examples for the automatic terrace finding">Draw terrace</button>
+      <span class="row seg" id="imgStars" title="Stars for this flake (keys 8, 9, 0: 1, 2, 3 stars; again to clear)"><button data-star="1" aria-pressed="false">★</button><button data-star="2" aria-pressed="false">★★</button><button data-star="3" aria-pressed="false">★★★</button></span>
+      <label class="sub vrsel" title="Turn the view of every flake and stack together (clockwise), e.g. to see them as at the microscope (Olympus Stream camera: 180°). View only: saved positions, angles and exported designs stay in the scan camera's frame.">View ↻ <select data-vrsel aria-label="View rotation"></select></label>
+      <label class="sub grdchk" title="Horizontal and vertical lines over the whole picture, one scale-bar length apart (this computer)"><input type="checkbox" id="imgGridOn"> Show grid</label><label class="sub grdchk" title="Long horizontal and vertical lines through the mouse pointer, across the whole picture (this computer)"><input type="checkbox" id="imgCurOn"> Cursor grid</label>
+      <button id="imgKeysB" class="keysb" title="All the keyboard shortcuts (key ?)">⌨ Shortcuts</button>
+      <a id="imgOpen" href="#" target="_blank" rel="noopener">Open in new tab</a><button id="imgClose" class="xclose" title="Close (Esc)" aria-label="Close">✕</button></div></div>
+    <div class="dfilters imgtools" id="imgTools"><span class="row"><button id="imgRedShow" aria-pressed="false" title="Show or hide the red cross and scan square (this computer). Shown: click or drag on the picture to move them. Hidden: a click does not move them">AFM center</button><span class="row seg" id="imgCtrNav"><button id="imgCtrPrev" aria-label="Previous AFM center position">&lt;</button><button id="imgCtrNext" aria-label="Next AFM center position">&gt;</button></span><label class="sub" id="imgScanBox" title="AFM scan size: the red square (and the scan size of the AFM lists made from now on)"><input type="number" id="imgScanUm" min="1" max="200" step="1" style="width:58px"> µm</label><button id="imgAfmAdd" title="Link an AFM scan (.spm) of this flake, found on the AFM by hand: the file window opens in the run's afm_scans folder. A flake already in an AFM list gets one more file there; else it goes in the chip's list &quot;Added by hand&quot;. Any number of files per flake">＋ AFM scan</button><button id="imgAfmDel" class="dangerbtn" hidden title="Take this flake out of this AFM list (its decision and stars stay)">Remove from AFM scan list</button><button id="imgPtClr" hidden title="Put the AFM center back at the center of the picture">Reset AFM center</button><span id="imgOffBox" class="row" style="gap:6px"><button id="imgOff" aria-pressed="false" style="color:#ff5fd2" title="Where the AFM really was (pink cross; key P). On (pink): the pink cross is shown and a click on the picture sets it (it stays on from flake to flake until you press it again; Alt + click then sets the red cross); off: the pink cross is hidden. Sent to this flake's red cross, the AFM's crosshair showed another place: turn this on and click that place on the picture (or Alt + click), or type where it is from the red cross (right, up in µm, as the picture is shown here). AFM lists made after it send the AFM the other way by as much, so that it lands on the red cross.">Manual AFM offset</button><label class="sub" title="From the red cross, to the right as the picture is shown">x (µm) <input type="number" id="imgOffX" step="0.5" style="width:72px"></label><label class="sub" title="From the red cross, up as the picture is shown">y (µm) <input type="number" id="imgOffY" step="0.5" style="width:72px"></label><button id="imgOffClr" hidden title="Remove this flake's manual AFM offset (the pink cross): no correction">Clear</button></span><button id="imgOffAll" title="Remove the pink cross (where the AFM really was) of every flake: click twice (the second click within 6 s confirms); Cmd + Z brings them back">Clear all manual AFM offsets…</button></span>
+      <span class="row"><button id="imgThk" aria-pressed="false" title="Thickness (key T): the thickness under the cursor, read live from the 100x colour as the scan program does it (against the bare substrate of the picture, with the run's own calibrated 100x oxide)">Thickness cursor</button><span id="imgThkInfo" class="sub" hidden></span><button id="imgThkSet" aria-pressed="false" title="Manually set the flake's thickness (key Y): a click on the picture sets it to the local thickness under the cursor; or type it in the box (Enter)">Manually set thickness</button><input id="imgThkVal" type="number" step="0.1" min="0" hidden aria-label="Thickness (nm)" placeholder="nm" title="The flake's thickness in nm (Enter sets it)"><button id="imgMeas" aria-pressed="false" title="Measure distances on the picture (key R): press on the first point, drag to the second and release; each line shows its length in µm. Right-click or Backspace removes the last line, Esc stops. The lines stay while you switch views and are cleared at the next flake"><svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true" style="vertical-align:-1px;margin-right:6px"><rect x="0.75" y="2.75" width="16.5" height="7.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4 3v3M7 3v2M10 3v3M13 3v2" stroke="currentColor" stroke-width="1.2"/></svg>Measure</button><button id="imgMeasClr" class="danger" hidden title="Remove all the measuring lines on this picture">Clear measures</button><button id="imgMap" title="This flake on the chip's 10x scan (the chip map, zoomed in on it; the Library's shown flakes numbered too)">Chip map</button><span id="imgCopyW"><button id="imgCopy" aria-haspopup="true" aria-expanded="false" title="The files of this flake's 100x picture in the run's folder: copy a picture's parent folder, its file path or the image itself">Copy file path or image ▾</button><div id="imgCopyMenu" class="copymenu" hidden></div></span></span></div>
     <div class="dfilters" id="imgInfo"></div>
     <div class="dfilters drawbar" id="drawBar" hidden></div>
     <div id="imgRevBar"><span class="revb" id="imgRev" hidden><span class="k" role="button" tabindex="0" id="imgKeep">Keep</span><span class="d" role="button" tabindex="0" id="imgDisc">Discard</span><span class="u" role="button" tabindex="0" id="imgUsed" title="Mark this flake used (key U; again: not used). A Library Show category">Used</span><span class="ak" role="button" tabindex="0" id="imgAfmKeep" title="AFM screening: keep this flake (again: no AFM decision). Library Show › AFM kept">AFM keep</span><span class="ad" role="button" tabindex="0" id="imgAfmDisc" title="AFM screening: discard this flake (again: no AFM decision). Library Show › AFM discarded">AFM discard</span></span></div>
-    <div class="isplit"><div class="ibody"><div id="imgCap"><span id="imgCapL"></span><span id="imgCapC"></span><span id="imgCapR"><input type="text" id="imgNote" maxlength="2000" placeholder="Comment" autocomplete="off" spellcheck="true" aria-label="Comment about this flake"></span></div><div class="iwrap" id="imgWrap"><div id="imgRot"><img id="imgEl" alt=""><canvas id="imgCv" hidden></canvas><canvas id="imgTx" hidden></canvas><svg id="imgSvg" aria-hidden="true"></svg></div><svg id="imgGrid" aria-hidden="true"><g id="imgGridG"></g><g id="imgCurG" hidden><line id="imgCurH"></line><line id="imgCurV"></line></g></svg><div id="imgScale" aria-hidden="true" hidden><span></span><i></i></div><a id="imgOpen" class="picopen" href="#" target="_blank" rel="noopener" title="Open the picture in a new tab" aria-label="Open in new tab">↗</a></div></div><div id="afmSplit" hidden title="Drag: the AFM panel wider or narrower (double-click: half and half)"></div><div id="afmSide" hidden></div></div>
+    <div class="isplit"><div class="ibody"><div id="imgCap"><span id="imgCapL"></span><span id="imgCapC"></span><span id="imgCapR"><input type="text" id="imgNote" maxlength="2000" placeholder="Comment" autocomplete="off" spellcheck="true" aria-label="Comment about this flake"></span></div><div class="iwrap" id="imgWrap"><div id="imgRot"><img id="imgEl" alt=""><canvas id="imgCv" hidden></canvas><canvas id="imgTx" hidden></canvas><svg id="imgSvg" aria-hidden="true"></svg></div><svg id="imgGrid" aria-hidden="true"><g id="imgGridG"></g><g id="imgCurG" hidden><line id="imgCurH"></line><line id="imgCurV"></line></g></svg><div id="imgScale" aria-hidden="true" hidden><span></span><i></i></div></div></div><div id="afmSplit" hidden title="Drag: the AFM panel wider or narrower (double-click: half and half)"></div><div id="afmSide" hidden></div></div>
   </div>
 </dialog>
 <dialog id="fmapDlg" aria-label="Chip map of the shown flakes" style="width:min(1500px,calc(100vw - 32px))">
@@ -869,6 +873,16 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
       <label class="sub vrsel" title="Turn the view of every flake and stack together (clockwise), e.g. to see them as at the microscope (Olympus Stream camera: 180°). View only: saved positions, angles and exported designs stay in the scan camera's frame.">View ↻ <select data-vrsel aria-label="View rotation"></select></label>
     </div>
     <div class="results" id="results"></div>
+    <div class="dfoot"><button id="updAddB" class="updadd" title="A new picture of a flake changed after the scan (an AFM cut, ...), e.g. from the run's flakes_updated folder: set its scale from two points, draw its outline, then it is added as a layer">＋ Add updated flake image</button></div>
+  </div>
+</dialog>
+<dialog id="ucalDlg" aria-label="Scale of the picture">
+  <div class="dlg">
+    <div class="dhead"><b id="ucalTitle">Scale</b><div class="row"><button id="ucalOk" class="primary" disabled>Next</button><button id="ucalCancel">Cancel</button></div></div>
+    <div class="ucalbar"><label class="sub" title="The distance between the two points clicked on the picture">Distance <input type="number" id="ucalUm" value="10" min="0.01" step="any"> µm</label>
+      <span class="seg"><button id="ucalOut" title="Zoom out (−)">−</button><button id="ucalIn" title="Zoom in (+)">+</button><button id="ucalFit" title="Whole picture (0)">Fit</button></span>
+      <span class="sub" id="ucalHint" title="Scroll or + / −: zoom where the mouse is · drag: move the picture · drag a point: move it · Backspace: remove the last point"></span><span id="ucalRes"></span></div>
+    <div id="ucalWrap"><canvas id="ucalCv"></canvas></div>
   </div>
 </dialog>
 
@@ -2154,7 +2168,7 @@ function openImg(f,t,mode,nav){const newF=f!==IMG.f;if(newF){MEAS.lines=[];MEAS.
   if(IMG.wantMos&&f.img_mos&&(IMG.mode==="nat"||IMG.mode==="mos"))IMG.mode="mos";IMG.z=1;IMG.pan=[0,0];$("imgMos").hidden=!f.img_mos;$("imgC8").disabled=!f.img_c8;$("imgSg").disabled=!sgCan(f);$("imgDt").disabled=!f.img_dt;$("imgTx10").disabled=!tenxCan(f);$("imgIr").hidden=!f.img_ir;
   $("imgTitle").textContent=`${f.scan} · flake ${f.rank} · ${tLabel(t)}`;
   // (2026-10-28: no text above the picture but the mosaic's while it is shown, the AFM result and the screening bar)
-  $("imgInfo").innerHTML=`<span class="sub" id="imgFrameInfo"></span>`;$("afmsQuick").innerHTML="";$("afmsMenu").innerHTML="";
+  $("imgInfo").innerHTML=`<span class="sub" id="imgFrameInfo"></span>`;
   const A=AFMRES[f.id],AS=!!(SCREEN.list&&SCREEN.afm);
   // (2026-11-03i) the flake's AFM image on the right of the picture (the AFM screening's panel: height image, colours,
   // histogram, line profile, Gwyddion), not above it; the AFM screening keeps its own (its list's point, 100x / split)
@@ -2415,7 +2429,7 @@ $("imgCtrPrev").onclick=()=>ctrStep(-1);$("imgCtrNext").onclick=()=>ctrStep(1);
 // the offset's fields (top of the 100x window): (right, up) µm on the screen; typed values saved on change
 function offSync(){const f=IMG.f,ok=!!(f&&f.frame&&!f.manual);$("imgOffBox").hidden=!ok;if(!ok)setTimeout(rimSync,0);
   const FZ=ok?afmFrozen(f):null;imgHdrSync();
-  for(const k of ["imgOffX","imgOffY"])$(k).disabled=!!FZ;$("imgOff").hidden=!ok;if(!ok)return;   // (Manual AFM offset still shows / hides the pink cross of a complete list; 2026-11-03i: it stays on, off only by pressing it again)
+  for(const k of ["imgOffX","imgOffY"])$(k).disabled=!!FZ;if(!ok)return;   // (Manual AFM offset still shows / hides the pink cross of a complete list; 2026-11-03i: "AFM was here" stays on: off only by pressing it again)
   const w=FZ?FZ.off:AFMOFF[f.id],v=w?offScr(neg(w)):null;$("imgOffClr").hidden=!v||!!FZ;const so=$("scrOff");if(so)so.textContent=v?` · Manual offset ${fmtOff(f)}`:"";$("imgOff").setAttribute("aria-pressed",String(OFFPT.on));$("imgRedShow").hidden=!ok;$("imgRedShow").setAttribute("aria-pressed",String(SHOWRED));ctrNavSync(f,FZ);$("imgScanBox").hidden=!ok;if(document.activeElement!==$("imgScanUm"))$("imgScanUm").value=+AFM.scan_um||20;
   for(const [k,i] of [["imgOffX",0],["imgOffY",1]]){const el=$(k);if(document.activeElement!==el&&!el.dataset.edit)el.value=v?+v[i].toFixed(1):""}rimSync()}
 // (2026-11-03i) a rim round the picture: red = a click moves the red cross (AFM center), pink = the pink cross (where
@@ -2429,9 +2443,9 @@ window.addEventListener("blur",()=>{if(ALTDN){ALTDN=false;rimSync()}});
 // (2026-11-03i) Clear all pink crosses: the first click arms it (the button asks "Sure?"), a second within 6 s clears
 let OFFALL=0;
 $("imgOffAll").onclick=()=>{const b=$("imgOffAll"),ids=Object.keys(AFMOFF).filter(id=>FL[id]&&!FL[id].manual);
-  const reset=()=>{b.textContent="Clear all offsets…";b.classList.remove("dangerbtn")};
+  const reset=()=>{b.textContent="Clear all manual AFM offsets…";b.classList.remove("dangerbtn")};
   if(!ids.length){OFFALL=0;reset();status2("No flake has a manual AFM offset.");return}
-  if(Date.now()>OFFALL){OFFALL=Date.now()+6000;b.textContent=`Sure? Clear all ${ids.length}`;b.classList.add("dangerbtn");
+  if(Date.now()>OFFALL){OFFALL=Date.now()+6000;b.textContent=`Sure? Click again to clear all ${ids.length} manual AFM offset${ids.length===1?"":"s"}`;b.classList.add("dangerbtn");
     setTimeout(()=>{if(OFFALL&&Date.now()>=OFFALL){OFFALL=0;reset()}},6100);return}
   OFFALL=0;reset();const prev=ids.map(id=>[FL[id],AFMOFF[id].slice()]);prev.forEach(([f])=>setAfmOff(f,null,true));
   XUNDO.push({kind:"offs",list:prev});status2(`${ids.length} manual AFM offset${ids.length===1?"":"s"} cleared (Cmd + Z brings them back).`);cleanRender();offSync();if(SCREEN.list)showScreen()};
@@ -2614,13 +2628,6 @@ document.addEventListener("click",()=>cardCopyClose());
 window.addEventListener("scroll",()=>cardCopyClose(),true);
 document.addEventListener("keydown",e=>{if(e.key==="Escape")cardCopyClose()});
 $("imgCopy").onclick=e=>{e.stopPropagation();if($("imgCopyMenu").hidden)copyOpen();else copyClose()};
-// (2026-11-30) AFM ▾: the AFM controls in a menu (closed by a click elsewhere, Esc)
-const IMGMENUS=[["imgAfmB","imgAfmMenu"],["imgDispB","imgDispMenu"]];   // (2026-11-30b: AFM ▾ and Display ▾; one open at a time, Esc or a click outside closes)
-function imgMenuSet(b,m,on){$(m).hidden=!on;$(b).setAttribute("aria-expanded",String(on))}
-function afmMenuSet(on){imgMenuSet("imgAfmB","imgAfmMenu",on)}
-IMGMENUS.forEach(([b,m])=>{$(b).onclick=e=>{e.stopPropagation();const on=$(m).hidden;IMGMENUS.forEach(([b2,m2])=>imgMenuSet(b2,m2,false));imgMenuSet(b,m,on)};$(m).addEventListener("click",e=>e.stopPropagation())});
-document.addEventListener("click",()=>IMGMENUS.forEach(([b,m])=>{if(!$(m).hidden)imgMenuSet(b,m,false)}));
-document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;const o=IMGMENUS.filter(([,m])=>!$(m).hidden);if(!o.length)return;e.preventDefault();e.stopPropagation();o.forEach(([b,m])=>imgMenuSet(b,m,false))},true);
 $("imgCopyMenu").addEventListener("click",e=>e.stopPropagation());
 document.addEventListener("click",()=>{if(!$("imgCopyMenu").hidden)copyClose()});
 $("imgDlg").addEventListener("close",copyClose);
@@ -2716,8 +2723,6 @@ function measStart(){const afmOn=!$("afmSide").hidden&&!!$("afmCv");if(!afmOn&&I
   MEAS.on=true;MEAS.a=null;MEAS.hover=null;$("imgMeas").setAttribute("aria-pressed","true");measRender();rimSync()}
 function measStop(){MEAS.on=false;MEAS.aa=null;MEAS.a=null;MEAS.hover=null;$("imgMeas").setAttribute("aria-pressed","false");measRender();cleanRender()}
 $("imgMeas").onclick=()=>MEAS.on?measStop():measStart();
-{const I=$("imgInfo"),sync=()=>{const none=![...I.children].some(c=>c.offsetHeight>0||c.offsetWidth>0);if(I.classList.contains("none")!==none)I.classList.toggle("none",none)};   // (no empty padded strip under the tools when the info line has nothing shown)
-  new MutationObserver(sync).observe(I,{childList:true,subtree:true,attributes:true,characterData:true});new ResizeObserver(sync).observe(I)}
 // the shortcuts' box kept inside the window (it opens below the ⓘ, shifted left or right as needed)
 // (2026-11-03a) the keyboard shortcuts: a window, one shortcut per row (key ? or the "Shortcuts" buttons); while it is
 // open the 100x window's keys do nothing (Esc or ? closes it)
@@ -2729,8 +2734,8 @@ const KEYS=[["Flakes",[["→  Space  ▶","next flake"],["←  ◀","previous fl
     ["I","IR domains"],["M","whole terrace (mosaic)"],["−  +","zoom out / in (mosaic, 10x)"],["Home","the whole mosaic"],["O","outlines"],["W","wrinkles"]]],
   ["Mouse",[["click / drag","move the AFM center (red cross)"],["Alt + click / drag","where the AFM really was (pink cross)"],["Shift + drag","move the whole terrace"],
     ["mouse wheel","zoom (mosaic, 10x)"],["drag on the AFM picture","height profile (AFM screening, 100x + AFM)"]]],
-  ["Thickness",[["T","the thickness under the cursor, live (100x colour, the run's calibrated oxide)"]]],
-  ["Set thickness",[["Y","a click on the picture sets the flake's thickness to the local thickness there; or type it"]]],
+  ["Thickness cursor",[["T","the thickness under the cursor, live (100x colour, the run's calibrated oxide)"]]],
+  ["Manually set thickness",[["Y","a click on the picture sets the flake's thickness to the local thickness there; or type it"]]],
   ["Measure",[["R","measure: press on the first point, drag to the second, release"],["Backspace / right-click","remove the last line"],["Esc","stop measuring"]]],
   ["This list",[["?","open / close"]]]];
 function openKeys(){const d=$("keysDlg");if(d.open){d.close();return}
@@ -2818,8 +2823,10 @@ function showScreen(){const f=SCREEN.list[SCREEN.i];openImg(f,f.terraces[0],IMG.
   $("imgTitle").textContent=`${SCREEN.afm?"AFM screening":"Screening"} ${SCREEN.title} · ${SCREEN.i+1} / ${n} · ${f.scan} · flake ${f.rank}${starsTxt(f)?" "+starsTxt(f):""} · ${tLabel(f.terraces[0])}${f.terraces.length>1?` (+${f.terraces.length-1} terrace${f.terraces.length>2?"s":""})`:""}`;
   const na=(SCREEN.all||SCREEN.list).length,un=(SCREEN.all||SCREEN.list).filter(g=>!scrDone(g)).length,uh=flakeUsed(f);
   const scrTxt=()=>`<span><b>${A}${d==="discard"?"discarded":d==="keep"?"kept":"undecided"}</b>${uh?' <span class="badge pk">used</span>':""}${SCREEN.afm&&flakeDecision(f)?` <span class="sub">(100x screening: ${flakeDecision(f)==="keep"?"kept":"discarded"})</span>`:""}${CLEANPT[f.id]? ' <span class="sub" style="color:#ff6b6b">· AFM center moved</span>':""}<span id="scrOff" class="sub" style="color:#ff5fd2">${AFMOFF[f.id]?` · AFM offset ${fmtOff(f)}`:""}</span>${starsTxt(f)?` <span class="stars">${starsTxt(f)}</span>`:""} · ${kept} ${A}kept · ${dis} ${A}discarded · ${n-kept-dis} undecided${SCREEN.only?` <span class="sub">(of the ${n} not screened when you started; the run has ${na} flakes, ${un} not screened)</span>`:""}</span>`;   // (left out in AFM screening: the buttons say it, 2026-11-04e)
-  const only=`<button id="scrOnly" aria-pressed="${SCREEN.only}" title="Only the flakes in no category yet: not kept, discarded, used or given stars (a flake with stars counts as screened), e.g. those added since your last screening (key N)">Unscreened only</button>`;
-  if(SCREEN.afm)$("afmsQuick").innerHTML=only;else $("imgInfo").insertAdjacentHTML("afterbegin",`<div id="scrBar">${scrTxt()} ${only}</div>`);   // (2026-11-30: no second ⌨ Shortcuts: the header has it)
+  $("imgInfo").insertAdjacentHTML("afterbegin",`<div id="scrBar">${SCREEN.afm?"":scrTxt()}
+    <button id="scrOnly" aria-pressed="${SCREEN.only}" title="Only the flakes in no category yet: not kept, discarded, used or given stars (a flake with stars counts as screened), e.g. those added since your last screening (key N)">Unscreened only</button>
+    <button id="scrKeys" class="keysb" title="All the keyboard shortcuts (key ?)">⌨ Shortcuts</button></div>`);
+  $("scrKeys").onclick=e=>{e.preventDefault();openKeys()};
   $("scrOnly").onclick=e=>{e.preventDefault();screenOnly()};
   if(SCREEN.afm)afmsBar(f);   // (else openImg: the flake's AFM image on the right, if it has one)
   $("imgKeep").setAttribute("aria-pressed",String(d==="keep"));$("imgDisc").setAttribute("aria-pressed",String(d==="discard"));$("imgUsed").setAttribute("aria-pressed",String(uh));layoutImg()}
@@ -2855,13 +2862,13 @@ const AFMK={};   // "list id:point" -> index in afmFilesOf
 const afmsRes=f=>{const s=afmsSite(f);if(!s)return null;const L=afmFilesOf(AFMS.plan,s.n);return L[AFMK[AFMS.plan.id+":"+s.n]||0]||L[0]||null};
 function afmsMode(m){AFMS.mode=m;try{localStorage.setItem("afmScreenMode",m)}catch(e){}if(SCREEN.list)showScreen()}
 function afmsBar(f){const P=AFMS.plan,nr=Object.keys(P.results||{}).length,s=afmsSite(f);
-  // (2026-11-30) one line in the tools row (the view, the AFM count, the point) and the rest in AFM ▾ (the folder's path
-  // only in the hover of Change folder…)
-  const F=AFMFOLD[P.id],bad=nr&&nr!==P.sites.length&&!P.manual,fbad=F&&F.n&&afmCountBad(P.sites.length,F.n,AFMS.first);
-  $("afmsQuick").insertAdjacentHTML("afterbegin",`<span class="tgrp"><button id="afmsOpt" aria-pressed="${AFMS.mode!=="split"}" title="The 100x picture alone, as in screening (key S)">100x</button><button id="afmsSplit" aria-pressed="${AFMS.mode==="split"}" title="The 100x picture and the flake's AFM image side by side (key S)">100x + AFM</button></span>
-    <span class="sub${bad||fbad?" afmbad":""}" id="afmsCount" title="AFM images: ${nr} of ${P.sites.length} points${F&&F.n!=null?`; ${F.n} AFM file${F.n===1?"":"s"} in the folder`:""}${bad||fbad?". "+AFMBADT:""}">${bad||fbad?"⚠ ":""}AFM <b>${nr}</b>/${P.sites.length}</span><span class="sub">point ${s?s.n:"–"}</span><span class="sub" id="afmsMsg">${escapeHtml(AFMS.msg||"")}</span>`);
-  $("afmsMenu").innerHTML=`<div class="amrow"><span class="amlbl">AFM files</span>${P.manual?"":`<button id="afmsPick" class="primary" title="Read this list's AFM folder again: every file, in name order, to the list's points from the one given here; everything is fetched again from the share, a point whose file is no longer there loses it">Refresh AFM files</button>`}<button id="afmsMan"${P.manual?' class="primary"':""} title="Each flake of this list with its AFM files: add an AFM scan of a flake (＋ Add), take one off (✕)">AFM file assignment</button></div>
-    <div class="amrow"><span class="amlbl"></span>${P.manual?"":`<label class="sub">first file = point <input type="number" id="afmsFirst" min="1" value="${AFMS.first}" style="width:56px"></label>`}<button id="afmsFoldChg" title="AFM images folder: ${escapeHtml(F&&F.folder||"…")}${F&&F.n!=null?` (${F.n} AFM file${F.n===1?"":"s"})`:""}${F&&!F.default?", chosen for this list":""}. Read this list's AFM images from another folder (remembered for this list)">Change folder…</button>${F&&F.folder&&!F.default?`<button id="afmsFoldDef" title="Read this list's AFM images from its run's afm_scans folder again">Run's afm_scans</button>`:""}</div>`;
+  $("imgInfo").insertAdjacentHTML("afterbegin",`<div id="afmsBar">
+    <span class="row seg"><button id="afmsOpt" aria-pressed="${AFMS.mode!=="split"}" title="The 100x picture alone, as in screening (key S)">100x</button><button id="afmsSplit" aria-pressed="${AFMS.mode==="split"}" title="The 100x picture and the flake's AFM image side by side (key S)">100x + AFM</button></span>
+    ${P.manual?"":`<button id="afmsPick" class="primary" title="Read this list's AFM folder (shown here) again: every file, in name order, to the list's points from the one given here; everything is fetched again from the share, a point whose file is no longer there loses it">Refresh AFM files</button>
+    `}<button id="afmsMan"${P.manual?' class="primary"':""} title="Each flake of this list with its AFM files: add an AFM scan of a flake (＋ Add), take one off (✕)">AFM file assignment</button>
+    ${P.manual?"":`<label class="sub">first file = point <input type="number" id="afmsFirst" min="1" value="${AFMS.first}" style="width:60px"></label>`}
+    <span class="sub${nr&&nr!==P.sites.length&&!P.manual?" afmbad":""}" id="afmsCount"${nr&&nr!==P.sites.length&&!P.manual?` title="${AFMBADT}"`:""}>${nr&&nr!==P.sites.length&&!P.manual?"⚠ ":""}AFM images: <b>${nr}</b> of ${P.sites.length} points</span> ${afmFoldHtml(P.id,"afms",P.sites.length,AFMS.first)}
+    <span class="sub">point ${s?s.n:"–"}</span><span class="sub" id="afmsMsg">${escapeHtml(AFMS.msg||"")}</span></div>`);
   $("afmsOpt").onclick=()=>afmsMode("opt");$("afmsSplit").onclick=()=>afmsMode("split");if($("afmsPick"))$("afmsPick").onclick=()=>afmsImport();$("afmsMan").onclick=()=>afmFilesOpen();
   $("afmsFoldChg").onclick=async()=>{const d=await afmFold(P.id,"change");if(d.error)AFMS.msg=d.error;else if(!d.cancelled)afmCountWarn(P,d,AFMS.first);if(SCREEN.list&&SCREEN.afm)showScreen()};
   if($("afmsFoldDef"))$("afmsFoldDef").onclick=async()=>{await afmFold(P.id,"reset");if(SCREEN.list&&SCREEN.afm)showScreen()};
@@ -3831,10 +3838,68 @@ $("manSave").onclick=async()=>{const M=$("manMsg");if(!MANE)return;
   if(!db){M.textContent="Saving imported flakes needs the designer app or its portable version.";return}
   const rec={name:$("manName").value.trim()||MANE.id,chip:$("manChip").value.trim(),material:$("manMat").value,oxide_nm:+$("manOx").value||285,linear:$("manSrc").value==="linear",source:$("manSrc").value,
     thickness_nm:t,thickness_how:$("manHow").value,alt:MANE.alt||[],picture:MANE.picture,picture_hc:MANE.picture_hc||null,outline:MANE.outline,context:MANE.context||null,notes:$("manNotes").value,
-    created:MANE.created||Date.now(),updated:Date.now()};
-  try{await db.collection("manual").doc(MANE.id).set(rec);$("manDlg").close();status2(`Imported flake “${rec.name}” saved: it is in the flake browser (Scan: ${rec.chip?"manual: "+rec.chip:"manual"}).`)}
+    created:MANE.created||Date.now(),updated:Date.now()};if(MANE.updated)rec.updated_from=MANE.updated;const addL=MANE.addLayer,mid=MANE.id;
+  try{await db.collection("manual").doc(MANE.id).set(rec);$("manDlg").close();status2(`Imported flake “${rec.name}” saved: it is in the flake browser (Scan: ${rec.chip?"manual: "+rec.chip:"manual"}).`);
+    if(addL){const tid=`manual:${mid}.a`,t0=Date.now(),w=()=>{if(TR[tid]){addLayer(tid,addL.ri);return}if(Date.now()-t0<15000)setTimeout(w,200);else status2(`“${rec.name}” saved; add it from Add layer (Scan: manual).`)};w()}}
   catch(e){M.textContent="Could not save: "+(e.message||e.code)}};
 $("manClose").onclick=()=>$("manDlg").close();
+// ---- (2026-12-06) Add layer › Add updated flake image: a picture chosen from Microscope Images/<you>/ (e.g. a run's
+// flakes_updated folder), its scale from two points a typed distance apart (zoom to place them), then the flake's
+// outline and thickness in the Import a flake window; saved as an imported flake and added as the layer
+const UCAL={img:null,file:null,pts:[],z:1,ox:0,oy:0,drag:null,ri:null};
+$("updAddB").onclick=async()=>{const B=$("updAddB");B.disabled=true;
+  try{const r=await fetch("/api/updated/pick",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).then(x=>x.json());
+    if(r.error){status2(r.error);return}if(!r.picked)return;
+    const q=await fetch("/api/updated/image?path="+encodeURIComponent(r.picked));if(!q.ok)throw new Error(await q.text());
+    const blob=await q.blob(),bmp=await createImageBitmap(blob);
+    UCAL.img=bmp;UCAL.file=Object.assign(r,{blob});UCAL.pts=[];UCAL.ri=replaceIdx;$("dlg").close();
+    $("ucalTitle").textContent="Scale: "+r.name;$("ucalDlg").showModal();ucalFit();ucalDraw()}
+  catch(e){status2("Could not open the picture: "+(e.message||e))}finally{B.disabled=false}};
+function ucalSize(){const cv=$("ucalCv"),r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=Math.max(1,Math.round(r.width*d));cv.height=Math.max(1,Math.round(r.height*d));return d}
+function ucalFit(){const cv=$("ucalCv");ucalSize();const I=UCAL.img;if(!I)return;UCAL.z=Math.min(cv.width/I.width,cv.height/I.height)*0.96;UCAL.ox=(cv.width-I.width*UCAL.z)/2;UCAL.oy=(cv.height-I.height*UCAL.z)/2}
+function ucalPx(){const p=UCAL.pts;return p.length===2?Math.hypot(p[1][0]-p[0][0],p[1][1]-p[0][1]):0}
+function ucalScale(){const um=+$("ucalUm").value,px=ucalPx();return um>0&&px>0?um/px:0}
+function ucalDraw(){const cv=$("ucalCv"),g=cv.getContext("2d"),I=UCAL.img,d=devicePixelRatio||1;g.fillStyle=getCss("--canvas");g.fillRect(0,0,cv.width,cv.height);if(!I)return;
+  g.imageSmoothingEnabled=UCAL.z<2;g.drawImage(I,UCAL.ox,UCAL.oy,I.width*UCAL.z,I.height*UCAL.z);
+  const S=p=>[UCAL.ox+p[0]*UCAL.z,UCAL.oy+p[1]*UCAL.z],P=UCAL.pts.map(S);
+  if(P.length===2){g.lineWidth=4*d;g.strokeStyle="rgba(0,0,0,.6)";g.beginPath();g.moveTo(...P[0]);g.lineTo(...P[1]);g.stroke();g.lineWidth=2*d;g.strokeStyle="#3df5ff";g.stroke()}
+  P.forEach(([x,y])=>{const r=12*d;g.lineWidth=3*d;g.strokeStyle="rgba(0,0,0,.7)";g.beginPath();g.moveTo(x-r,y);g.lineTo(x+r,y);g.moveTo(x,y-r);g.lineTo(x,y+r);g.stroke();
+    g.lineWidth=1*d;g.strokeStyle="#3df5ff";g.stroke();g.beginPath();g.arc(x,y,5*d,0,7);g.stroke()});
+  const um=+$("ucalUm").value,k=ucalScale();
+  if(P.length===2&&um>0){const mx=(P[0][0]+P[1][0])/2,my=(P[0][1]+P[1][1])/2;g.font=`600 ${14*d}px system-ui,sans-serif`;g.textAlign="center";g.lineWidth=4*d;g.strokeStyle="#000";g.fillStyle="#fff";
+    const t=`${um} µm`;g.strokeText(t,mx,my-10*d);g.fillText(t,mx,my-10*d)}
+  $("ucalHint").textContent=P.length===0?"Click the first point":P.length===1?"Click the second point":"";
+  $("ucalRes").textContent=k?`${k.toFixed(4)} µm/px`:"";$("ucalOk").disabled=!k}
+function ucalAt(e){const r=$("ucalCv").getBoundingClientRect(),d=devicePixelRatio||1;return [((e.clientX-r.left)*d-UCAL.ox)/UCAL.z,((e.clientY-r.top)*d-UCAL.oy)/UCAL.z]}
+function ucalZoom(f,cx,cy){const cv=$("ucalCv");cx=cx??cv.width/2;cy=cy??cv.height/2;const z=Math.max(0.02,Math.min(64,UCAL.z*f));
+  UCAL.ox=cx-(cx-UCAL.ox)*z/UCAL.z;UCAL.oy=cy-(cy-UCAL.oy)*z/UCAL.z;UCAL.z=z;ucalDraw()}
+$("ucalCv").addEventListener("wheel",e=>{e.preventDefault();const r=$("ucalCv").getBoundingClientRect(),d=devicePixelRatio||1;ucalZoom(Math.exp(-e.deltaY*(e.deltaMode?0.05:0.0015)),(e.clientX-r.left)*d,(e.clientY-r.top)*d)},{passive:false});
+$("ucalCv").addEventListener("pointerdown",e=>{if(e.button!==0||!UCAL.img)return;const q=ucalAt(e),d=devicePixelRatio||1;
+  const near=UCAL.pts.findIndex(p=>Math.hypot(p[0]-q[0],p[1]-q[1])*UCAL.z<10*d);
+  UCAL.drag={x:e.clientX,y:e.clientY,ox:UCAL.ox,oy:UCAL.oy,pt:near,moved:false};$("ucalCv").setPointerCapture(e.pointerId)});
+$("ucalCv").addEventListener("pointermove",e=>{const D=UCAL.drag;if(!D)return;const d=devicePixelRatio||1;
+  if(!D.moved&&Math.hypot(e.clientX-D.x,e.clientY-D.y)<4)return;D.moved=true;
+  if(D.pt>=0){const q=ucalAt(e),I=UCAL.img;UCAL.pts[D.pt]=[Math.max(0,Math.min(I.width,q[0])),Math.max(0,Math.min(I.height,q[1]))]}
+  else{UCAL.ox=D.ox+(e.clientX-D.x)*d;UCAL.oy=D.oy+(e.clientY-D.y)*d}ucalDraw()});
+$("ucalCv").addEventListener("pointerup",e=>{const D=UCAL.drag;UCAL.drag=null;if(!D||D.moved)return;const q=ucalAt(e),I=UCAL.img;
+  if(q[0]<0||q[1]<0||q[0]>I.width||q[1]>I.height)return;if(UCAL.pts.length>=2)UCAL.pts=[];UCAL.pts.push(q);ucalDraw()});
+$("ucalCv").addEventListener("pointercancel",()=>{UCAL.drag=null});
+$("ucalUm").addEventListener("input",ucalDraw);
+$("ucalIn").onclick=()=>ucalZoom(1.6);$("ucalOut").onclick=()=>ucalZoom(1/1.6);$("ucalFit").onclick=()=>{ucalFit();ucalDraw()};
+$("ucalDlg").addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;
+  if(e.key==="+"||e.key==="="){ucalZoom(1.6);e.preventDefault()}else if(e.key==="-"){ucalZoom(1/1.6);e.preventDefault()}else if(e.key==="0"){ucalFit();ucalDraw();e.preventDefault()}
+  else if(e.key==="Backspace"&&UCAL.pts.length){UCAL.pts.pop();ucalDraw();e.preventDefault()}});
+new ResizeObserver(()=>{if($("ucalDlg").open&&UCAL.img){const w=$("ucalCv").width;ucalSize();if(w>1)ucalZoom($("ucalCv").width/w,0,0);else{ucalFit();ucalDraw()}}}).observe($("ucalWrap"));
+$("ucalCancel").onclick=()=>$("ucalDlg").close();
+$("ucalOk").onclick=async()=>{const k=ucalScale();if(!k)return;const F=UCAL.file,ri=UCAL.ri;$("ucalDlg").close();
+  manOpen(null);$("manTitle").textContent="Updated flake image: "+F.name;$("manMsg").textContent="Storing the picture…";
+  const e=ri!=null&&layers[ri]?TR[layers[ri].tid]:null;           // (replacing a layer: that flake's material, oxide and thickness)
+  if(e){$("manMat").value=e.f.material||"hbn";$("manOx").value=e.f.oxide_nm||285;$("manT").value=+(+(e.t.t100||e.t.t)).toFixed(1);$("manHow").value="optical, by eye"}
+  $("manName").value=e?`${e.f.rank!=null?"F"+String(e.f.rank).padStart(3,"0"):e.f.id} updated`:F.name.replace(/\.[^.]+$/,"");$("manChip").value=F.run||"";
+  try{const P=await manStore(new File([F.blob],F.name.replace(/\.tiff?$/i,".png"),{type:F.blob.type||"image/png"}),3000);
+    P.um_per_px=k/P.f;MANE.picture=P;MANE.updated={path:F.picked,run:F.run||"",um_per_px:k,from:e?e.t.id:null};MANE.addLayer={ri};
+    $("manObj").value="";$("manUm").value=k.toFixed(4);const im=new Image();im.onload=()=>{MANIMG=im;manDraw()};im.src=P.url;$("manMsg").textContent=""}
+  catch(err){$("manMsg").textContent="Could not store the picture: "+(err.message||err)}};
 function openContext(f){const m=f.manual||{},C=m.context;if(!C){status2("This imported flake has no context picture: add one (Library › Imported flakes › Edit).");return}
   $("ctxTitle").textContent=`Where ${m.name||"the flake"} is`;$("ctxImg").src=C.url;const mk=$("ctxMark");
   if(C.mark){mk.hidden=false;mk.style.left=(C.mark[0]/C.w*100)+"%";mk.style.top=(C.mark[1]/C.h*100)+"%"}else mk.hidden=true;
@@ -5704,7 +5769,7 @@ $("runFiles").addEventListener("change",e=>{const f=[...e.target.files];e.target
 
 // ------------------------------------------------------------------ export to KLayout (portable version only)
 // The server runs marks_to_klayout.py (numpy, opencv, gdstk) on the chosen pictures; the page polls its progress.
-const KL={cfg:null,job:null,since:0,timer:null,pics:[],off:new Set(),folder:null,outAuto:true,defOut:"",last:null};
+const KL={cfg:null,job:null,since:0,timer:null,pics:[],off:new Set(),folder:null,outAuto:true,defOut:"",last:null,manual:{},man:null};
 const klApi=(p,b)=>fetch(p,b?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j});
 const klMsg=(t,err)=>{const s=$("klStatus");s.textContent=t;s.className="status"+(err?" err":"")};
 const klBase=p=>String(p||"").split(/[\\/]/).filter(Boolean).pop()||String(p||"");
@@ -5741,7 +5806,7 @@ async function klList(){const dir=$("klDir").value.trim();const P=$("klPics");
   if(!dir){KL.pics=[];KL.folder=null;P.innerHTML=`<span class="klnote">Choose the folder with the pictures.</span>`;return}
   P.innerHTML=`<span class="klnote">Looking in the folder…</span>`;
   let r;try{r=await klApi("/api/klayout/pictures",{folder:dir,name:klDevName()})}catch(e){KL.pics=[];KL.folder=null;P.innerHTML=`<span class="status err">${escapeHtml(e.message)}</span>`;return}
-  if(KL.folder!==r.folder)KL.off=new Set();
+  if(KL.folder!==r.folder){KL.off=new Set();KL.manual={}}
   KL.folder=r.folder;KL.pics=r.pictures;KL.sessions=r.sessions||[];
   if(klUpd()&&!$("klRep").value.trim()&&KL.sessions.length)$("klRep").value=KL.sessions[0];KL.autoOut=(KL.stackOut&&curStackId&&String(curStackId).startsWith("d~")&&r.folder===$("klDir").value.trim()&&KL.stackOut)||r.default_out;
   // (an output folder chosen by hand before, e.g. a local Lithography folder, is the default until "Back to the default")
@@ -5778,13 +5843,14 @@ async function klExport(){
   if(!KL.folder||KL.folder!==$("klDir").value.trim())await klList();
   const pics=KL.pics.filter(p=>!KL.off.has(p.name)).map(p=>p.name);
   if(!pics.length){klMsg("No pictures ticked.",true);return}
+  const manual={};pics.forEach(n=>{if(KL.manual&&KL.manual[n])manual[n]=KL.manual[n]});   // ("Place by hand")
   if(klUpd()){const rep=$("klRep").value.trim();if(!rep){klMsg("Choose the session to update (.lys).",true);return}
     $("klRes").innerHTML="";klMsg("Starting…");
-    let r;try{r=await klApi("/api/klayout/export",{gds:$("klGds").value.trim(),folder:KL.folder,pictures:pics,replace:rep,name:klDevName()})}catch(e){klMsg(e.message,true);return}
+    let r;try{r=await klApi("/api/klayout/export",{gds:$("klGds").value.trim(),folder:KL.folder,pictures:pics,replace:rep,name:klDevName(),manual_marks:manual})}catch(e){klMsg(e.message,true);return}
     KL.job=r.job;KL.since=0;$("klLog").textContent="";$("klLog").hidden=false;klBusy(true);
     klMsg(`Aligning ${pics.length} picture${pics.length>1?"s":""}… (usually 10–60 s)`);klPoll();return}
   const body={gds:$("klGds").value.trim(),folder:KL.folder,pictures:pics,lyp:$("klLyp").value.trim()||null,add_to:$("klLys").value.trim()||null,out_dir:$("klOut").value.trim()||null,name:klDevName(),
-    remember_out:!KL.outAuto&&!!$("klOut").value.trim(),forget_out:!!KL.forgetOut};
+    remember_out:!KL.outAuto&&!!$("klOut").value.trim(),forget_out:!!KL.forgetOut,manual_marks:manual};
   if(body.remember_out&&KL.cfg){KL.forgetOut=false;KL.cfg.klayout=Object.assign({},KL.cfg.klayout,{out_dir:body.out_dir})}
   else if(body.forget_out&&KL.cfg&&KL.cfg.klayout)delete KL.cfg.klayout.out_dir;
   if($("klDesign").checked&&!$("klDesign").disabled){body.design=klDesignPayload()}
@@ -5806,11 +5872,14 @@ async function klPoll(){clearTimeout(KL.timer);KL.timer=null;if(!KL.job)return;
 function klResult(j){const r=j.result||{},R=$("klRes");const pics=r.pictures||[];const placed=pics.filter(p=>p.placed).length;
   klMsg(j.state==="cancelled"?"Stopped.":r.ok?`Done in ${Math.round(j.elapsed)} s.`:"The export failed.",!r.ok&&j.state!=="cancelled");
   const f=(v,d)=>v==null||v===""||isNaN(+v)?"–":(+v).toFixed(d);
-  const rows=pics.map(p=>`<tr><td>${escapeHtml(p.name||"")}</td><td class="${p.placed?"yes":"no"}">${p.placed?"placed":"left out"}</td><td style="font-family:var(--sans)">${escapeHtml(p.how||"")}</td><td>${f(p.um_per_px,4)}</td><td>${f(p.rotation_deg,2)}°</td><td>${p.n_marks==null?"–":p.n_marks}</td><td>${f(p.rms_um,2)}</td></tr>`).join("");
+  const canHand=p=>p.w>0&&(r.layout_marks||[]).length>=2&&(KL.pics.find(q=>q.name===p.name)||{}).shown&&(j.info||{}).folder===KL.folder;
+  const hand=p=>!canHand(p)?"":!p.placed?`<button data-klman="${escapeHtml(p.name)}" title="Click the alignment marks in the picture and say which layout mark each one is">Place by hand</button>`:
+    p.how==="manual marks"?`<button data-klman="${escapeHtml(p.name)}">Change marks</button>`:"";
+  const rows=pics.map(p=>`<tr><td>${escapeHtml(p.name||"")}</td><td class="${p.placed?"yes":"no"}">${p.placed?"placed":"left out"}</td><td style="font-family:var(--sans)">${escapeHtml(p.how||"")}${hand(p)}${p.how==="manual marks"&&p.warning?`<span class="klw">${escapeHtml(p.warning)}</span>`:""}</td><td>${f(p.um_per_px,4)}</td><td>${f(p.rotation_deg,2)}°</td><td>${p.n_marks==null?"–":p.n_marks}</td><td>${f(p.rms_um,2)}</td></tr>`).join("");
   const paths=[["lys","Session (.lys)"],["gds","Layout (.gds)"],["check_jpg","Check picture"],["fit_json","Fit details"],["added_to","Added as a new tab to"],["replaced_in","Pictures updated in"],["backup","Backup of that session"]].filter(([k])=>r[k]);
   R.innerHTML=`<div class="klok${r.ok?"":" bad"}">${escapeHtml(r.message||(r.ok?`${placed} of ${pics.length} picture${pics.length>1?"s":""} placed.`:"Not exported."))}</div>`+
     (r.design?`<div class="klok${r.design.placed?"":" bad"}">${r.design.placed?`Design “${escapeHtml(r.design.name||"")}”: ${r.design.shorts} short region${r.design.shorts===1?"":"s"} and ${r.design.sample_contacts} sample–sample region${r.design.sample_contacts===1?"":"s"} on layer 253, layer outlines on 254.`:`The design's stack picture could not be placed, so the design was left out.`}</div>`:"")+
-    (rows?`<table class="kltab"><thead><tr><th>Picture</th><th></th><th>How</th><th>µm / px</th><th>Rotation</th><th>Marks</th><th>rms (µm)</th></tr></thead><tbody>${rows}</tbody></table>`:"")+
+    (rows?`<table class="kltab"><thead><tr><th>Picture</th><th></th><th>How</th><th>µm / px</th><th>Rotation</th><th>Marks</th><th>rms (µm)</th></tr></thead><tbody>${rows}</tbody></table><div id="klMan" hidden></div>`:"")+
     (paths.length?`<dl class="kv">${paths.map(([k,t])=>`<dt>${t}</dt><dd>${escapeHtml(r[k])} <button data-klrev="${k}">${klShow()}</button></dd>`).join("")}</dl>`:"")+
     (r.ok&&r.replaced_in?(()=>{const K=j.klayout||{};
       return `<div class="klwarn"><b>Pictures of <code>${escapeHtml(klBase(r.replaced_in))}</code> updated</b> (its layout untouched). ${K.running?"KLayout is open: a window that already shows this session still has the old pictures (KLayout does not reload a session file). Close that window <b>without saving the session</b> (saving it would put the old pictures back), then open the session again:":"Open the session to see them:"}${K.found?` <button data-klopen="replaced_in">Open in KLayout</button>`:""} (or File › Restore Session…). The check picture shows the layout's marks where the fit puts them (green) and the marks found (red).</div>`})():"")+
@@ -5820,7 +5889,83 @@ function klResult(j){const r=j.result||{},R=$("klRes");const pics=r.pictures||[]
     (r.check_jpg?`<a href="/api/klayout/out?job=${encodeURIComponent(j.id)}&what=check_jpg" target="_blank" rel="noopener"><img class="klchk" id="klChk" alt="Check picture: the fitted layout marks drawn on each picture" src="/api/klayout/out?job=${encodeURIComponent(j.id)}&what=check_jpg"></a>`:"");
   R.scrollIntoView({block:"start",behavior:"smooth"});
   R.querySelectorAll("[data-klopen]").forEach(b=>b.onclick=()=>klApi("/api/klayout/openkl",{job:j.id,what:b.dataset.klopen}).then(()=>klMsg("Opening KLayout…")).catch(e=>klMsg(e.message,true)));
-  R.querySelectorAll("[data-klrev]").forEach(b=>b.onclick=()=>klApi("/api/klayout/reveal",{job:j.id,what:b.dataset.klrev}).catch(e=>klMsg(e.message,true)))}
+  R.querySelectorAll("[data-klrev]").forEach(b=>b.onclick=()=>klApi("/api/klayout/reveal",{job:j.id,what:b.dataset.klrev}).catch(e=>klMsg(e.message,true)));
+  R.querySelectorAll("[data-klman]").forEach(b=>b.onclick=()=>klManOpen(j,pics.find(p=>p.name===b.dataset.klman)))}
+// ---- "Place by hand": a picture the export could not place (its marks under flakes, nothing to match it to). The
+// person clicks 2 or more mark centres and picks the layout mark each one is (the nearest one under the current guess
+// by default); the export then runs again with --manual-marks, which fits the picture on these points (fit_sim) and
+// lets the other pictures be matched to it.
+const klMag=n=>{const m=String(n||"").replace(/\.[^.]*$/,"").match(/(?:^|[^0-9.])(\d+(?:\.\d+)?)\s*[xX](?![A-Za-z0-9])/g);return m?parseFloat(m[m.length-1].replace(/^[^0-9]/,"")):null};
+const klMed=a=>{const b=a.slice().sort((x,y)=>x-y);return b.length?(b[(b.length-1)>>1]+b[b.length>>1])/2:null};
+// picture pixel (x right, y down) -> layout um under a similarity {a:[re,im],t:[x,y]} (as marks_to_klayout's Sim)
+function klUv(p,x,y){return [(x+0.5-p.w/2)*(p.mirror?-1:1),p.h/2-0.5-y]}
+function klFwd(S,p,x,y){const [u,v]=klUv(p,x,y);return [S.a[0]*u-S.a[1]*v+S.t[0],S.a[1]*u+S.a[0]*v+S.t[1]]}
+function klFitSim(p,P){const U=P.map(q=>klUv(p,q[0],q[1])),n=P.length;     // least squares, as fit_sim
+  const mu=[U.reduce((s,u)=>s+u[0],0)/n,U.reduce((s,u)=>s+u[1],0)/n],mq=[P.reduce((s,q)=>s+q[2],0)/n,P.reduce((s,q)=>s+q[3],0)/n];
+  let re=0,im=0,d=0;U.forEach((u,i)=>{const a=u[0]-mu[0],b=u[1]-mu[1],c=P[i][2]-mq[0],e=P[i][3]-mq[1];re+=a*c+b*e;im+=a*e-b*c;d+=a*a+b*b});
+  if(!(d>0))return null;const A=[re/d,im/d];return {a:A,t:[mq[0]-(A[0]*mu[0]-A[1]*mu[1]),mq[1]-(A[1]*mu[0]+A[0]*mu[1])]}}
+// the current guess from the clicks before click k: 2+ marks chosen -> the similarity through them; else the expected
+// scale and the rotation the picture was taken at, anchored on the one chosen mark or on the marks' middle
+function klManGuess(M,k){const p=M.p,C=M.clicks.slice(0,k).filter(c=>c.mark!=null);
+  const pts=C.map(c=>[c.x,c.y,M.marks[c.mark].x,M.marks[c.mark].y]);
+  if(new Set(C.map(c=>c.mark)).size>=2){const S=klFitSim(p,pts);if(S)return S}
+  const th=(p.rot||0)*Math.PI/180,s=M.scale,A=[s*Math.cos(th),s*Math.sin(th)];
+  const S={a:A,t:[0,0]};let o;
+  if(pts.length){const f=klFwd(S,p,pts[0][0],pts[0][1]);o=[pts[0][2]-f[0],pts[0][3]-f[1]]}
+  else{const f=klFwd(S,p,(p.w-1)/2,(p.h-1)/2);o=[M.mid[0]-f[0],M.mid[1]-f[1]]}
+  S.t=o;return S}
+function klManAuto(M){M.clicks.forEach((c,k)=>{if(!c.auto)return;const S=klManGuess(M,k),q=klFwd(S,M.p,c.x,c.y);
+  const used=new Set(M.clicks.slice(0,k).map(d=>d.mark));let best=null,bd=1/0,bu=null,bud=1/0;
+  M.list.forEach(i=>{const m=M.marks[i],d=Math.hypot(m.x-q[0],m.y-q[1]);if(d<bd){bd=d;best=i}if(!used.has(i)&&d<bud){bud=d;bu=i}});
+  c.mark=bu!=null?bu:best})}
+function klManOpen(j,p){const r=j.result||{},D=$("klMan");if(!D||!p)return;
+  const marks=r.layout_marks||[];let list=marks.map((m,i)=>i).filter(i=>marks[i].kind==="mark");if(list.length<2)list=marks.map((m,i)=>i);
+  const mid=[klMed(list.map(i=>marks[i].x)),klMed(list.map(i=>marks[i].y))];
+  // the expected scale: the script's (objective in the name, from the other pictures), else the placed pictures' um/px
+  // x objective, else the marks spread over the picture
+  let scale=p.expect_um_per_px;const mag=klMag(p.name);
+  if(!scale&&mag){const K=(r.pictures||[]).filter(q=>q.placed&&q.um_per_px&&klMag(q.name)).map(q=>q.um_per_px*klMag(q.name));if(K.length)scale=klMed(K)/mag}
+  if(!scale){const xs=list.map(i=>marks[i].x),ys=list.map(i=>marks[i].y);scale=1.6*Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys),1)/Math.max(p.w,p.h)}
+  const near=(x,y)=>{let b=0,bd=1/0;marks.forEach((m,i)=>{const d=Math.hypot(m.x-x,m.y-y);if(d<bd){bd=d;b=i}});return b};
+  const prev=(KL.manual&&KL.manual[p.name])||p.manual_marks||[];
+  const M=KL.man={p,job:j,marks,list,mid,scale,zoom:0,clicks:prev.map(q=>({x:q[0],y:q[1],mark:near(q[2],q[3]),auto:false}))};
+  if(prev.length)prev.forEach((q,i)=>{if(!list.includes(M.clicks[i].mark))list.push(M.clicks[i].mark)});
+  const src=`/api/klayout/thumb?folder=${encodeURIComponent((j.info||{}).folder||KL.folder)}&name=${encodeURIComponent(p.name)}`;
+  D.hidden=false;
+  D.innerHTML=`<div class="row" style="justify-content:space-between"><b>Place ${escapeHtml(p.name)} by hand</b><span class="row"><button data-klz="-1" title="Zoom out">−</button><button data-klz="0">Fit</button><button data-klz="1" title="Zoom in">+</button></span></div>
+    <div class="klnote">Click the centre of each alignment mark you can see (where its two Ls meet), 2 or more, and choose which layout mark each one is: the nearest one under the current guess is chosen for you. Three or more marks let the fit check your clicks.</div>
+    <div class="klmv" id="klManV"><div id="klManB"><img id="klManImg" alt="${escapeHtml(p.name)}" draggable="false" src="${src}"><svg id="klManSvg" viewBox="0 0 ${p.w} ${p.h}" preserveAspectRatio="none"></svg></div></div>
+    <ol id="klManL"></ol><div class="klnote" id="klManW"></div>
+    <div class="row"><button id="klManGo" class="primary">Export again with these marks</button><button id="klManClr">Clear the clicks</button><button id="klManX">Cancel</button></div>`;
+  const img=$("klManImg");
+  const size=()=>{const V=$("klManV"),fit=Math.min(1,(V.clientWidth-2)/p.w,(0.62*innerHeight-2)/p.h),z=M.zoom?fit*Math.pow(2,M.zoom):fit;img.style.width=Math.max(50,Math.round(p.w*z))+"px"};
+  img.onload=size;if(img.complete)size();
+  D.querySelectorAll("[data-klz]").forEach(b=>b.onclick=()=>{const V=$("klManV"),cx=(V.scrollLeft+V.clientWidth/2)/img.clientWidth,cy=(V.scrollTop+V.clientHeight/2)/img.clientHeight;
+    const z=+b.dataset.klz;M.zoom=z?Math.max(0,Math.min(5,M.zoom+z)):0;size();V.scrollLeft=cx*img.clientWidth-V.clientWidth/2;V.scrollTop=cy*img.clientHeight-V.clientHeight/2});
+  $("klManB").onclick=e=>{const b=img.getBoundingClientRect();if(!b.width)return;
+    const x=(e.clientX-b.left)*p.w/b.width-0.5,y=(e.clientY-b.top)*p.h/b.height-0.5;
+    if(x<-0.5||y<-0.5||x>p.w-0.5||y>p.h-0.5)return;
+    M.clicks.push({x:+x.toFixed(1),y:+y.toFixed(1),mark:null,auto:true});klManDraw()};
+  $("klManClr").onclick=()=>{M.clicks=[];klManDraw()};
+  $("klManX").onclick=()=>{D.hidden=true;D.innerHTML="";KL.man=null};
+  $("klManGo").onclick=()=>{const pts=klManPoints(M);if(pts.length<2)return;
+    KL.manual=Object.assign({},KL.manual||{},{[p.name]:pts});KL.off.delete(p.name);klExport()};
+  klManDraw();D.scrollIntoView({block:"start",behavior:"smooth"})}
+function klManPoints(M){return M.clicks.filter(c=>c.mark!=null).map(c=>[c.x,c.y,M.marks[c.mark].x,M.marks[c.mark].y])}
+function klManDraw(){const M=KL.man;if(!M||!$("klManL"))return;const p=M.p;klManAuto(M);
+  const lbl=i=>{const m=M.marks[i];return `(${+m.x.toFixed(2)}, ${+m.y.toFixed(2)}) µm${m.kind==="mark"?"":" "+m.kind}`};
+  const r=Math.max(6,Math.min(p.w,p.h)/90);
+  $("klManSvg").innerHTML=M.clicks.map((c,k)=>`<g><circle cx="${c.x+0.5}" cy="${c.y+0.5}" r="${r}" fill="none" stroke="#ff3b3b" stroke-width="${r/4}"/><path d="M${c.x+0.5-r*1.8} ${c.y+0.5}H${c.x+0.5+r*1.8}M${c.x+0.5} ${c.y+0.5-r*1.8}V${c.y+0.5+r*1.8}" stroke="#ff3b3b" stroke-width="${r/6}"/><text x="${c.x+0.5+r*1.4}" y="${c.y+0.5-r*1.4}" font-size="${r*2.6}" font-family="sans-serif" font-weight="700" fill="#fff" stroke="#000" stroke-width="${r/5}" paint-order="stroke">${k+1}</text></g>`).join("");
+  $("klManL").innerHTML=M.clicks.map((c,k)=>`<li><span>(${c.x.toFixed(0)}, ${c.y.toFixed(0)}) px</span> is layout mark <select data-klmk="${k}">${M.list.map(i=>`<option value="${i}"${i===c.mark?" selected":""}>${lbl(i)}</option>`).join("")}</select> <button data-klmx="${k}" title="Remove this click">Remove</button></li>`).join("");
+  $("klManL").querySelectorAll("[data-klmk]").forEach(s=>s.onchange=()=>{const c=M.clicks[+s.dataset.klmk];c.mark=+s.value;c.auto=false;klManDraw()});
+  $("klManL").querySelectorAll("[data-klmx]").forEach(b=>b.onclick=()=>{M.clicks.splice(+b.dataset.klmx,1);klManDraw()});
+  const pts=klManPoints(M),n=new Set(M.clicks.map(c=>c.mark)).size,dup=n<M.clicks.length;
+  $("klManGo").disabled=pts.length<2||n<2||dup||$("klGo").disabled;
+  let w=!M.clicks.length?"No marks clicked yet.":M.clicks.length<2?"Click at least one more mark.":dup?"Two clicks are on the same layout mark: change one.":"";
+  if(!w&&pts.length===2)w="Two marks fix the placement exactly, so nothing checks the clicks: click a third mark if one is in view.";
+  if(!w&&pts.length>2){const S=klFitSim(p,pts);if(S){const e=Math.max(...pts.map(q=>{const f=klFwd(S,p,q[0],q[1]);return Math.hypot(f[0]-q[2],f[1]-q[3])}));
+    w=`${pts.length} marks: ${Math.hypot(...S.a).toFixed(4)} µm/px, rotation ${(Math.atan2(S.a[1],S.a[0])*180/Math.PI).toFixed(2)}°, the clicks agree within ${e.toFixed(2)} µm.`}}
+  $("klManW").textContent=w}
 if(LOCAL){$("bKl").hidden=false;$("bKl").onclick=klOpen;$("klDesign").onchange=()=>{klDesignRow.touched=true};$("klClose").onclick=()=>$("klDlg").close();
   $("klDlg").querySelectorAll("[data-klpick]").forEach(b=>b.onclick=async()=>{const inp=$(b.dataset.for),kind=b.dataset.klpick;
     klMsg("Choose in the window that opened (it can be behind the browser)…");
