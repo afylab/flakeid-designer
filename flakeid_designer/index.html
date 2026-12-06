@@ -1570,7 +1570,7 @@ function renderStack(){const s=$("stack");if(!layers.length&&!HIDDEN_LAYERS.leng
       s.appendChild(d);continue}
     const L=layers[i],e=TR[L.tid];const d=document.createElement("div");d.className="layer"+(i===sel?" sel":"")+((!showHbn&&isHbn(L))||!shown(i)?" hid":"");const ro=roleOf(L);
     // (2026-11-27) a card: the flake number in bold (top left), its run (top right), the pick-up number with the layer, the icons
-    const fno=e?(e.f.rank!=null?"F"+String(e.f.rank).padStart(3,"0"):String(e.f.id).split(":").pop()):"–",frun=e?String(e.f.run||String(e.f.id).split(":")[0]):"";
+    const fno=e?(e.f.rank!=null?"F"+String(e.f.rank).padStart(3,"0"):e.f.manual&&e.f.manual.name||String(e.f.id).split(":").pop()):"–",frun=e?String(e.f.run||e.f.manual&&e.f.manual.chip||String(e.f.id).split(":")[0]):"";
     // (2026-11-27j) and the run's parent folder (e.g. BN17_auto), as the 100x window's header finds it
     const rk=e&&Object.keys(RUNS).find(k=>k===e.f.run||(RUNS[k].run||k)===frun),rp=rk&&RUNS[rk].path?normP(RUNS[rk].path).split("/").filter(Boolean):[],fpar=rp.length>1?rp[rp.length-2]:"";
     d.innerHTML=`<span class="sw" style="background:${L.color}"></span><div class="lbody"><div class="lhd"><b class="lfl" title="${e?escapeHtml(e.f.id):""}">${escapeHtml(fno)}</b><span class="lrun" title="${escapeHtml(rk&&RUNS[rk].path?normP(RUNS[rk].path):frun)}">${fpar?`<span class="lpar">${escapeHtml(fpar)}</span>`:""}<span class="lrn">${escapeHtml(frun)}</span></span></div>
@@ -2264,7 +2264,7 @@ function showImg(){const f=IMG.f,t=IMG.t,F=f.frame;if(!$("imgCopyMenu").hidden&&
   if(IMG.outline)$("imgSvg").insertAdjacentHTML("beforeend",f.terraces.filter(o=>o.user&&o.id!==t.id).map(o=>`<polygon points="${fp(o.poly)}" fill="none" stroke="#c77dff" stroke-width="2" stroke-dasharray="6 4"/>`).join(""));
   const AF=AFMRES[f.id];if(AF&&IMG.outline&&AF.site.px){const s=AF.site,side=(AF.r.scan_um||AF.plan.scan_um||20)/(f.px_um*F.k),cx=s.px[0]/F.k+F.x0,cy=s.px[1]/F.k+F.y0;
     $("imgSvg").insertAdjacentHTML("beforeend",`<rect x="${cx-side/2}" y="${cy-side/2}" width="${side}" height="${side}" fill="none" stroke="#4fe0e0" stroke-width="2.5"><title>AFM scan (${AF.r.scan_um} µm)</title></rect>`)}
-  mosLayout();drawRender();$("imgDraw").disabled=!f.frame||tx;$("imgOutEdit").hidden=!!f.manual;$("imgOutEdit").disabled=!f.frame||tx||!(f.outline||[]).length;if(tx&&OED.on)oedStop();if(tx)tenxShow();
+  mosLayout();drawRender();$("imgDraw").disabled=!f.frame||tx;$("imgOutEdit").disabled=!f.frame||tx||!(f.outline||[]).length;if(tx&&OED.on)oedStop();if(tx)tenxShow();
   if(OED.on&&OED.flake!==f.id)oedStop();if(OED.on)oedBar();else if(t.user&&!DRAW.on)drawBarFor(t);else if(!DRAW.on&&!DRAW.form)$("drawBar").hidden=true;
   $("imgWr").setAttribute("aria-pressed",String(IMG.wr));wrSync();$("imgWr").disabled=!(t.wrinkles&&t.wrinkles.length);
   // (2026-10-29: "#n  F045": the place in the list being looked at (Library selection or screening), then the flake)
@@ -2344,7 +2344,7 @@ $("imgDraw").onclick=()=>DRAW.on?drawStop():drawStart();
 // corners every ~0.3 µm of deviation to start from (few enough to drag)
 const OED={on:false,pts:[],hist:[],drag:null,flake:null};
 const oedTol=()=>{const r=$("imgSvg").getBoundingClientRect(),F=IMG.f.frame;return 9*Math.max(F.w,F.h)/Math.max(r.width,r.height,1)};
-function oedStart(){const f=IMG.f;if(!f||!f.frame||f.manual||IMG.mode==="tenx"||!(f.outline||[]).length)return;if(DRAW.on||DRAW.form)drawStop();if(MEAS.on)measStop();
+function oedStart(){const f=IMG.f;if(!f||!f.frame||IMG.mode==="tenx"||!(f.outline||[]).length)return;if(DRAW.on||DRAW.form)drawStop();if(MEAS.on)measStop();
   const F=f.frame,P=rdp(f.outline,0.3/f.px_um);OED.on=true;OED.flake=f.id;OED.hist=[];OED.drag=null;OED.pts=[];for(let i=0;i<P.length;i+=2)OED.pts.push([P[i]/F.k+F.x0,P[i+1]/F.k+F.y0]);
   $("imgOutEdit").setAttribute("aria-pressed","true");$("imgSvg").classList.add("drawing");setTimeout(rimSync,0);oedBar();oedRender()}
 function oedStop(){OED.on=false;OED.pts=[];OED.drag=null;$("imgOutEdit").setAttribute("aria-pressed","false");$("imgSvg").classList.remove("drawing");$("drawBar").hidden=true;oedRender();setTimeout(rimSync,0)}
@@ -3690,14 +3690,17 @@ async function checkLegacy(){if(!LOCAL)return;try{LEGACY=await fetch("/api/stack
 // colour against the substrate (flakeid_designer/manual.py), a context picture of its own (where it is: shown at the
 // stacker instead of the scan map).  Stored in <library>/_designer_data/manual/; in the catalog like scanned flakes.
 let MANUAL={},MANE=null,MANIMG=null,MANCTX=null,MANHC=null;
-function manualFlake(m,ai){const P=m.picture,px=+P.um_per_px||0.1,o=m.outline;const xs=[],ys=[];for(let i=0;i<o.length;i+=2){xs.push(o[i]);ys.push(o[i+1])}
+function manGeom(o,px){const xs=[],ys=[];for(let i=0;i<o.length;i+=2){xs.push(o[i]);ys.push(o[i+1])}
   let a=0,cx=0,cy=0;const n=xs.length;for(let i=0;i<n;i++){const j=(i+1)%n,cr=xs[i]*ys[j]-xs[j]*ys[i];a+=cr;cx+=(xs[i]+xs[j])*cr;cy+=(ys[i]+ys[j])*cr}a/=2;
   const c=Math.abs(a)>1e-9?[cx/(6*a),cy/(6*a)]:[xs.reduce((u,v)=>u+v,0)/n,ys.reduce((u,v)=>u+v,0)/n];
   const area=Math.abs(a)*px*px,L=(Math.max(...xs)-Math.min(...xs))*px,W=(Math.max(...ys)-Math.min(...ys))*px;
   let d=0;try{const pu=o.map(v=>v*px),bb=[Math.min(...xs)*px,Math.min(...ys)*px,Math.max(...xs)*px,Math.max(...ys)*px],res=Math.max(0.05,Math.max(bb[2]-bb[0],bb[3]-bb[1])/300);
     const R=rasterMask([pu],bb,res),mm=new Uint8Array(R.W*R.H);for(let i=0;i<mm.length;i++)mm[i]=R.acc[i]?1:0;d=inscribed(mm,R.W,R.H)*2*res}catch(e){}
+  return {area,d,L,W,c}}
+function manualFlake(m,ai){const P=m.picture,px=+P.um_per_px||0.1,o=m.outline;const {area,d,L,W,c}=manGeom(o,px);
   const tt=+m.thickness_nm,alt=Array.isArray(m.alt)?m.alt.filter(v=>Math.abs(v-tt)>0.01).join(";"):"";
-  const t={id:`manual:${m.id}.a`,t:tt,tlo:tt,thi:tt,alt,layers:m.material==="graphite"&&tt<3?Math.max(1,Math.round(tt/0.335)):null,area,d:+d.toFixed(1),L:+L.toFixed(1),W:+W.toFixed(1),c,poly:o,
+  const tp=Array.isArray(m.terrace)&&m.terrace.length>=6?m.terrace:null,tg=tp?manGeom(tp,px):null;   // (a terrace of its own: Add updated flake image)
+  const t={id:`manual:${m.id}.a`,t:tt,tlo:tt,thi:tt,alt,layers:m.material==="graphite"&&tt<3?Math.max(1,Math.round(tt/0.335)):null,area:tg?tg.area:area,d:+(tg?tg.d:d).toFixed(1),L:+(tg?tg.L:L).toFixed(1),W:+(tg?tg.W:W).toFixed(1),c:tg?tg.c:c,poly:tp||o,
     quality:"manual",score:null,usable:true,thickness_source:m.thickness_how||"typed in",tier:"keep"};
   return {id:`manual:${m.id}`,scan:m.chip?"manual: "+m.chip:"manual",material:m.material||"hbn",oxide_nm:+m.oxide_nm||285,rank:null,score:null,px_um:px,w:P.w,h:P.h,origin_px:[0,0],origin_um:[0,0],
     stage_origin_um:null,area,d:t.d,L:t.L,W:t.W,outline:o,terraces:[t],atlas:ai,rect:[0,0,P.w,P.h],atlas_w:P.w,manual:m,
@@ -3891,15 +3894,42 @@ $("ucalDlg").addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return
   else if(e.key==="Backspace"&&UCAL.pts.length){UCAL.pts.pop();ucalDraw();e.preventDefault()}});
 new ResizeObserver(()=>{if($("ucalDlg").open&&UCAL.img){const w=$("ucalCv").width;ucalSize();if(w>1)ucalZoom($("ucalCv").width/w,0,0);else{ucalFit();ucalDraw()}}}).observe($("ucalWrap"));
 $("ucalCancel").onclick=()=>$("ucalDlg").close();
+// Next: the flake found in the picture (whole flake + the terrace at its centre: manual.auto_find), its thickness from the
+// replaced layer (or its colour), saved as an imported flake and added as the layer; redrawn in View if wrong (2026-12-06,
+// no form).  The Import a flake window only when nothing is found
 $("ucalOk").onclick=async()=>{const k=ucalScale();if(!k)return;const F=UCAL.file,ri=UCAL.ri;$("ucalDlg").close();
-  manOpen(null);$("manTitle").textContent="Updated flake image: "+F.name;$("manMsg").textContent="Storing the picture…";
-  const e=ri!=null&&layers[ri]?TR[layers[ri].tid]:null;           // (replacing a layer: that flake's material, oxide and thickness)
+  let e=ri!=null&&layers[ri]?TR[layers[ri].tid]:null;             // (replacing a layer: that flake's material, oxide and thickness)
+  const rf=!e&&F.run&&CAT?CAT.flakes.filter(x=>!x.manual&&x.run===F.run):[],mf=F.name.match(/F0*(\d+)/i);   // (else: the picture's run, F### in its name)
+  if(!e&&mf){const f=rf.find(x=>+x.rank===+mf[1]);if(f)e={f,t:f.terraces.find(x=>!x.user)||f.terraces[0]}}
+  const name=e?`${e.f.rank!=null?"F"+String(e.f.rank).padStart(3,"0"):e.f.id} updated`:F.name.replace(/\.[^.]+$/,"");
+  const fm=$("fMat").value,r0=e?e.f:rf[0],mat=r0?r0.material||"hbn":fm==="graphite"?"graphite":"hbn",ox=r0?+r0.oxide_nm||285:mat==="graphite"?90:285;
+  let P=null;status2(`${name}: finding the flake…`);
+  try{P=await manStore(new File([F.blob],F.name.replace(/\.tiff?$/i,".png"),{type:F.blob.type||"image/png"}),3000);P.um_per_px=k/P.f;
+    if(!db)throw new Error("saving needs the designer app");
+    const post=(u,b)=>fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({url:P.url},b))}).then(r=>r.json());
+    const o=await post("/api/manual/outline",{auto:true});if(o.error||!o.outline||o.outline.length<6)throw new Error(o.error||"no flake found");
+    const tr=await post("/api/manual/outline",{seed:o.seed,mode:"terrace"}),ter=!tr.error&&tr.outline&&tr.outline.length>=6?tr.outline:null;
+    let t=e?+(+(e.t.t100||e.t.t)).toFixed(1):0,how=e?"optical, by eye":"colour estimate",alt=[];
+    if(!(t>0)){const lo=+$("fT0").value||0,hi=$("fT1").value===""?0:+$("fT1").value||0;
+      const r=await post("/api/manual/thickness",{outline:ter||o.outline,material:mat,oxide_nm:ox,linear:false,gamma:null,t_range:[lo,hi]});
+      if(r.error||!r.candidates||!r.candidates.length)throw new Error("no thickness from the colour"+(r.error?": "+r.error:""));
+      t=+(+r.candidates[0].t_nm).toFixed(1);alt=r.candidates.map(c=>+(+c.t_nm).toFixed(1))}
+    const id="m"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+    const rec={name,chip:F.run||"",material:mat,oxide_nm:ox,linear:false,source:"std",thickness_nm:t,thickness_how:how,alt,picture:P,picture_hc:null,
+      outline:o.outline,terrace:ter,context:null,notes:"",created:Date.now(),updated:Date.now(),
+      updated_from:{path:F.picked,run:F.run||"",um_per_px:k,from:e?e.t.id:null,auto:true}};
+    await db.collection("manual").doc(id).set(rec);
+    const tid=`manual:${id}.a`,t0=Date.now(),w=()=>{if(TR[tid]){addLayer(tid,ri);status2(`${name} added (${t} nm): View › Edit outline or Draw terrace to redraw.`);return}
+      if(Date.now()-t0<15000)setTimeout(w,200);else status2(`${name} saved; add it from Add layer (Scan: manual).`)};w()}
+  catch(err){ucalForm(k,F,ri,e,name,P,`Not found automatically (${err.message||err}): outline it here.`)}};
+// (the Import a flake window, filled in: when the flake is not found automatically)
+async function ucalForm(k,F,ri,e,name,P,msg){manOpen(null);$("manTitle").textContent="Updated flake image: "+F.name;
   if(e){$("manMat").value=e.f.material||"hbn";$("manOx").value=e.f.oxide_nm||285;$("manT").value=+(+(e.t.t100||e.t.t)).toFixed(1);$("manHow").value="optical, by eye"}
-  $("manName").value=e?`${e.f.rank!=null?"F"+String(e.f.rank).padStart(3,"0"):e.f.id} updated`:F.name.replace(/\.[^.]+$/,"");$("manChip").value=F.run||"";
-  try{const P=await manStore(new File([F.blob],F.name.replace(/\.tiff?$/i,".png"),{type:F.blob.type||"image/png"}),3000);
-    P.um_per_px=k/P.f;MANE.picture=P;MANE.updated={path:F.picked,run:F.run||"",um_per_px:k,from:e?e.t.id:null};MANE.addLayer={ri};
-    $("manObj").value="";$("manUm").value=k.toFixed(4);const im=new Image();im.onload=()=>{MANIMG=im;manDraw()};im.src=P.url;$("manMsg").textContent=""}
-  catch(err){$("manMsg").textContent="Could not store the picture: "+(err.message||err)}};
+  $("manName").value=name;$("manChip").value=F.run||"";
+  try{if(!P){P=await manStore(new File([F.blob],F.name.replace(/\.tiff?$/i,".png"),{type:F.blob.type||"image/png"}),3000);P.um_per_px=k/P.f}
+    MANE.picture=P;MANE.updated={path:F.picked,run:F.run||"",um_per_px:k,from:e?e.t.id:null};MANE.addLayer={ri};
+    $("manObj").value="";$("manUm").value=k.toFixed(4);const im=new Image();im.onload=()=>{MANIMG=im;manDraw()};im.src=P.url;$("manMsg").textContent=msg||""}
+  catch(err){$("manMsg").textContent="Could not store the picture: "+(err.message||err)}}
 function openContext(f){const m=f.manual||{},C=m.context;if(!C){status2("This imported flake has no context picture: add one (Library › Imported flakes › Edit).");return}
   $("ctxTitle").textContent=`Where ${m.name||"the flake"} is`;$("ctxImg").src=C.url;const mk=$("ctxMark");
   if(C.mark){mk.hidden=false;mk.style.left=(C.mark[0]/C.w*100)+"%";mk.style.top=(C.mark[1]/C.h*100)+"%"}else mk.hidden=true;
