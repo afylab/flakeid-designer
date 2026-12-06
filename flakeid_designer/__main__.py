@@ -96,7 +96,7 @@ for _r in (HERE.parent, HERE / "builder"):         # (2026-11-05y) `python flake
 # decode byte 0xba" (2026-11-20, third_2poly_run_1).  The files this program reads itself name their encoding.
 os.environ.setdefault("PYTHONUTF8", "1")
 APP = "flakeid-designer"
-VERSION = "2026-12-02f"
+VERSION = "2026-12-06b"
 CONFIG = Path.home() / ".flakeid_designer.json"
 LOG = Path.home() / ".flakeid_designer_log.txt"
 DEFAULT_PORT = 8765
@@ -3179,6 +3179,49 @@ KL_MODULES = dict(numpy="numpy", cv2="opencv-python", gdstk="gdstk")
 KL_OUTPUTS = ("lys", "gds", "check_jpg", "fit_json", "added_to", "replaced_in", "backup")
 
 
+UPDATED_DIR = "flakes_updated"     # (2026-12-06) a run's folder of new pictures of flakes changed after the scan (AFM cuts)
+UPDATED_EXTS = ["png", "jpg", "jpeg", "tif", "tiff", "bmp"]
+
+
+def updated_start(store):
+    """Where Add updated flake image's file window opens: the person's folder (Microscope Images/<Name>), else the share's
+    Microscope Images folder, else the open directory."""
+    for p in (PERSON.get("home"), images_folder(store), store.library):
+        if p and Path(p).is_dir():
+            return str(p)
+    return None
+
+
+def updated_pick(S):
+    """(2026-12-06) Add updated flake image: a picture chosen in the file window; remembered for /api/updated/image."""
+    f = pick_file("New picture of the flake (e.g. in the run's flakes_updated folder)", UPDATED_EXTS, updated_start(S.store))
+    if not f:
+        return dict(picked=None)
+    f = str(Path(f))
+    if Path(f).suffix.lower().lstrip(".") not in UPDATED_EXTS or not Path(f).is_file():
+        return dict(error="not a picture (PNG, JPG, TIFF or BMP)")
+    S.upd_files.add(f)
+    par = Path(f).parent
+    run = par.parent.name if par.name.lower() == UPDATED_DIR else par.name
+    return dict(picked=f, name=Path(f).name, run=run)
+
+
+def tiff_png(f):
+    """A TIFF (or other picture a browser cannot show) as PNG bytes, 8 bits per colour."""
+    import io
+    from PIL import Image
+    im = Image.open(f)
+    if im.mode in ("I;16", "I;16B", "I;16L", "I"):
+        import numpy as np
+        a = np.asarray(im, dtype=np.float64)
+        im = Image.fromarray(np.clip(a / max(1.0, a.max()) * 255, 0, 255).astype(np.uint8))
+    if im.mode not in ("RGB", "L"):
+        im = im.convert("RGB")
+    out = io.BytesIO()
+    im.save(out, "PNG")
+    return out.getvalue()
+
+
 def kl_path(s):
     """A path typed or pasted by the user (quotes from 'Copy as path' removed, ~ expanded), or None."""
     s = str(s or "").strip().strip('"').strip("'").strip()
@@ -3445,6 +3488,34 @@ class AlignJob(KlJob):
         return d
 
 
+def kl_manual_marks(mm, names):
+    """The export's pictures placed by hand ("Place by hand" in the result): {picture name: [[x_px, y_px, layout_x_um,
+    layout_y_um], ...]}, only the chosen pictures' -> (dict, None) or (None, error message)."""
+    if not mm:
+        return {}, None
+    if not isinstance(mm, dict):
+        return None, "manual_marks: expected {picture: [[x, y, layout x, layout y], ...]}"
+    out = {}
+    for k, pts in mm.items():
+        if k not in names:
+            continue
+        try:
+            pts = [[float(v) for v in p] for p in pts]
+        except (TypeError, ValueError):
+            return None, "manual_marks of %s: each point is [x, y, layout x, layout y]" % k
+        if len(pts) < 2 or any(len(p) != 4 or not all(math.isfinite(v) for v in p) for p in pts):
+            return None, "%s: place it by hand on 2 marks or more" % k
+        out[k] = pts
+    return out, None
+
+
+def kl_write_manual(manual, path):
+    """The marks clicked by hand, kept next to the export's files (also a record of them); -> the file."""
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    Path(path).write_text(json.dumps(manual, indent=1), encoding="utf-8")
+    return path
+
+
 def kl_start(S, body):
     """Check the request, remember the choices and start the export.  -> (job, None) or (None, error message)."""
     gds, lyp, add_to = kl_path(body.get("gds")), kl_path(body.get("lyp")), kl_path(body.get("add_to"))
@@ -3473,10 +3544,15 @@ def kl_start(S, body):
     if miss:
         return None, "This Python is missing %s, which the export needs. Install with:  %s" % (", ".join(miss), kl_pip_command(miss))
     name = kl_name(body, folder)
+    manual, err = kl_manual_marks(body.get("manual_marks"), names)
+    if err:
+        return None, err
     if replace:
         cmd = helper_cmd("marks", pics + ["--gds", gds, "--replace-pictures", replace])
         if body.get("name"):                         # (only this device's tab of a session with several, 2026-11-29)
             cmd += ["--device", name]
+        if manual:
+            cmd += ["--manual-marks", kl_write_manual(manual, str(Path(replace).with_suffix("")) + "_manual_marks.json")]
         cfg = load_config()
         k = cfg.get("klayout") if isinstance(cfg.get("klayout"), dict) else {}
         k.update(template_gds=gds, last_image_dir=folder, last_replace=replace)
@@ -3491,6 +3567,8 @@ def kl_start(S, body):
         cmd += ["--lyp", lyp]
     if add_to:
         cmd += ["--add-to", add_to]
+    if manual:
+        cmd += ["--manual-marks", kl_write_manual(manual, str(Path(out_dir) / (name + "_manual_marks.json")))]
     design = body.get("design")
     if isinstance(design, dict) and isinstance(design.get("simg"), dict):
         # the stack picture: the original when it is one of the chosen pictures, else the designer's stored copy
@@ -4059,6 +4137,20 @@ class Handler(BaseHTTPRequestHandler):
             return self._file(p) if p is not None and p.is_file() else self._send(404, b"not found", "text/plain")
         return self._json(dict(error="unknown"), 404)
 
+    def _updated_image(self, q):
+        """(2026-12-06) The picture chosen with Add updated flake image (only files chosen in this session); a TIFF as a PNG."""
+        if not self._local():
+            return self._json(dict(error="only from this computer"), 403)
+        f = (q.get("path") or [""])[0]
+        if f not in self.server.upd_files or not Path(f).is_file():
+            return self._send(404, b"not found", "text/plain")
+        if Path(f).suffix.lower() in KL_SHOWN:
+            return self._file(Path(f))
+        try:
+            return self._send(200, tiff_png(f), "image/png")
+        except Exception as e:
+            return self._send(415, f"could not read this picture ({type(e).__name__}: {e}): save it as PNG or JPG".encode(), "text/plain")
+
     def _klayout_post(self, path, body):
         S = self.server
         if path == "/api/klayout/pick":
@@ -4487,6 +4579,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._list(*db_listing(S.store, path[len("/api/db/"):]))
         if path.startswith("/api/klayout/"):
             return self._klayout_get(path, urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query))
+        if path == "/api/updated/image":
+            return self._updated_image(urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query))
         if path == "/api/fabalign/job":
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             job = (S.__dict__.get("align_jobs") or {}).get((q.get("id") or [""])[0])
@@ -5243,6 +5337,12 @@ class Handler(BaseHTTPRequestHandler):
             name = f"{time.strftime('%Y%m%d')}_{uuid.uuid4().hex[:12]}." + ("png" if ctype == "image/png" else "jpg")
             (d / name).write_bytes(self.rfile.read(n))
             return self._json(dict(url="/stackimage/" + name))
+        if path == "/api/updated/pick":
+            if not self._local():
+                return self._json(dict(error="only from this computer"), 403)
+            if not (self.headers.get("Content-Type") or "").lower().startswith("application/json"):
+                return self._json(dict(error="JSON only"), 415)
+            return self._json(updated_pick(S))
         if path.startswith("/api/klayout/"):
             if not (self.headers.get("Content-Type") or "").lower().startswith("application/json"):
                 return self._json(dict(error="JSON only"), 415)          # (a form on another site cannot start an export)
@@ -5697,6 +5797,7 @@ def make_server(port, store):
     LIVE["store"] = store
     OUTBOX.start()                                       # (saves left from before: uploaded now)
     srv.kl_jobs, srv.kl_folders = {}, set()
+    srv.upd_files = set()                                # (Add updated flake image: pictures chosen in this session)
     DISK.root = cache_dir()
     AFM_DISK.root = DISK.root / "afm" if DISK.root else None
     KEPT_DISK.root = DISK.root / "kept" if DISK.root else None
