@@ -96,7 +96,7 @@ for _r in (HERE.parent, HERE / "builder"):         # (2026-11-05y) `python flake
 # decode byte 0xba" (2026-11-20, third_2poly_run_1).  The files this program reads itself name their encoding.
 os.environ.setdefault("PYTHONUTF8", "1")
 APP = "flakeid-designer"
-VERSION = "2026-12-06d"
+VERSION = "2026-12-06f"
 CONFIG = Path.home() / ".flakeid_designer.json"
 LOG = Path.home() / ".flakeid_designer_log.txt"
 DEFAULT_PORT = 8765
@@ -5248,8 +5248,10 @@ class Handler(BaseHTTPRequestHandler):
                 import cv2
                 img = cv2.imread(str(f), cv2.IMREAD_COLOR)
                 thr = b.get("thr")
-                return self._json(MN.auto_outline(img, b.get("seed") or [0, 0], float(thr) if thr not in (None, "") else None,
-                                                  mode="terrace" if b.get("mode") == "terrace" else "flake"))
+                mode = "terrace" if b.get("mode") == "terrace" else "flake"
+                if b.get("auto") and not b.get("seed"):             # (no point clicked: the flake found, manual.auto_find)
+                    return self._json(MN.auto_find(img, mode=mode))
+                return self._json(MN.auto_outline(img, b.get("seed") or [0, 0], float(thr) if thr not in (None, "") else None, mode=mode))
             except (ValueError, RuntimeError) as e:
                 return self._json(dict(error=str(e)), 400)
             except Exception as e:

@@ -194,3 +194,69 @@ def auto_outline(img_bgr, seed, thr=None, max_pts=160, mode="flake"):
     edge = bool(comp[0, :].any() or comp[-1, :].any() or comp[:, 0].any() or comp[:, -1].any())
     return dict(outline=[round(float(v), 1) for v in pts.ravel()], thr=round(thr, 4), mode=mode, seed_contrast=round(dseed, 4),
                 substrate_rgb=[round(float(v) - 1, 1) for v in sub[::-1]], area_px=float(comp.sum()) / (k * k), touches_edge=edge)
+
+
+def auto_seed(img_bgr, thr=0.03):
+    """(2026-12-06) A point inside the flake of a picture with no point clicked (Add layer › Add updated flake image):
+    the flake is taken to be the part that differs from the bare substrate (the picture's most common colour) by more
+    than thr and lies at, or nearest to, the picture's centre; the point is deep inside it (far from its edges) and
+    near the centre.  Returns [x, y] in picture pixels or raises ValueError."""
+    import cv2
+    h0, w0 = img_bgr.shape[:2]
+    k = min(1.0, 800.0 / max(h0, w0))
+    img = cv2.resize(img_bgr, (int(round(w0 * k)), int(round(h0 * k))), interpolation=cv2.INTER_AREA) if k < 1 else img_bgr
+    h, w = img.shape[:2]
+    f = cv2.GaussianBlur(img.astype(np.float32), (0, 0), 1.5) + 1.0
+    flat = f[::2, ::2].reshape(-1, 3)
+    q = np.round(np.log(flat) / 0.01).astype(np.int64)
+    key = (q[:, 0] * 4096 + q[:, 1]) * 4096 + q[:, 2]
+    vals, cnt = np.unique(key, return_counts=True)
+    top = flat[key == vals[cnt.argmax()]]
+    sub = np.median(flat[np.abs(np.log(flat / top.mean(axis=0))).max(axis=1) < 0.03], axis=0)
+    m = (np.abs(np.log(f / sub)).max(axis=2) > thr).astype(np.uint8)
+    r = max(1, int(round(min(h, w) / 150.0)))
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1)))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
+    big = [i for i in range(1, n) if st[i, cv2.CC_STAT_AREA] >= 0.002 * h * w]
+    if not big:
+        raise ValueError("no flake found: nothing in the picture differs from the substrate")
+    cy, cx = (h - 1) / 2.0, (w - 1) / 2.0
+    yy, xx = np.mgrid[0:h, 0:w]
+    dc = np.hypot(xx - cx, yy - cy)
+    li = lab[int(round(cy)), int(round(cx))]
+    if li not in big:                                   # (the centre on bare substrate: the nearest part)
+        li = min(big, key=lambda i: float(dc[lab == i].min()))
+    comp = (lab == li).astype(np.uint8)
+    dt = cv2.distanceTransform(comp, cv2.DIST_L2, 5)
+    score = np.where(comp > 0, np.minimum(dt, 0.05 * min(h, w)) - 0.15 * dc, -np.inf)
+    y, x = np.unravel_index(int(np.argmax(score)), score.shape)
+    return [round(float(x) / k, 1), round(float(y) / k, 1)]
+
+
+def auto_find(img_bgr, mode="flake"):
+    """auto_outline with no point clicked: from auto_seed and from the picture's centre (a flake larger than the bare
+    substrate in the picture: auto_seed takes its colour for the substrate's); the outline that holds the centre, else
+    the larger.  The point used is in "seed"."""
+    import cv2
+    h, w = img_bgr.shape[:2]
+    c = [round((w - 1) / 2.0, 1), round((h - 1) / 2.0, 1)]
+    tries, got, err = [], [], None
+    try:
+        tries.append(auto_seed(img_bgr))
+    except ValueError as e:
+        err = e
+    tries.append(c)
+    for s in tries:
+        try:
+            out = auto_outline(img_bgr, s, mode=mode)
+        except ValueError as e:
+            err = e
+            continue
+        out["seed"] = [float(s[0]), float(s[1])]
+        poly = np.asarray(out["outline"], np.float32).reshape(-1, 1, 2)
+        if cv2.pointPolygonTest(poly, (float(c[0]), float(c[1])), False) >= 0:
+            return out
+        got.append(out)
+    if not got:
+        raise err
+    return max(got, key=lambda o: o["area_px"])
