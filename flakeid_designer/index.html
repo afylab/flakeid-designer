@@ -523,7 +523,7 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
         <button id="bAutoAll" data-in="plan" title="Auto-align every layer to the ones above it, top down">Auto-align all</button>
         <button id="bPick" hidden aria-pressed="false" title="Pick-up marker: show only the layers picked up so far (move the marker in the stack list with ▲ ▼); overlap and contacts then describe the stamp at that step">Pick-up marker</button>
         <span class="sep"></span>
-        <span class="vrot" role="group" aria-label="View rotation" title="Turn the view of every flake and stack together (clockwise), e.g. to see them as at the microscope (Olympus Stream camera: 180°). View only: saved positions, angles and exported designs stay in the scan camera's frame."><span class="sub">View ↻</span><button data-vr="0">0°</button><button data-vr="90">90°</button><button data-vr="180">180°</button><button data-vr="270">270°</button><input type="range" id="vrSlide" min="0" max="359.5" step="0.5" value="0" aria-label="View rotation slider, degrees clockwise" title="Turn the view continuously (e.g. to match the stacker's screen)"><input type="number" id="vrDeg" step="0.5" value="0" aria-label="View rotation, degrees clockwise"><span class="sub">°</span></span>
+        <span class="vrot" role="group" aria-label="View rotation" title="Turn the stack (clockwise; the Library and View pictures keep their own angle), e.g. to see them as at the microscope (Olympus Stream camera: 180°). View only: saved positions, angles and exported designs stay in the scan camera's frame."><span class="sub">View ↻</span><button data-vr="0">0°</button><button data-vr="90">90°</button><button data-vr="180">180°</button><button data-vr="270">270°</button><input type="range" id="vrSlide" min="0" max="359.5" step="0.5" value="0" aria-label="View rotation slider, degrees clockwise" title="Turn the view continuously (e.g. to match the stacker's screen)"><input type="number" id="vrDeg" step="0.5" value="0" aria-label="View rotation, degrees clockwise"><span class="sub">°</span></span>
         <span class="sep"></span>
         <span class="sub" id="cursor" title="Cursor position in the design (scan camera) frame, whatever the view rotation"></span>
       </div>
@@ -619,7 +619,7 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 
 <dialog id="chipDlg">
   <div class="dlg" style="grid-template-rows:auto auto minmax(0,1fr)">
-    <div class="dhead"><b id="chipTitle">Chip overview</b><div class="row"><label class="sub vrsel" title="Turn the view of every flake and stack together (clockwise), e.g. to see them as at the microscope (Olympus Stream camera: 180°). View only: saved positions, angles and exported designs stay in the scan camera's frame.">View ↻ <select data-vrsel aria-label="View rotation"></select></label><span data-chiporislot="0"></span><button id="chipFlake">Zoom to flake</button><button id="chipAll">Whole chip</button><button id="chipClose">Close</button></div></div>
+    <div class="dhead"><b id="chipTitle">Chip overview</b><div class="row"><label class="sub vrsel" title="Turn the stack (clockwise; the Library and View pictures keep their own angle), e.g. to see them as at the microscope (Olympus Stream camera: 180°). View only: saved positions, angles and exported designs stay in the scan camera's frame.">View ↻ <select data-vrsel="stack" aria-label="View rotation"></select></label><span data-chiporislot="0"></span><button id="chipFlake">Zoom to flake</button><button id="chipAll">Whole chip</button><button id="chipClose">Close</button></div></div>
     <div class="dfilters" id="chipInfo"></div>
     <div style="position:relative;min-height:60vh;background:var(--canvas)"><canvas id="chipCv"></canvas>
       <div class="hud"><i id="chipBar"></i><span id="chipBarL"></span></div></div>
@@ -636,7 +636,7 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
       <button id="imgOut" aria-pressed="false">Outline</button><button id="imgOutEdit" aria-pressed="false" title="Correct the flake's outline (its whole edge): drag corners, add or remove them. Saved for everyone using this library; every stack, the flake's size and the exports use it">Edit outline</button><button id="imgWr" aria-pressed="false" title="Wrinkle / fold lines found by the 100x analysis (off by default; key W; remembered on this computer)">Wrinkles</button>
       <button id="imgDraw" aria-pressed="false" title="Draw a terrace by hand: click its corners, then click the first corner, double-click or press Enter (Backspace: undo a corner, Esc: cancel). Saved for everyone using this library, and as examples for the automatic terrace finding">Draw terrace</button>
       <span class="row seg" id="imgStars" title="Stars for this flake (keys 8, 9, 0: 1, 2, 3 stars; again to clear)"><button data-star="1" aria-pressed="false">★</button><button data-star="2" aria-pressed="false">★★</button><button data-star="3" aria-pressed="false">★★★</button></span>
-      <label class="sub vrsel" title="Turn the view of every flake and stack together (clockwise), e.g. to see them as at the microscope (Olympus Stream camera: 180°). View only: saved positions, angles and exported designs stay in the scan camera's frame.">View ↻ <select data-vrsel aria-label="View rotation"></select></label>
+      <label class="sub vrsel" title="Turn the flake pictures in the Library and View (clockwise; the stack keeps its own angle), e.g. to see them as at the microscope (Olympus Stream camera: 180°). View only: saved positions, angles and exported designs stay in the scan camera's frame.">View ↻ <select data-vrsel aria-label="View rotation"></select></label>
       <label class="sub grdchk" title="Horizontal and vertical lines over the whole picture, one scale-bar length apart (this computer)"><input type="checkbox" id="imgGridOn"> Show grid</label><label class="sub grdchk" title="Long horizontal and vertical lines through the mouse pointer, across the whole picture (this computer)"><input type="checkbox" id="imgCurOn"> Cursor grid</label>
       <button id="imgKeysB" class="keysb" title="All the keyboard shortcuts (key ?)">⌨ Shortcuts</button>
       <a id="imgOpen" href="#" target="_blank" rel="noopener">Open in new tab</a><button id="imgClose" class="xclose" title="Close (Esc)" aria-label="Close">✕</button></div></div>
@@ -870,7 +870,7 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
       <label class="sub" title="The AFM scan's centre on each picture (red cross): the center of the 100x picture, or where you put it (View, then click on the picture)"><input type="checkbox" id="fAfmX" checked> AFM center</label>
       <label class="sub" title="The terrace (amber), flake (dashed) and fine-terrace outlines drawn on the pictures (this computer remembers it; the 100x window has its own Outline button)"><input type="checkbox" id="fOutl" checked> outlines</label>
       <label class="sub" title="A flake can go into one stack only: flakes already in this stack or in another saved design are hidden; tick to see them (greyed, with the design's name)"><input type="checkbox" id="fUsed"> show flakes already used</label>
-      <label class="sub vrsel" title="Turn the view of every flake and stack together (clockwise), e.g. to see them as at the microscope (Olympus Stream camera: 180°). View only: saved positions, angles and exported designs stay in the scan camera's frame.">View ↻ <select data-vrsel aria-label="View rotation"></select></label>
+      <label class="sub vrsel" title="Turn the flake pictures in the Library and View (clockwise; the stack keeps its own angle), e.g. to see them as at the microscope (Olympus Stream camera: 180°). View only: saved positions, angles and exported designs stay in the scan camera's frame.">View ↻ <select data-vrsel aria-label="View rotation"></select></label>
     </div>
     <div class="results" id="results"></div>
     <div class="dfoot"><button id="updAddB" class="updadd" title="A new picture of a flake changed after the scan (an AFM cut, ...), e.g. from the run's flakes_updated folder: set its scale from two points, draw its outline, then it is added as a layer">＋ Add updated flake image</button></div>
@@ -921,6 +921,9 @@ const view={cx:0,cy:0,zoom:2};          // zoom = screen px per µm
 // (2026-10-28: 180° by default, the chips and flakes as they lie at the microscope; a new key, so every computer starts at
 // 180° once, then keeps its own choice)
 let viewRot=180;try{const v=localStorage.getItem("vdw:viewrot2");if(v!=null&&v!=="")viewRot=normDeg(parseFloat(v)||0)}catch(e){}
+// (2026-12-07) the stack canvas (Plan / Stack, its chip overview and live camera) has its own angle, stackRot: turning
+// the stack no longer turns the Library's and View's pictures (viewRot).  Starts at the picture angle on this computer
+let stackRot=viewRot;try{const v=localStorage.getItem("vdw:stackrot");if(v!=null&&v!=="")stackRot=normDeg(parseFloat(v)||0)}catch(e){}
 // any angle: [cos, sin], a screen vector back in the picture frame, a turned picture's bounding box
 function rotCS(d){d=normDeg(d);if(d%90===0)return [[1,0],[0,1],[-1,0],[0,-1]][d/90];const a=d*Math.PI/180;return [Math.cos(a),Math.sin(a)]}
 const rotBack=(u,v,d)=>{const [c,s]=rotCS(d);return [u*c+v*s,-u*s+v*c]};
@@ -931,7 +934,7 @@ let CHIPORI={fh:false,fv:false};
 try{const o=JSON.parse(localStorage.getItem("vdw:chipflip")||"null");if(o)CHIPORI={fh:!!o.fh,fv:!!o.fv}}catch(e){}
 function setChipOri(k,v){CHIPORI[k]=!!v;try{localStorage.setItem("vdw:chipflip",JSON.stringify(CHIPORI))}catch(e){}
   syncChipOri();if($("chipDlg").open){chipInfoOri();chipDraw()}if($("afmDlg").open){afmMapDraw();afmCtxAll();afmDrawRefPics();afmTipDraw()}}
-function chipOriHtml(vr){return `<span class="row chipori">${vr?`<label class="sub vrsel" title="Turn the view of every flake, stack and chip picture together (clockwise). View only: saved positions, angles, exported designs and AFM lists stay in the scan camera's frame.">View ↻ <select data-vrsel aria-label="View rotation"></select></label>`:""}<span class="seg row" title="Mirror the 10x chip picture on the screen (here, in the Chip overview and the AFM list; this computer). View only."><button data-chipfh aria-pressed="false">Flip ↔</button><button data-chipfv aria-pressed="false">Flip ↕</button></span></span>`}
+function chipOriHtml(vr){return `<span class="row chipori">${vr?`<label class="sub vrsel" title="Turn the flake and chip pictures (clockwise; the stack keeps its own angle). View only: saved positions, angles, exported designs and AFM lists stay in the scan camera's frame.">View ↻ <select data-vrsel aria-label="View rotation"></select></label>`:""}<span class="seg row" title="Mirror the 10x chip picture on the screen (here, in the Chip overview and the AFM list; this computer). View only."><button data-chipfh aria-pressed="false">Flip ↔</button><button data-chipfv aria-pressed="false">Flip ↕</button></span></span>`}
 function syncChipOri(){document.querySelectorAll("[data-chipfh]").forEach(b=>b.setAttribute("aria-pressed",String(CHIPORI.fh)));document.querySelectorAll("[data-chipfv]").forEach(b=>b.setAttribute("aria-pressed",String(CHIPORI.fv)))}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-chipfh],[data-chipfv]");if(!b)return;e.preventDefault();if(b.hasAttribute("data-chipfh"))setChipOri("fh",!CHIPORI.fh);else setChipOri("fv",!CHIPORI.fv)});
 // chip picture -> screen: screen = centre + M (p - c), M = F R(viewRot + extra) k  ([m00, m01, m10, m11]); oriInv: back
@@ -940,20 +943,23 @@ function oriInv(M,u,v){const det=M[0]*M[3]-M[1]*M[2];return [(M[3]*u-M[1]*v)/det
 function rotFit(w,h,d){const [c,s]=rotCS(d),C=Math.abs(c),S=Math.abs(s);return {W:w*C+h*S,H:w*S+h*C}}
 function normDeg(d){d=Math.round((((+d||0)%360)+360)%360*10)/10;return d>=360?0:d}
 // [cos, sin] of the view rotation (exact for quarter turns): screen = R·world, world = Rᵀ·screen
-function vrCS(){const d=viewRot;if(d%90===0)return [[1,0],[0,1],[-1,0],[0,-1]][d/90];const a=d*Math.PI/180;return [Math.cos(a),Math.sin(a)]}
+function vrCS(d){d=d??viewRot;if(d%90===0)return [[1,0],[0,1],[-1,0],[0,-1]][d/90];const a=d*Math.PI/180;return [Math.cos(a),Math.sin(a)]}
 let viewMir=false;           // the canvas mirrored (live view only: a camera picture mirrored against the design)
-const vrBack=(u,v)=>{const [c,s]=vrCS();const w=[u*c+v*s,-u*s+v*c];if(viewMir)w[0]=-w[0];return w};      // a screen vector in the design frame
+const stCS=()=>vrCS(stackRot);                // (the stack canvas)
+const vrBack=(u,v)=>{const [c,s]=stCS();const w=[u*c+v*s,-u*s+v*c];if(viewMir)w[0]=-w[0];return w};      // a screen vector in the design frame
 // a w x h picture turned by the view rotation: its bounding box (W, H) and the picture's share of it (fx, fy)
 function vrFit(w,h){const [c,s]=vrCS(),C=Math.abs(c),S=Math.abs(s);const W=w*C+h*S,H=w*S+h*C;return {W,H,fx:w/W,fy:h/H}}
 // CSS for a picture's box inside its turned bounding box (absolutely placed, centred, turned)
 const vrCss=R=>`position:absolute;left:${(1-R.fx)*50}%;top:${(1-R.fy)*50}%;width:${R.fx*100}%;height:${R.fy*100}%;transform:rotate(${viewRot}deg)`;
-function setViewRot(d){if(window.__liveRot&&window.__liveRot(d))return;viewRot=normDeg(d);try{localStorage.setItem("vdw:viewrot2",String(viewRot))}catch(e){}
-  syncViewRot();draw();if($("dlg").open||VIEW==="library")renderResults();if($("imgDlg").open&&IMG.f)layoutImg();if($("fmapDlg").open)fmapDraw();if($("chipDlg").open){chipRotInfo();chipInfoOri();chipDraw()}if($("afmDlg").open&&typeof afmMapDraw==="function"){afmMapDraw();afmCtxAll();afmDrawRefPics();afmTipDraw();if((AFM.sites||[]).some(x=>x.off))afmReviewRefresh()}}
-function syncViewRot(){document.querySelectorAll("[data-vr]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.vr===viewRot)));
-  const n=$("vrDeg");if(n&&document.activeElement!==n)n.value=viewRot;
-  const sl=$("vrSlide");if(sl&&document.activeElement!==sl)sl.value=viewRot;
-  const opts=[0,90,180,270];if(!opts.includes(viewRot))opts.push(viewRot);
-  document.querySelectorAll("select[data-vrsel]").forEach(sl=>{sl.innerHTML=opts.map(v=>`<option value="${v}" ${v===viewRot?"selected":""}>${v}°</option>`).join("")})}
+function setStackRot(d){if(window.__liveRot&&window.__liveRot(d))return;stackRot=normDeg(d);try{localStorage.setItem("vdw:stackrot",String(stackRot))}catch(e){}
+  syncViewRot();draw();if($("chipDlg").open){chipRotInfo();chipInfoOri();chipDraw()}}
+function setViewRot(d){viewRot=normDeg(d);try{localStorage.setItem("vdw:viewrot2",String(viewRot))}catch(e){}
+  syncViewRot();if($("dlg").open||VIEW==="library")renderResults();if($("imgDlg").open&&IMG.f)layoutImg();if($("fmapDlg").open)fmapDraw();if($("afmDlg").open&&typeof afmMapDraw==="function"){afmMapDraw();afmCtxAll();afmDrawRefPics();afmTipDraw();if((AFM.sites||[]).some(x=>x.off))afmReviewRefresh()}}
+function syncViewRot(){document.querySelectorAll("[data-vr]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.vr===stackRot)));
+  const n=$("vrDeg");if(n&&document.activeElement!==n)n.value=stackRot;
+  const sl=$("vrSlide");if(sl&&document.activeElement!==sl)sl.value=stackRot;
+  document.querySelectorAll("select[data-vrsel]").forEach(sl=>{const d=sl.dataset.vrsel==="stack"?stackRot:viewRot,opts=[0,90,180,270];if(!opts.includes(d))opts.push(d);
+    sl.innerHTML=opts.map(v=>`<option value="${v}" ${v===d?"selected":""}>${v}°</option>`).join("")})}
 const cv=$("cv"), ctx=cv.getContext("2d");
 const MATCOL={hbn:"#9fd8d3",graphite:"#6b737a"};
 const PALETTE=["#3fa3e0","#e04f9a","#35b56a","#a36be0","#4ad2c9","#e2553c","#8fa1ff","#9ccc65"];  // no amber: amber = selection
@@ -1228,7 +1234,7 @@ function autoAlign(i,refs){const L=layers[i];if(!L||L.locked)return 0;
 // ------------------------------------------------------------------ drawing
 function resize(){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);draw()}
 new ResizeObserver(resize).observe($("cbox"));
-function w2s(x,y){const r=cv.getBoundingClientRect(),[c,s]=vrCS();let u=(x-view.cx)*view.zoom;const v=(y-view.cy)*view.zoom;if(viewMir)u=-u;return [u*c-v*s+r.width/2,u*s+v*c+r.height/2]}
+function w2s(x,y){const r=cv.getBoundingClientRect(),[c,s]=stCS();let u=(x-view.cx)*view.zoom;const v=(y-view.cy)*view.zoom;if(viewMir)u=-u;return [u*c-v*s+r.width/2,u*s+v*c+r.height/2]}
 function s2w(x,y){const r=cv.getBoundingClientRect();const w=vrBack((x-r.width/2)/view.zoom,(y-r.height/2)/view.zoom);return [w[0]+view.cx,w[1]+view.cy]}
 function draw(){if(window.__liveLock)window.__liveLock();if(typeof LIVE!=="undefined"&&LIVE.on&&LIVE.edit)liveEditInfo();
   const dpr=window.devicePixelRatio||1,W=cv.width/dpr,H=cv.height/dpr;
@@ -1240,9 +1246,9 @@ function draw(){if(window.__liveLock)window.__liveLock();if(typeof LIVE!=="undef
     const ln=(a,b)=>{ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1])};
     for(let x=Math.floor(x0/g)*g;x<=x1;x+=g)ln(w2s(x,y0),w2s(x,y1));
     for(let y=Math.floor(y0/g)*g;y<=y1;y+=g)ln(w2s(x0,y),w2s(x1,y));ctx.stroke();
-    const o=w2s(0,0),[c,s]=vrCS();ctx.strokeStyle="rgba(255,255,255,.18)";ctx.beginPath();ln([o[0]-8*c,o[1]-8*s],[o[0]+8*c,o[1]+8*s]);ln([o[0]+8*s,o[1]-8*c],[o[0]-8*s,o[1]+8*c]);ctx.stroke()}
+    const o=w2s(0,0),[c,s]=stCS();ctx.strokeStyle="rgba(255,255,255,.18)";ctx.beginPath();ln([o[0]-8*c,o[1]-8*s],[o[0]+8*c,o[1]+8*s]);ln([o[0]+8*s,o[1]-8*c],[o[0]-8*s,o[1]+8*c]);ctx.stroke()}
   // layers bottom -> top
-  ctx.save();ctx.translate(W/2,H/2);ctx.rotate(viewRot*Math.PI/180);if(viewMir)ctx.scale(-1,1);ctx.scale(view.zoom,view.zoom);ctx.translate(-view.cx,-view.cy);
+  ctx.save();ctx.translate(W/2,H/2);ctx.rotate(stackRot*Math.PI/180);if(viewMir)ctx.scale(-1,1);ctx.scale(view.zoom,view.zoom);ctx.translate(-view.cx,-view.cy);
   if(SIMG&&SIMGIMG&&(SIMGIMG.complete?SIMGIMG.naturalWidth:SIMGIMG.width)){ctx.save();ctx.translate(SIMG.tx,SIMG.ty);ctx.rotate(rad(SIMG.rot));if(SIMG.mirror)ctx.scale(-1,1);
     ctx.scale(SIMG.s,SIMG.s);ctx.globalAlpha=SIMG.opacity;ctx.imageSmoothingEnabled=view.zoom*SIMG.s<3;ctx.drawImage(SIMGIMG,-SIMG.w/2,-SIMG.h/2,SIMG.w,SIMG.h);ctx.restore()}
   layers.forEach((L,i)=>{const e=TR[L.tid];if(!e)return;const {t,f}=e;
@@ -1276,7 +1282,7 @@ function draw(){if(window.__liveLock)window.__liveLock();if(typeof LIVE!=="undef
     ctx.beginPath();ctx.moveTo(c[0],c[1]);ctx.lineTo(h[0],h[1]);ctx.strokeStyle=getCss("--sel");ctx.lineWidth=1;ctx.stroke();
     ctx.beginPath();ctx.arc(h[0],h[1],6,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(c[0],c[1],3,0,Math.PI*2);ctx.fill()}
   const bar=nice.find(v=>v*view.zoom>=70)||1000;$("sbar").style.width=bar*view.zoom+"px";$("sbarl").textContent=bar>=1000?(bar/1000)+" mm":bar+" µm";
-  $("vrHud").textContent=viewRot?` · view ↻ ${viewRot}°`:""}
+  $("vrHud").textContent=stackRot?` · view ↻ ${stackRot}°`:""}
 function path(p){ctx.beginPath();for(let i=0;i<p.length;i+=2)i?ctx.lineTo(p[i],p[i+1]):ctx.moveTo(p[i],p[i+1]);ctx.closePath()}
 const cssCache={};function getCss(v){return cssCache[v]||(cssCache[v]=getComputedStyle(document.documentElement).getPropertyValue(v).trim()||"#e09a00")}
 function handlePos(L){const {t}=TR[L.tid];const rpx=Math.max(40,t.d/2*view.zoom+26);const c=w2s(L.x,L.y);const a=rad(L.rot-90);
@@ -1284,7 +1290,7 @@ function handlePos(L){const {t}=TR[L.tid];const rpx=Math.max(40,t.d/2*view.zoom+
 function fit(){const ps=layers.filter(L=>TR[L.tid]).map(L=>worldPoly(L,outlineOf(L)));const r=cv.getBoundingClientRect();
   if(!ps.length){view.cx=0;view.cy=0;view.zoom=2;draw();return}
   // the bounding box as seen (turned by the view rotation); its centre back in the design frame
-  const [c,s]=vrCS(),mx=viewMir?-1:1;let bb=[1e9,1e9,-1e9,-1e9];ps.forEach(p=>{const q=[];for(let i=0;i<p.length;i+=2)q.push(mx*p[i]*c-p[i+1]*s,mx*p[i]*s+p[i+1]*c);
+  const [c,s]=stCS(),mx=viewMir?-1:1;let bb=[1e9,1e9,-1e9,-1e9];ps.forEach(p=>{const q=[];for(let i=0;i<p.length;i+=2)q.push(mx*p[i]*c-p[i+1]*s,mx*p[i]*s+p[i+1]*c);
     const b=bboxOf(q);bb=[Math.min(bb[0],b[0]),Math.min(bb[1],b[1]),Math.max(bb[2],b[2]),Math.max(bb[3],b[3])]});
   [view.cx,view.cy]=vrBack((bb[0]+bb[2])/2,(bb[1]+bb[3])/2);view.zoom=Math.min(r.width/(bb[2]-bb[0]+40),r.height/(bb[3]-bb[1]+40));draw()}
 
@@ -3239,12 +3245,12 @@ function openChip(i){const L=layers[i];if(L&&TR[L.tid]&&TR[L.tid].f.manual){open
    ${same?`<span class="sub">${same} other design flake${same>1?"s":""} on this chip marked in blue</span>`:""}`;
   const cp=(id,txt)=>{const b=$(id);if(b)b.onclick=()=>navigator.clipboard.writeText(txt).then(()=>{b.textContent="Copied"}).catch(()=>{b.textContent="Select and copy"})};
   if(stage)cp("cpStage",`${stage[0].toFixed(1)}, ${stage[1].toFixed(1)}`);if(local)cp("cpLocal",local);
-  const cr=chipRot();$("chipInfo").insertAdjacentHTML("afterbegin",`<span class="sub" title="The chip turned as it must sit under the stack: the view rotation plus this layer's rotation in the design${L.mirror?" (mirrored layer: flip-over transfer, the chip is shown unflipped)":""}"><b>chip turned ${cr}°</b> (view ${viewRot}° + layer ${normDeg(L.mirror?-L.rot:L.rot)}°) to match the stack<span id="chipOriInfo"></span></span>`);chipInfoOri();
+  const cr=chipRot();$("chipInfo").insertAdjacentHTML("afterbegin",`<span class="sub" title="The chip turned as it must sit under the stack: the view rotation plus this layer's rotation in the design${L.mirror?" (mirrored layer: flip-over transfer, the chip is shown unflipped)":""}"><b>chip turned ${cr}°</b> (view ${stackRot}° + layer ${normDeg(L.mirror?-L.rot:L.rot)}°) to match the stack<span id="chipOriInfo"></span></span>`);chipInfoOri();
   $("chipDlg").showModal();requestAnimationFrame(()=>{chipResize();chipAll()})}
 function chipResize(){const r=ccv.parentElement.getBoundingClientRect(),d=window.devicePixelRatio||1;ccv.style.position="absolute";ccv.style.inset="0";ccv.style.width="100%";ccv.style.height="100%";ccv.width=Math.round(r.width*d);ccv.height=Math.round(r.height*d);chipDraw()}
-function chipRot(){const L=CHIP.L;return normDeg(viewRot+(L?(L.mirror?-L.rot:L.rot):0))}   // the chip as it sits under the stack
+function chipRot(){const L=CHIP.L;return normDeg(stackRot+(L?(L.mirror?-L.rot:L.rot):0))}   // the chip as it sits under the stack
 const chipFlipXY=(u,v)=>[CHIPORI.fh?-u:u,CHIPORI.fv?-v:v];   // (the chip picture mirrored on the screen: CHIPORI)
-function chipRotInfo(){const b=$("chipInfo")&&$("chipInfo").querySelector("b"),L=CHIP.L;if(!b||!L||!b.nextSibling)return;b.textContent=`chip turned ${chipRot()}°`;b.nextSibling.textContent=` (view ${viewRot}° + layer ${normDeg(L.mirror?-L.rot:L.rot)}°) to match the stack`}   // (the info line follows View ↻, 2026-11-02j)
+function chipRotInfo(){const b=$("chipInfo")&&$("chipInfo").querySelector("b"),L=CHIP.L;if(!b||!L||!b.nextSibling)return;b.textContent=`chip turned ${chipRot()}°`;b.nextSibling.textContent=` (view ${stackRot}° + layer ${normDeg(L.mirror?-L.rot:L.rot)}°) to match the stack`}   // (the info line follows View ↻, 2026-11-02j)
 function chipInfoOri(){const x=$("chipOriInfo");if(x)x.textContent=CHIPORI.fh||CHIPORI.fv?` · picture flipped ${[CHIPORI.fh?"↔":"",CHIPORI.fv?"↕":""].join(" ").trim()}`:""}
 function chipZoomFlake(){const {f}=TR[CHIP.L.tid];const S=CAT.scans[f.scan].scale;const r=ccv.getBoundingClientRect();const R=rotFit(f.w*S,f.h*S,chipRot());
   CHIP.cx=(f.origin_px[0]+f.w/2)*S;CHIP.cy=(f.origin_px[1]+f.h/2)*S;CHIP.zoom=Math.min(r.width/(R.W*4+60),r.height/(R.H*4+60),8);chipDraw()}
@@ -3288,11 +3294,11 @@ $("bPick").onclick=()=>{if(!layers.length){status2("No layers yet.");return}
   if(pickMark!=null){setPick(null);return}const n=firstUnpicked();sel=layers.length-n;setPick(n);
   status2(`Pick-up marker at layer ${n}, ${layerName(layers[sel])}`+(n>1?` (layers 1-${n-1} are picked up)`:"")+": only the layers picked up so far are shown. Move it with ▲ ▼ in the stack list (or , and . keys); ✕ shows all.")};
 $("bUndo").onclick=undo;$("dname").addEventListener("input",()=>saveLocal());
-document.querySelectorAll("[data-vr]").forEach(b=>b.onclick=()=>setViewRot(+b.dataset.vr));
-$("vrDeg").addEventListener("input",()=>{const v=parseFloat($("vrDeg").value);if(Number.isFinite(v))setViewRot(v)});
-$("vrDeg").addEventListener("change",()=>{$("vrDeg").value=viewRot});
-$("vrSlide").addEventListener("input",()=>setViewRot(+$("vrSlide").value));
-document.querySelectorAll("select[data-vrsel]").forEach(sl=>sl.addEventListener("change",()=>setViewRot(+sl.value)));
+document.querySelectorAll("[data-vr]").forEach(b=>b.onclick=()=>setStackRot(+b.dataset.vr));
+$("vrDeg").addEventListener("input",()=>{const v=parseFloat($("vrDeg").value);if(Number.isFinite(v))setStackRot(v)});
+$("vrDeg").addEventListener("change",()=>{$("vrDeg").value=stackRot});
+$("vrSlide").addEventListener("input",()=>setStackRot(+$("vrSlide").value));
+document.querySelectorAll("select[data-vrsel]").forEach(sl=>sl.addEventListener("change",()=>(sl.dataset.vrsel==="stack"?setStackRot:setViewRot)(+sl.value)));
 syncViewRot();
 function status2(t){toast(t);$("hint").textContent=t;if(typeof VIEW!=="undefined"&&VIEW==="library"&&$("runStatus")){$("runStatus").textContent=t;$("runStatus").className="status"}   // (#hint is hidden in the Library, 2026-11-02j)
   clearTimeout(status2.t);status2.t=setTimeout(()=>{$("hint").textContent="Drag a flake to move it (the selected layer moves even under others; pick a layer in the stack list) · drag its handle or Shift+drag to rotate · scroll to zoom · drag empty space to pan · click empty space or Esc to deselect · arrows nudge 1 µm, [ ] rotate 1°"},5000)}
@@ -3439,7 +3445,7 @@ async function liveCheck(){const st=await fetch("/api/camera/status").then(r=>r.
   else if(st.slow){el.textContent=`⚠ no picture after ${Math.round(st.waiting_s)} s (${st.phase||"…"}). Is IC Capture or another program using the camera? Close it, then choose the camera again; or try System camera.`;el.style.color="var(--warn)"}
   else if(!LIVE.got){el.textContent=`${st.phase||"starting"}…`;el.style.color=""}}
 async function liveOn(){if(LIVE.on)return;if(STEPSEL!=null)leaveStep();if(!await liveStart()){$("liveDet").onclick();return}
-  LIVE.saved=SIMG;LIVE.savedImg=SIMGIMG;LIVE.vr0=viewRot;LIVE.k=1;LIVE.pan=[0,0];LIVE.on=true;SIMG=null;SIMGIMG=null;alignPts=[];simgMode=null;
+  LIVE.saved=SIMG;LIVE.savedImg=SIMGIMG;LIVE.vr0=stackRot;LIVE.k=1;LIVE.pan=[0,0];LIVE.on=true;SIMG=null;SIMGIMG=null;alignPts=[];simgMode=null;
   $("liveBar").hidden=false;$("asbar").hidden=true;$("bLive").setAttribute("aria-pressed","true");$("liveOutl").hidden=false;
   showLayerImgs=false;$("bLayerImgs").setAttribute("aria-pressed","false");$("liveImgs").setAttribute("aria-pressed","false");
   $("liveUm").value=liveUm();status2("Live view: the camera picture stays put; drag moves the stack over it, Shift+drag or the ↻ slider turns it, scroll zooms (double-click: whole frame). Align (2 points) once per objective sets the camera's scale.");
@@ -3448,11 +3454,11 @@ function livePlace(w,h){const o=(LIVE.station.objectives||{})[$("liveObj").value
   const m=!!(o.mirror??LIVE.station.mirror??true),vr=LIVE.vr0||0;
   return {url:"live",w,h,f:1,s:liveUm(),rot:m?vr:-vr,mirror:m,tx:L?L.x:0,ty:L?L.y:0,opacity:+$("liveOp").value,name:"live camera"}}
 // the live view is locked to the camera picture: upright, unmirrored, filling the canvas (LIVE.k zoom, LIVE.pan in
-// camera pixels); the stack is what moves and turns over it.  screen = R(viewRot) M(viewMir) (design - centre):
-// the picture (design = T + R(rot) M(mirror) p s) is upright when viewRot = mirror ? rot : -rot
+// camera pixels); the stack is what moves and turns over it.  screen = R(stackRot) M(viewMir) (design - centre):
+// the picture (design = T + R(rot) M(mirror) p s) is upright when stackRot = mirror ? rot : -rot
 LIVE.k=1;LIVE.pan=[0,0];
 window.__liveLock=()=>{if(!LIVE.on||!SIMG||SIMG.url!=="live")return;const r=cv.getBoundingClientRect();if(!r.width)return;
-  viewRot=normDeg(SIMG.mirror?SIMG.rot:-SIMG.rot);viewMir=!!SIMG.mirror;
+  stackRot=normDeg(SIMG.mirror?SIMG.rot:-SIMG.rot);viewMir=!!SIMG.mirror;
   view.zoom=Math.min(r.width/(SIMG.w*SIMG.s),r.height/(SIMG.h*SIMG.s))*LIVE.k;
   const a=rad(SIMG.rot),c=Math.cos(a),sn=Math.sin(a);let u=LIVE.pan[0]*SIMG.s;const v=LIVE.pan[1]*SIMG.s;if(SIMG.mirror)u=-u;
   view.cx=SIMG.tx+u*c-v*sn;view.cy=SIMG.ty+u*sn+v*c};
@@ -3494,10 +3500,10 @@ async function liveLoop(){
       const w=$("liveWarn");w.textContent=st.grey?` ⚠ grey picture (camera format ${st.fmt||"?"})`:(st.fmt?` · ${st.fmt}`:"");w.style.color=st.grey?"var(--warn)":"";
       w.title=st.grey?(st.source==="opencv"?"The system camera sends a monochrome format. Choose The Imaging Source camera (IC Imaging Control 4) in the camera list, or a colour format in Camera settings.":"The camera sends a monochrome format and it could not be set to a colour one: see ~/.flakeid_designer_log.txt (the camera lines), and send it with a screenshot."):"The camera's pixel format";if(st.error){$("liveFps").textContent="⚠ "+st.error;$("liveFps").style.color="var(--err)"}}).catch(()=>{})}
     await new Promise(res=>setTimeout(res,Math.max(0,33-(performance.now()-t0))))}}
-function liveOff(){if(!LIVE.on)return;$("liveWarn").textContent="";if(LIVE.edit)liveEditSet(false);$("liveOutl").hidden=true;if(!showOutlines)setOutlines(true);liveSaveNow();const vr=viewRot;LIVE.on=false;viewMir=false;if(SIMGIMG&&SIMGIMG.close)SIMGIMG.close();
+function liveOff(){if(!LIVE.on)return;$("liveWarn").textContent="";if(LIVE.edit)liveEditSet(false);$("liveOutl").hidden=true;if(!showOutlines)setOutlines(true);liveSaveNow();const vr=stackRot;LIVE.on=false;viewMir=false;if(SIMGIMG&&SIMGIMG.close)SIMGIMG.close();
   SIMG=LIVE.saved;SIMGIMG=LIVE.savedImg;alignPts=[];simgMode=null;$("liveBar").hidden=true;$("asbar").hidden=false;$("bLive").setAttribute("aria-pressed","false");
   fetch("/api/camera/stop",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).catch(()=>{});
-  setViewRot(vr)}                                 // the stack's angle at the stacker becomes the view rotation
+  setStackRot(vr)}                                 // the stack's angle at the stacker becomes the view rotation
 function liveSaveSoon(){clearTimeout(LIVE.timer);LIVE.timer=setTimeout(liveSaveNow,700)}
 function liveSaveNow(){const st=LIVE.station;st.objective=$("liveObj").value;
   if(LIVE.on&&SIMG&&SIMG.url==="live"){st.objectives=st.objectives||{};const prev=st.objectives[st.objective]||{},um=+SIMG.s.toFixed(5);
@@ -3513,7 +3519,7 @@ $("liveAlign").onclick=()=>{if(SIMG)setSimgMode(simgMode==="align"?null:"align")
 $("liveMove").onclick=()=>{if(SIMG)setSimgMode(simgMode==="move"?null:"move")};
 $("liveSet").onclick=()=>fetch("/api/camera/settings",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).then(r=>r.json()).then(j=>{if(j&&j.error)status2(j.error);else status2("The camera's settings window is open (it may be behind this window).")}).catch(()=>{});
 // mirror the stack against the picture: left-right keeps the view's turn; top-bottom = left-right and a half turn
-function liveMirror(half){if(!SIMG||SIMG.url!=="live")return;const vr=normDeg(viewRot+(half?180:0));SIMG.mirror=!SIMG.mirror;SIMG.rot=SIMG.mirror?vr:-vr;draw();syncViewRot();liveSaveSoon();
+function liveMirror(half){if(!SIMG||SIMG.url!=="live")return;const vr=normDeg(stackRot+(half?180:0));SIMG.mirror=!SIMG.mirror;SIMG.rot=SIMG.mirror?vr:-vr;draw();syncViewRot();liveSaveSoon();
   status2(half?"Stack mirrored top-bottom against the camera picture.":"Stack mirrored left-right against the camera picture"+(SIMG.mirror?" (as the stacker camera sees the chip).":" (off: unmirrored)."))}
 $("liveFlip").onclick=()=>liveMirror(false);
 // Edit layer: the most recent layer (the top one, unless another is selected) moved / turned to where it really went at
