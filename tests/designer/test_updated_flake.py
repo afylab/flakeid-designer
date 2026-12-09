@@ -90,3 +90,14 @@ def test_import_flake_same_flow():
     assert "#libFlakes .dfoot{display:none}" in HTML and '<select id="ucalRun"></select>' in HTML
     assert '$("ucalOk").disabled=!k||!$("ucalRun").value' in HTML
     assert "if(lib){status2(" in HTML and "MANE.addLayer=lib?null:{ri};" in HTML
+
+
+def test_share_not_connected(tmp_path, monkeypatch):
+    # (2026-12-08c) the share (Z drive) not reachable: no file window, the message instead; and no bare "unknown" anywhere
+    monkeypatch.setitem(M.PERSON, "home", str(tmp_path / "gone" / "Microscope Images" / "Someone"))
+    monkeypatch.setattr(M, "images_folder", lambda store: str(tmp_path / "gone" / "Microscope Images"))
+    monkeypatch.setattr(M, "pick_file", lambda *a, **k: (_ for _ in ()).throw(AssertionError("no file window")))
+    S = SimpleNamespace(store=SimpleNamespace(library=str(tmp_path)), upd_files=set())
+    assert M.updated_pick(S) == dict(error="Make sure Z drive is connected")
+    src = (Path(M.__file__)).read_text(encoding="utf-8")
+    assert 'error="unknown"' not in src and src.count("dict(error=ZDRIVE)") >= 7
