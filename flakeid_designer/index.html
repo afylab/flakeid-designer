@@ -141,6 +141,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .hud i{display:inline-block;height:3px;background:#e8eeee;vertical-align:middle;margin-right:6px}
 .cvbtn{position:absolute;left:10px;top:10px;z-index:2;font:600 12px var(--sans);color:#e8eeee;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.3);border-radius:6px;padding:5px 10px;cursor:pointer}
 .cvbtn:hover{background:rgba(0,0,0,.75)}.cvbtn:focus-visible{outline:2px solid var(--sel);outline-offset:2px}.cvbtn[aria-pressed="false"]{color:#9aa6a8;border-style:dashed}
+.cvinfo{margin-left:auto;position:relative;display:inline-grid;place-items:center;width:20px;height:20px;flex:none;border-radius:50%;border:1.5px solid var(--muted);color:var(--muted);font:italic 700 12px/1 Georgia,serif;cursor:help}
+.cvinfo:hover,.cvinfo:focus{color:var(--accent);border-color:var(--accent);outline:none}
+.cvinfo:hover::after,.cvinfo:focus::after{content:attr(data-tip);position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:300px;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.82);color:#e6eeef;font:400 12px/1.45 var(--sans,system-ui);font-style:normal;text-align:left;white-space:normal;box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:none}
 .hint{position:absolute;right:10px;top:10px;color:#c9d3d4;font-size:11.5px;background:rgba(0,0,0,.45);padding:5px 8px;border-radius:6px;pointer-events:none;max-width:260px}
 .right{min-height:0}
 .tabs{display:flex;gap:4px;padding:8px 10px;border-bottom:1px solid var(--rule)}
@@ -534,6 +537,7 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
         <span class="vrot" role="group" aria-label="View rotation" title="Turn the stack (clockwise; the Library and View pictures keep their own angle), e.g. to see them as at the microscope (Olympus Stream camera: 0°; 180°: as the scan camera saw them). View only: saved positions, angles and exported designs stay in the scan camera's frame."><span class="sub">View ↻</span><button data-vr="0">0°</button><button data-vr="90">90°</button><button data-vr="180">180°</button><button data-vr="270">270°</button><input type="range" id="vrSlide" min="0" max="359.5" step="0.5" value="0" aria-label="View rotation slider, degrees clockwise" title="Turn the view continuously (e.g. to match the stacker's screen)"><input type="number" id="vrDeg" step="0.5" value="0" aria-label="View rotation, degrees clockwise"><span class="sub">°</span></span>
         <span class="sep"></span>
         <span class="sub" id="cursor" title="Cursor position in the design (scan camera) frame, whatever the view rotation"></span>
+        <span class="cvinfo" id="cvInfo" tabindex="0" role="note" aria-label="Drag a flake to move it (the selected layer moves even under others; pick a layer in the stack list) · drag its handle or Shift+drag to rotate · scroll to zoom · drag empty space to pan · click empty space or Esc to deselect · arrows nudge 1 µm, [ ] rotate 1°" data-tip="Drag a flake to move it (the selected layer moves even under others; pick a layer in the stack list) · drag its handle or Shift+drag to rotate · scroll to zoom · drag empty space to pan · click empty space or Esc to deselect · arrows nudge 1 µm, [ ] rotate 1°">i</span>
       </div>
       <div class="toolbar" id="fabBar" data-in="finalize"><span class="seg" id="fabMode" role="group" aria-label="Fabrication view"><button data-m="stack" aria-pressed="true" title="The stack on the final pictures: positions, shapes, KLayout export">Stack</button><button data-m="steps" aria-pressed="false" title="The device photos of each fabrication step (the scanner's Device photos)">Fabrication steps</button></span>
         <span class="sub" id="fabKeys" hidden>← → step · ↑ ↓ magnification · H high-contrast frames · A aligned · B (hold) previous step</span></div>
@@ -575,7 +579,6 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
         <canvas id="cv"></canvas>
         <button id="liveOutl" class="cvbtn" hidden aria-pressed="true" title="Show or hide every layer outline over the live picture, to check the alignment by eye (key O)">Outlines on</button>
         <div class="hud"><i id="sbar"></i><span id="sbarl"></span><span id="vrHud"></span></div>
-        <div class="hint" id="hint">Drag a flake to move it (the selected layer moves even under others; pick a layer in the stack list) · drag its handle or Shift+drag to rotate · scroll to zoom · drag empty space to pan · click empty space or Esc to deselect · arrows nudge 1 µm, [ ] rotate 1°</div>
       </div>
       <div class="fabview" id="fabView" hidden data-in="finalize" aria-label="Fabrication steps viewer">
         <div class="fhead" id="fabHead"></div><div class="fchips" id="fabChips"></div>
@@ -3350,8 +3353,7 @@ $("vrDeg").addEventListener("change",()=>{$("vrDeg").value=vrShow(stackRot)});
 $("vrSlide").addEventListener("input",()=>setStackRot(vrIn(+$("vrSlide").value)));
 document.querySelectorAll("select[data-vrsel]").forEach(sl=>sl.addEventListener("change",()=>(sl.dataset.vrsel==="stack"?setStackRot:setViewRot)(vrIn(+sl.value))));
 syncViewRot();
-function status2(t){toast(t);$("hint").textContent=t;if(typeof VIEW!=="undefined"&&VIEW==="library"&&$("runStatus")){$("runStatus").textContent=t;$("runStatus").className="status"}   // (#hint is hidden in the Library, 2026-11-02j)
-  clearTimeout(status2.t);status2.t=setTimeout(()=>{$("hint").textContent="Drag a flake to move it (the selected layer moves even under others; pick a layer in the stack list) · drag its handle or Shift+drag to rotate · scroll to zoom · drag empty space to pan · click empty space or Esc to deselect · arrows nudge 1 µm, [ ] rotate 1°"},5000)}
+function status2(t){toast(t);if(typeof VIEW!=="undefined"&&VIEW==="library"&&$("runStatus")){$("runStatus").textContent=t;$("runStatus").className="status"}}   // (2026-12-08: the canvas no longer shows it: the toast does; its help is the ⓘ above it)
 function showTab(t){[["tLayer","pLayer"],["tChat","pChat"],["tSteps","pSteps"],["tFinal","pFinal"],["tVis","pVis"]].forEach(([b,p])=>{const on=b===t;$(b).setAttribute("aria-selected",String(on));$(p).hidden=!on});if(t==="tSteps")renderSteps(true);if(t==="tFinal")renderFinal(true)}
 $("tLayer").onclick=()=>showTab("tLayer");$("tFinal").onclick=()=>showTab("tFinal");$("tVis").onclick=()=>showTab("tVis");$("tChat").onclick=()=>showTab("tChat");$("tSteps").onclick=()=>showTab("tSteps");
 
