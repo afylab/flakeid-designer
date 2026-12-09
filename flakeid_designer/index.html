@@ -89,6 +89,11 @@ body[data-view="plan"] #stack .layer{user-select:none}.layer.ldrag{opacity:.8;bo
 .tersec button[aria-pressed="true"]{border-color:var(--sel);box-shadow:0 0 0 1px var(--sel) inset}
 #terPrev{position:fixed;z-index:60;pointer-events:none;border-radius:10px;overflow:hidden;background:#000;border:2px solid #ff2fd0;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 #terPrev img,#terPrev canvas,#terPrev svg{position:absolute;inset:0;width:100%;height:100%;display:block}#terPrev img.tpth{inset:auto;max-width:none}
+/* (2026-12-06) Plan / Stack layer cards: the flake number shows its 100x picture (natural) on hover, opens View on click */
+.layer .lfl.lflk{cursor:pointer;text-decoration:underline dotted 1px;text-underline-offset:3px}.layer .lfl.lflk:hover{color:var(--accent);text-decoration-style:solid}
+#flPrev{position:fixed;z-index:60;pointer-events:none;border-radius:10px;overflow:hidden;background:#000;border:1px solid var(--rule);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#flPrev .flin{position:absolute;left:50%;top:50%;overflow:hidden}#flPrev img,#flPrev canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#flPrev img.tpth{inset:auto;max-width:none}
+#flPrev .tpcap{position:absolute;left:8px;bottom:6px;font:600 12px var(--sans);color:#fff;background:rgba(0,0,0,.55);padding:2px 7px;border-radius:6px}
 #terPrev .tpcap{position:absolute;left:8px;bottom:6px;font:600 12px var(--sans);color:#fff;background:rgba(0,0,0,.55);padding:2px 7px;border-radius:6px}
 .layer.sel{border-color:var(--sel);background:var(--panel2)}
 .layer .sw{width:6px;min-height:30px;border-radius:3px;align-self:stretch}
@@ -97,7 +102,7 @@ body[data-view="plan"] #stack .layer{user-select:none}.layer.ldrag{opacity:.8;bo
 .layer>div:not(.ic){min-width:0;overflow-wrap:anywhere}
 .layer .ic{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px;margin-left:auto}
 .layer .ic button{padding:2px 5px;font-size:11px;border-color:transparent;background:transparent;color:var(--muted)}
-.layer .ic button[aria-pressed="false"]{opacity:.4}
+.layer .ic button[aria-pressed="false"]{opacity:.4}.layer .ic button.lview{color:var(--accent);border-color:var(--accent);font-weight:600;margin-right:4px}
 .layer .ic button[aria-pressed="true"]{background:transparent;color:var(--ink)}
 .empty{color:var(--muted);padding:14px;font-size:13px}
 .xs{padding:10px 12px}
@@ -1451,6 +1456,19 @@ function terPrevShow(btn,f,t){if(!f||!t||!f.frame||!t.poly)return;const F=f.fram
   const r=btn.getBoundingClientRect(),pane=btn.closest(".pane,section,aside")||btn,pr=pane.getBoundingClientRect();
   let x=pr.left-W-12;if(x<8)x=Math.min(window.innerWidth-W-8,r.right+12);const y=Math.max(8,Math.min(window.innerHeight-H-8,r.top+r.height/2-H/2));
   d.style.left=x+"px";d.style.top=y+"px";d.hidden=false}
+// (2026-12-06) a layer card's flake number: hover shows the flake's 100x picture (natural colours), about 320 px across,
+// beside the card; click opens the flake in View
+function flPrevHide(){const d=$("flPrev");if(d){d.hidden=true;d.dataset.fid=""}}
+function flPrevShow(el,f){if(!f||!f.frame)return;const F=f.frame,ref=f.img||null,T=Array.isArray(F.thumb)&&CAT&&CAT.thumbs?F.thumb:null,S=T&&CAT.thumbs[T[0]];
+  if(!ref&&!S)return;let d=$("flPrev");if(!d){d=document.createElement("div");d.id="flPrev";d.hidden=true;document.body.appendChild(d)}
+  const rot=((viewRot%360)+360)%360,sw=rot===90||rot===270,fw=sw?F.h:F.w,fh=sw?F.w:F.h;   // (turned as the view: View ↻)
+  const W=Math.round(Math.min(320,window.innerWidth/3,window.innerHeight*0.5*fw/fh)),H=Math.round(W*fh/fw),iw=sw?H:W,ih=sw?W:H;
+  d.dataset.fid=f.id;d.style.width=W+"px";d.style.height=H+"px";
+  d.innerHTML=`<div class="flin" style="width:${iw}px;height:${ih}px;transform:translate(-50%,-50%) rotate(${rot}deg)">${typeof ref==="string"?`<img alt="" src="${escapeHtml(picRamUrl(ref))}">`:ref?`<canvas width="${ref.w}" height="${ref.h}"></canvas>`:`<img class="tpth" alt="" src="${escapeHtml(S.file)}" style="width:${S.w/T[3]*100}%;height:auto;left:${-T[1]/T[3]*100}%;top:${-T[2]/T[4]*100}%">`}</div><span class="tpcap">${escapeHtml(f.rank!=null?"F"+String(f.rank).padStart(3,"0"):f.id)}</span>`;
+  if(ref&&typeof ref!=="string")sheetImg(ref.s).then(sh=>{if(d.dataset.fid!==f.id)return;const cv=d.querySelector("canvas");if(cv)cv.getContext("2d").drawImage(sh,ref.x,ref.y,ref.w,ref.h,0,0,ref.w,ref.h)}).catch(()=>{});
+  const r=el.getBoundingClientRect(),card=el.closest(".layer")||el,cr=card.getBoundingClientRect();
+  let x=cr.right+12;if(x+W>window.innerWidth-8)x=Math.max(8,cr.left-W-12);const y=Math.max(8,Math.min(window.innerHeight-H-8,r.top+r.height/2-H/2));
+  d.style.left=x+"px";d.style.top=y+"px";d.hidden=false}
 function tLabel(t){let s=`${t.t} nm`;if(t.alt)s+=` (alt ${t.alt.split(";")[0]})`;return s}
 // the 10x and 100x thickness of a terrace (2026-11-02): t is the 10x colour fit for a flake's target terrace (or the 10x
 // reading the 100x colour chose); t100x the scan program's 100x colour fit of the same terrace (flakeid.thick100: best
@@ -1571,7 +1589,7 @@ function layerName(L){const e=TR[L.tid];if(!e)return "missing flake";const t=lay
   const lay=e.f.material==="graphite"&&t<3?` · ${e.t.layers} L`:"";const other=L.tsel!=null&&L.tsel!==e.t.t?` (or ${e.t.t})`:(e.t.alt&&e.f.material==="hbn"?` (or ${e.t.alt.split(";")[0]})`:"");
   return `${m} ${t} nm${other}${lay}`}
 function renderStack(){const s=$("stack");if(!layers.length&&!HIDDEN_LAYERS.length){s.innerHTML=`<div class="empty">No layers yet. Add one, or describe the stack in the Assistant tab.</div>`;return}
-  s.innerHTML="";if(pickMark!=null)pickMark=Math.max(1,Math.min(layers.length,pickMark));
+  s.innerHTML="";flPrevHide();if(pickMark!=null)pickMark=Math.max(1,Math.min(layers.length,pickMark));
   const all=withHidden(layers,HIDDEN_LAYERS);
   for(let a=all.length-1;a>=0;a--){const i=layers.indexOf(all[a]);
     if(i<0){const H=all[a],d=document.createElement("div");d.className="layer missing";const run=escapeHtml(hiddenRun(H));   // (2026-11-27e: a row in its place)
@@ -1583,10 +1601,12 @@ function renderStack(){const s=$("stack");if(!layers.length&&!HIDDEN_LAYERS.leng
     const fno=e?(e.f.rank!=null?"F"+String(e.f.rank).padStart(3,"0"):e.f.manual&&e.f.manual.name||String(e.f.id).split(":").pop()):"–",frun=e?String(e.f.run||e.f.manual&&e.f.manual.chip||String(e.f.id).split(":")[0]):"";
     // (2026-11-27j) and the run's parent folder (e.g. BN17_auto), as the 100x window's header finds it
     const rk=e&&Object.keys(RUNS).find(k=>k===e.f.run||(RUNS[k].run||k)===frun),rp=rk&&RUNS[rk].path?normP(RUNS[rk].path).split("/").filter(Boolean):[],fpar=rp.length>1?rp[rp.length-2]:"";
-    d.innerHTML=`<span class="sw" style="background:${L.color}"></span><div class="lbody"><div class="lhd"><b class="lfl" title="${e?escapeHtml(e.f.id):""}">${escapeHtml(fno)}</b><span class="lrun" title="${escapeHtml(rk&&RUNS[rk].path?normP(RUNS[rk].path):frun)}">${fpar?`<span class="lpar">${escapeHtml(fpar)}</span>`:""}<span class="lrn">${escapeHtml(frun)}</span></span></div>
+    d.innerHTML=`<span class="sw" style="background:${L.color}"></span><div class="lbody"><div class="lhd"><b class="lfl${e?" lflk":""}" title="${e?escapeHtml(e.f.id)+" · click: View":""}">${escapeHtml(fno)}</b><span class="lrun" title="${escapeHtml(rk&&RUNS[rk].path?normP(RUNS[rk].path):frun)}">${fpar?`<span class="lpar">${escapeHtml(fpar)}</span>`:""}<span class="lrn">${escapeHtml(frun)}</span></span></div>
     <div class="nm"><span class="lord" title="Pick-up order">${num(i)}</span>${layerName(L)}${isPicked(L)?`&nbsp;<span class="badge pk">picked up</span>`:""}</div>
-    <div class="lft"><span class="meta">${e?"Ø "+e.t.d+" µm":""}</span><div class="ic"><button data-a="img" aria-pressed="${L.showImg}" title="Show image">img</button><button data-a="out" aria-pressed="${L.showOutline}" title="Show outline">line</button><button data-a="ov" aria-pressed="${L.inOverlap}" title="Count in overlap">∩</button><button class="role" data-a="role" data-r="${ro}" aria-pressed="true" title="${ROLE_TITLE[ro]} (click to change)">${ROLE_TXT[ro]}</button>${pickMark!=null||isPicked(L)?`<button data-a="pick" aria-pressed="${isPicked(L)}" title="${isPicked(L)?"Picked up (click to undo)":"Mark this layer's flake as picked up"}">✓</button>`:""}</div></div></div>`;
-    d.onclick=ev=>{const a=ev.target.dataset&&ev.target.dataset.a;if(a){ev.stopPropagation();pushUndo();if(a==="img")L.showImg=!L.showImg;if(a==="out")L.showOutline=!L.showOutline;if(a==="ov")L.inOverlap=!L.inOverlap;if(a==="role")L.role=ROLES[(ROLES.indexOf(roleOf(L))+1)%ROLES.length];if(a==="pick"){undoStack.pop();markPicked([L],!isPicked(L));return}changed();return}select(i===sel?-1:i)};
+    <div class="lft"><span class="meta">${e?"Ø "+e.t.d+" µm":""}</span><div class="ic">${e?`<button data-a="view" class="lview" title="View: the flake's picture (Edit outline, Draw terrace)">View</button>`:""}<button data-a="img" aria-pressed="${L.showImg}" title="Show image">img</button><button data-a="out" aria-pressed="${L.showOutline}" title="Show outline">line</button><button data-a="ov" aria-pressed="${L.inOverlap}" title="Count in overlap">∩</button><button class="role" data-a="role" data-r="${ro}" aria-pressed="true" title="${ROLE_TITLE[ro]} (click to change)">${ROLE_TXT[ro]}</button>${pickMark!=null||isPicked(L)?`<button data-a="pick" aria-pressed="${isPicked(L)}" title="${isPicked(L)?"Picked up (click to undo)":"Mark this layer's flake as picked up"}">✓</button>`:""}</div></div></div>`;
+    const lk=d.querySelector(".lfl.lflk");if(lk&&e){lk.onmouseenter=()=>flPrevShow(lk,e.f);lk.onmouseleave=flPrevHide;
+      lk.onclick=ev=>{ev.stopPropagation();flPrevHide();openImg(e.f,e.t,"nat")}}
+    d.onclick=ev=>{const a=ev.target.dataset&&ev.target.dataset.a;if(a==="view"){ev.stopPropagation();flPrevHide();if(e)openImg(e.f,e.t,"nat");return}if(a){ev.stopPropagation();pushUndo();if(a==="img")L.showImg=!L.showImg;if(a==="out")L.showOutline=!L.showOutline;if(a==="ov")L.inOverlap=!L.inOverlap;if(a==="role")L.role=ROLES[(ROLES.indexOf(roleOf(L))+1)%ROLES.length];if(a==="pick"){undoStack.pop();markPicked([L],!isPicked(L));return}changed();return}select(i===sel?-1:i)};
     s.appendChild(d);
     if(pickMark!=null&&num(i)===pickMark){const m=document.createElement("div");m.className="pickmark";
       m.innerHTML=`<span>▲ picked up: ${pickMark} of ${layers.length}</span><span class="pm-b"><button data-m="-1" title="One layer fewer" ${pickMark<=1?"disabled":""}>▲</button><button data-m="1" title="Pick up the next layer" ${pickMark>=layers.length?"disabled":""}>▼</button></span><button class="primary" data-m="p" title="Mark the flakes of every layer above the marker as picked up (stored: they are no longer offered for other stacks)">✓ picked up</button>`;
