@@ -13,7 +13,7 @@ def test_hover_and_click():
     assert 's.innerHTML="";flPrevHide();' in HTML and "rotate(${rot}deg)" in HTML
 
 
-def test_view_button():
-    # (2026-12-08g) on main: a View button on each card opens the flake in View (Edit outline, Draw terrace)
-    assert '<button data-a="view" class="lview"' in HTML
-    assert 'if(a==="view"){ev.stopPropagation();flPrevHide();if(e)openImg(e.f,e.t,"nat");return}' in HTML
+
+def test_no_view_button():
+    # (2026-12-08l) the card's View button removed again (the user's choice): clicking the flake number opens View
+    assert 'class="lview"' not in HTML and 'a==="view"' not in HTML
