@@ -82,6 +82,7 @@ button:disabled{opacity:.45;cursor:default}
 .card.collapsed .tog .car{transform:rotate(-90deg)}
 .card.collapsed>:not(.chead){display:none}
 @media (prefers-reduced-motion:reduce){.chead .tog .car{transition:none}}
+body[data-view="plan"] #stack .layer{user-select:none}.layer.ldrag{opacity:.8;box-shadow:0 8px 22px rgba(0,0,0,.35);outline:2px solid var(--sel);position:relative;z-index:2}#stack.ldragging,#stack.ldragging .layer{cursor:grabbing}
 .layer{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px;align-items:stretch;padding:7px 9px 6px 7px;margin-bottom:6px;border-radius:9px;border:1px solid var(--rule);background:var(--panel);cursor:pointer}.layer .lbody{min-width:0;display:flex;flex-direction:column;gap:2px}.layer .lhd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}.layer .lfl{font-size:14px;font-weight:700;letter-spacing:.01em}.layer .lrun{font:11px var(--mono);color:var(--muted);white-space:nowrap;min-width:0;display:flex;gap:5px;align-items:baseline}.layer .lrun .lpar{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;min-width:0}.layer .lrun .lrn{flex:none}.layer .lord{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;margin-right:5px;border-radius:9px;background:var(--panel2);color:var(--muted);font-size:11px;font-weight:700;box-sizing:border-box}.layer .lft{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
 .layer:hover{background:var(--panel2)}
 .tersec{border-top:1px solid var(--rule);padding-top:8px;margin-top:4px}.sechd{font-size:14px;font-weight:700;color:var(--ink);margin-bottom:6px}
@@ -514,7 +515,7 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
   <div class="main" data-in="plan stack finalize">
     <div class="left">
       <section class="card">
-        <div class="chead"><h2 title="Top to bottom; numbers are the pick-up order. Drag the list's bottom-right corner to resize it">Stack · pick-up order</h2><button id="bAdd" class="primary" data-in="plan">+ Add layer</button></div>
+        <div class="chead"><h2 title="Top to bottom; numbers are the pick-up order. Drag a card (Plan) to change the order. Drag the list's bottom-right corner to resize it">Stack · pick-up order</h2><button id="bAdd" class="primary" data-in="plan">+ Add layer</button></div>
         <div class="stack" id="stack"></div>
       </section>
       <section class="card" data-col="xs">
@@ -1598,7 +1599,7 @@ function renderStack(){const s=$("stack");if(!layers.length&&!HIDDEN_LAYERS.leng
       d.title=`This layer's flake is in scan run ${run}, which is not loaded on this computer. Tick the run in Library to show it; saving keeps the layer in its place.`;
       d.innerHTML=`<span class="sw" style="background:${escapeHtml(H.color||"#888")}"></span><div class="lbody"><div class="lhd"><b class="lfl">–</b><span class="lrun">${run}</span></div><div class="nm">run not loaded${H.picked?` <span class="badge pk">picked up</span>`:""}</div><div class="meta">${escapeHtml(String(H.tid||"").replace(/\.[a-z]+$/,""))} · tick ${run} in Library</div></div>`;
       s.appendChild(d);continue}
-    const L=layers[i],e=TR[L.tid];const d=document.createElement("div");d.className="layer"+(i===sel?" sel":"")+((!showHbn&&isHbn(L))||!shown(i)?" hid":"");const ro=roleOf(L);
+    const L=layers[i],e=TR[L.tid];const d=document.createElement("div");d.className="layer"+(i===sel?" sel":"")+((!showHbn&&isHbn(L))||!shown(i)?" hid":"");d.dataset.i=i;const ro=roleOf(L);
     // (2026-11-27) a card: the flake number in bold (top left), its run (top right), the pick-up number with the layer, the icons
     const fno=e?(e.f.rank!=null?"F"+String(e.f.rank).padStart(3,"0"):e.f.manual&&e.f.manual.name||String(e.f.id).split(":").pop()):"–",frun=e?String(e.f.run||e.f.manual&&e.f.manual.chip||String(e.f.id).split(":")[0]):"";
     // (2026-11-27j) and the run's parent folder (e.g. BN17_auto), as the 100x window's header finds it
@@ -1615,6 +1616,24 @@ function renderStack(){const s=$("stack");if(!layers.length&&!HIDDEN_LAYERS.leng
       m.onclick=ev=>{const v=ev.target.dataset&&ev.target.dataset.m;if(v==null)return;ev.stopPropagation();
         if(v==="p"){markPicked(layers.filter((L,j)=>shown(j)&&!isPicked(L)),true);return}setPick(+v===0?null:pickMark+(+v))};
       s.appendChild(m)}}}
+// (2026-12-08) Plan: a layer card dragged (press, hold and move) to another place in the list = a new pick-up order
+// (the list shows the last layer on top); the card moves with the pointer, the order is applied on release (undo: ⌘Z)
+const LDRAG={d:null};
+$("stack").addEventListener("pointerdown",e=>{if(VIEW!=="plan"||e.button!==0||LDRAG.d)return;const d=e.target.closest(".layer[data-i]");
+  if(!d||e.target.closest("button,input,select,textarea,a"))return;Object.assign(LDRAG,{d,y:e.clientY,on:false,id:e.pointerId})});
+document.addEventListener("pointermove",e=>{const D=LDRAG;if(!D.d||e.pointerId!==D.id)return;
+  if(!D.on){if(Math.abs(e.clientY-D.y)<6)return;D.on=true;D.d.classList.add("ldrag");$("stack").classList.add("ldragging");if(typeof flPrevHide==="function")flPrevHide()}
+  e.preventDefault();const S=$("stack"),cards=[...S.querySelectorAll(".layer")].filter(c=>c!==D.d);let before=null;
+  for(const c of cards){const r=c.getBoundingClientRect();if(e.clientY<r.top+r.height/2){before=c;break}}
+  if(before){if(D.d.nextElementSibling!==before)S.insertBefore(D.d,before)}else if(cards.length&&cards[cards.length-1].nextElementSibling!==D.d)cards[cards.length-1].after(D.d);
+  const r=S.getBoundingClientRect();if(e.clientY<r.top+24)S.scrollTop-=12;else if(e.clientY>r.bottom-24)S.scrollTop+=12});
+function ldragEnd(e,cancel){const D=LDRAG;if(!D.d||e.pointerId!==D.id)return;const d=D.d,was=D.on;D.d=null;if(!was)return;
+  d.classList.remove("ldrag");$("stack").classList.remove("ldragging");D.noclick=Date.now();
+  const ord=[...$("stack").querySelectorAll(".layer[data-i]")].map(c=>layers[+c.dataset.i]).reverse(),L=layers[+d.dataset.i];
+  if(cancel||ord.length!==layers.length||ord.every((x,k)=>x===layers[k])){renderStack();return}
+  pushUndo();layers.splice(0,layers.length,...ord);sel=layers.indexOf(L);changed()}
+document.addEventListener("pointerup",e=>ldragEnd(e,false));document.addEventListener("pointercancel",e=>ldragEnd(e,true));
+$("stack").addEventListener("click",e=>{if(Date.now()-(LDRAG.noclick||0)<350){e.stopPropagation();e.preventDefault()}},true);
 // (2026-11-27e) this stack's id, or one it had before (a folder stack's id was made from the folder's path as each
 // computer writes it: the "used" decisions made then carry that id; STACK._ids from the server)
 // (2026-11-27e) unsaved changes: the stack as it was last opened or saved (SAVED_SNAP, kept in the browser copy too),
