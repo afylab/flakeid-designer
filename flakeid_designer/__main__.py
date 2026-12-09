@@ -96,7 +96,7 @@ for _r in (HERE.parent, HERE / "builder"):         # (2026-11-05y) `python flake
 # decode byte 0xba" (2026-11-20, third_2poly_run_1).  The files this program reads itself name their encoding.
 os.environ.setdefault("PYTHONUTF8", "1")
 APP = "flakeid-designer"
-VERSION = "2026-12-08a"
+VERSION = "2026-12-08c"
 CONFIG = Path.home() / ".flakeid_designer.json"
 LOG = Path.home() / ".flakeid_designer_log.txt"
 DEFAULT_PORT = 8765
@@ -3183,6 +3183,11 @@ UPDATED_DIR = "flakes_updated"     # (2026-12-06) a run's folder of new pictures
 UPDATED_EXTS = ["png", "jpg", "jpeg", "tif", "tiff", "bmp"]
 
 
+# (2026-12-08) what a request the server cannot answer says (was "unknown"): in the lab it means the share (the Z drive)
+# is not connected
+ZDRIVE = "Make sure Z drive is connected"
+
+
 def updated_start(store):
     """Where Add updated flake image's file window opens: the person's folder (Microscope Images/<Name>), else the share's
     Microscope Images folder, else the open directory."""
@@ -3194,6 +3199,9 @@ def updated_start(store):
 
 def updated_pick(S):
     """(2026-12-06) Add updated flake image: a picture chosen in the file window; remembered for /api/updated/image."""
+    share = [p for p in (PERSON.get("home"), images_folder(S.store)) if p]
+    if share and not any(Path(p).is_dir() for p in share):      # (the share not reachable: nothing to pick from)
+        return dict(error=ZDRIVE)
     f = pick_file("Picture of the flake (e.g. in the run's flakes_updated folder)", UPDATED_EXTS, updated_start(S.store))
     if not f:
         return dict(picked=None)
@@ -4135,7 +4143,7 @@ class Handler(BaseHTTPRequestHandler):
             job = S.kl_jobs.get(arg("job"))
             p = job.output(arg("what")) if job is not None and arg("what") == "check_jpg" else None
             return self._file(p) if p is not None and p.is_file() else self._send(404, b"not found", "text/plain")
-        return self._json(dict(error="unknown"), 404)
+        return self._json(dict(error=ZDRIVE), 404)
 
     def _updated_image(self, q):
         """(2026-12-06) The picture chosen with Add updated flake image (only files chosen in this session); a TIFF as a PNG."""
@@ -4212,7 +4220,7 @@ class Handler(BaseHTTPRequestHandler):
             except OSError as e:
                 return self._json(dict(error=str(e)), 500)
             return self._json(dict(ok=True))
-        return self._json(dict(error="unknown"), 404)
+        return self._json(dict(error=ZDRIVE), 404)
 
     # ---- offline (offline.py): the share not reachable, the stacks kept on this computer
     def _offline_get(self, path):
@@ -4343,7 +4351,7 @@ class Handler(BaseHTTPRequestHandler):
             except (TypeError, ValueError):
                 return self._json(dict(error="bad request"), 400)
         else:
-            return self._json(dict(error="unknown"), 404)
+            return self._json(dict(error=ZDRIVE), 404)
         return self._json(dict(O.status(), share=GATE.brief(), outbox=OUTBOX.brief()))
 
     # ---- routes
@@ -4636,7 +4644,7 @@ class Handler(BaseHTTPRequestHandler):
         path = urllib.parse.unquote(urllib.parse.urlparse(self.path).path)
         m = re.match(r"^/api/db/(designs|review|seen|archived|terraces|stacks|manual)/([A-Za-z0-9_.~:@+-]{1,200})$", path)
         if not m:
-            return self._json(dict(error="unknown"), 404)
+            return self._json(dict(error=ZDRIVE), 404)
         if S.offline.offline:                            # (the share not reachable: offline.py)
             try:
                 body = self._body()
@@ -4684,7 +4692,7 @@ class Handler(BaseHTTPRequestHandler):
         path = urllib.parse.unquote(urllib.parse.urlparse(self.path).path)
         m = re.match(r"^/api/db/(designs|terraces|stacks|manual)/([A-Za-z0-9_.~:@+-]{1,200})$", path)
         if not m:
-            return self._json(dict(error="unknown"), 404)
+            return self._json(dict(error=ZDRIVE), 404)
         if S.offline.offline:
             return self._json(dict(error="offline: nothing is removed until the drive is back"), 503)
         dict(designs=S.store.delete_design, terraces=S.store.delete_terrace, stacks=S.store.delete_stack,
@@ -5104,7 +5112,7 @@ class Handler(BaseHTTPRequestHandler):
                             R[str(int(b["to"]))] = r
                         pf.write_text(json.dumps(pl, indent=1), encoding="utf-8")
                     return self._json(pl)
-                return self._json(dict(error="unknown"), 404)
+                return self._json(dict(error=ZDRIVE), 404)
             except (ValueError, RuntimeError) as e:
                 return self._json(dict(error=str(e)), 400)
             except Exception as e:
@@ -5613,7 +5621,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/rescan":
             S.store.refresh_runs(wait=15.0)             # (Refresh: the walk's list when it ends within 15 s)
             return self._json(dict(n=len(S.store.runs)))
-        self._json(dict(error="unknown"), 404)
+        self._json(dict(error=ZDRIVE), 404)
 
 
 def running(port):

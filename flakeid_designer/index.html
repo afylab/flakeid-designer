@@ -3871,7 +3871,7 @@ function ucalRunFill(pre){const ks=Object.keys(RUNS).sort((a,b)=>String(RUNS[a].
     `<option value="-"${pre==="-"?" selected":""}>none</option>`}
 async function ucalPick(B,ri,lib){B.disabled=true;
   try{const r=await fetch("/api/updated/pick",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).then(x=>x.json());
-    if(r.error){status2(r.error);return}if(!r.picked)return;
+    if(r.error){status2(r.error==="unknown"?"Make sure Z drive is connected":r.error);return}if(!r.picked)return;
     const q=await fetch("/api/updated/image?path="+encodeURIComponent(r.picked));if(!q.ok)throw new Error(await q.text());
     const blob=await q.blob(),bmp=await createImageBitmap(blob);
     const e=ri!=null&&layers[ri]?TR[layers[ri].tid]:null;
