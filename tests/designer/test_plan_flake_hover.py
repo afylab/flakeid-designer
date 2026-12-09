@@ -11,3 +11,9 @@ def test_hover_and_click():
     assert 'lk.onclick=ev=>{ev.stopPropagation();flPrevHide();openImg(e.f,e.t,"nat")}' in HTML
     assert "function flPrevShow(el,f){if(!f||!f.frame)return;const F=f.frame,ref=f.img||null" in HTML   # (natural, not the look)
     assert 's.innerHTML="";flPrevHide();' in HTML and "rotate(${rot}deg)" in HTML
+
+
+def test_view_button():
+    # (2026-12-08g) on main: a View button on each card opens the flake in View (Edit outline, Draw terrace)
+    assert '<button data-a="view" class="lview"' in HTML
+    assert 'if(a==="view"){ev.stopPropagation();flPrevHide();if(e)openImg(e.f,e.t,"nat");return}' in HTML

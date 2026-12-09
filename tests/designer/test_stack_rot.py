@@ -13,10 +13,18 @@ def test_two_angles():
 
 
 def test_controls():
-    assert 'b.onclick=()=>setStackRot(+b.dataset.vr)' in HTML and 'setStackRot(+$("vrSlide").value)' in HTML
-    assert '(sl.dataset.vrsel==="stack"?setStackRot:setViewRot)(+sl.value)' in HTML
+    assert 'b.onclick=()=>setStackRot(vrIn(+b.dataset.vr))' in HTML and 'setStackRot(vrIn(+$("vrSlide").value))' in HTML
+    assert '(sl.dataset.vrsel==="stack"?setStackRot:setViewRot)(vrIn(+sl.value))' in HTML
     i = HTML.index('<dialog id="chipDlg">')
     assert '<select data-vrsel="stack"' in HTML[i:i + 800]
     # turning the pictures no longer redraws the stack or the live camera
     j = HTML.index("function setViewRot(d){")
     assert "__liveRot" not in HTML[j:HTML.index("\n", j)] and "draw();" not in HTML[j:HTML.index("\nfunction ", j)]
+
+
+def test_shown_from_the_microscope():
+    # (2026-12-08h) the angles shown / typed: 0° = the old 180° (the microscope's view); drawing and stored angles unchanged
+    assert "const VR0=180,vrShow=d=>normDeg(d-VR0),vrIn=d=>normDeg(+d+VR0);" in HTML
+    assert "const sr=vrShow(stackRot);" in HTML and "const d=vrShow(sl.dataset.vrsel===" in HTML
+    assert "chip turned ${vrShow(cr)}°</b> (view ${vrShow(stackRot)}°" in HTML
+    assert 'let viewRot=180;' in HTML                     # (still the default inside: shown as 0°)
