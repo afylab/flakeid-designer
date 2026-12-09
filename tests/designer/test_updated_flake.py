@@ -21,7 +21,7 @@ def test_scale_and_layer():
     # (2026-12-06e) no form: the flake found, saved and added at once; the form only when nothing is found
     assert 'post("/api/manual/outline",{auto:true})' in HTML and 'post("/api/manual/outline",{seed:o.seed,mode:"terrace"})' in HTML
     assert "outline:o.outline,terrace:ter," in HTML and "if(TR[tid]){addLayer(tid,ri);" in HTML
-    assert "catch(err){ucalForm(k,F,ri,e,name,P," in HTML and "MANE.addLayer={ri};" in HTML
+    assert "catch(err){ucalForm(k,F,ri,e,name,P," in HTML and "MANE.addLayer=lib?null:{ri};" in HTML
     assert "if(MANE.updated)rec.updated_from=MANE.updated;" in HTML and "addLayer(tid,addL.ri)" in HTML
     # the terrace is the layer's shape; Edit outline also for imported flakes
     assert "poly:tp||o," in HTML and '$("imgOutEdit").hidden=!!f.manual' not in HTML
@@ -80,3 +80,13 @@ def test_tiff_as_png(tmp_path):
     Image.fromarray((np.arange(64 * 48, dtype=np.uint16).reshape(48, 64) * 20)).save(f)
     im = Image.open(io.BytesIO(M.tiff_png(str(f))))
     assert im.format == "PNG" and im.size == (64, 48) and im.mode == "L"
+
+
+def test_import_flake_same_flow():
+    # (2026-12-08a) Library › + Import flake… = the same picture, scale and run steps (saved, no layer); the Add updated
+    # flake image footer only in the Add layer window; the run chosen in the scale step
+    assert '$("bManual").onclick=()=>ucalPick($("bManual"),null,true);' in HTML
+    assert '$("updAddB").onclick=()=>ucalPick($("updAddB"),replaceIdx,false);' in HTML
+    assert "#libFlakes .dfoot{display:none}" in HTML and '<select id="ucalRun"></select>' in HTML
+    assert '$("ucalOk").disabled=!k||!$("ucalRun").value' in HTML
+    assert "if(lib){status2(" in HTML and "MANE.addLayer=lib?null:{ri};" in HTML

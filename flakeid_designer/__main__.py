@@ -96,7 +96,7 @@ for _r in (HERE.parent, HERE / "builder"):         # (2026-11-05y) `python flake
 # decode byte 0xba" (2026-11-20, third_2poly_run_1).  The files this program reads itself name their encoding.
 os.environ.setdefault("PYTHONUTF8", "1")
 APP = "flakeid-designer"
-VERSION = "2026-12-07a"
+VERSION = "2026-12-08a"
 CONFIG = Path.home() / ".flakeid_designer.json"
 LOG = Path.home() / ".flakeid_designer_log.txt"
 DEFAULT_PORT = 8765
@@ -3194,7 +3194,7 @@ def updated_start(store):
 
 def updated_pick(S):
     """(2026-12-06) Add updated flake image: a picture chosen in the file window; remembered for /api/updated/image."""
-    f = pick_file("New picture of the flake (e.g. in the run's flakes_updated folder)", UPDATED_EXTS, updated_start(S.store))
+    f = pick_file("Picture of the flake (e.g. in the run's flakes_updated folder)", UPDATED_EXTS, updated_start(S.store))
     if not f:
         return dict(picked=None)
     f = str(Path(f))
@@ -5625,6 +5625,38 @@ def running(port):
         return False
 
 
+def replace_older(port, wait_s=20.0):
+    """(2026-12-08) An older version still running on the port (Update… then reopened while its server was still up:
+    the new page talked to the old server, whose missing requests answered "unknown"): it restarts itself in place
+    (/api/update/restart: same command, the updated files), waited for up to wait_s."""
+    import urllib.request
+
+    def ver():
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/ping", timeout=1.5) as r:
+                return str(json.loads(r.read().decode()).get("version") or "")
+        except Exception:
+            return None
+    have = ver()
+    if not have or have >= VERSION:
+        return False
+    try:
+        rq = urllib.request.Request(f"http://127.0.0.1:{port}/api/update/restart", data=b"{}", method="POST",
+                                    headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(rq, timeout=5) as r:
+            if not json.loads(r.read().decode()).get("restart"):
+                return False
+    except Exception:
+        return False
+    t0 = time.time()
+    while time.time() - t0 < wait_s:
+        time.sleep(0.5)
+        v = ver()
+        if v and v >= VERSION:
+            return True
+    return False
+
+
 def install_shortcut():
     """Windows: desktop shortcut (pythonw, no console).  Mac: 'FlakeIdentifier Designer.app' in Applications and on the Desktop."""
     name = "FlakeIdentifier Designer"
@@ -5865,6 +5897,7 @@ def main(argv=None):
         save_config(cfg)
     url = f"http://127.0.0.1:{port}/"
     if running(port):                    # already running (another shortcut click): just open it
+        replace_older(port)
         if not a.no_browser:
             webbrowser.open(url)
         return 0
