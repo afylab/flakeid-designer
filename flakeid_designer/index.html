@@ -644,7 +644,7 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
     <div class="dhead"><b id="imgTitle">100x image</b><div class="row seg">
       <span class="row seg" id="imgAfmV" hidden><button id="imgVOpt" aria-pressed="false" title="The optical picture alone">Optical</button><button id="imgVAfm" aria-pressed="true" title="The optical picture with the flake's AFM picture next to it">Optical+AFM</button></span>
       <span class="row seg" id="imgNavB" hidden><button id="imgPrev" title="The previous flake (key ←), e.g. to change a keep / discard you made by mistake">◀</button><button id="imgNext" title="The next flake (key → or Space)">▶</button></span>
-      <button id="imgNat" aria-pressed="true" title="Key 1">Natural</button><button id="imgSg" aria-pressed="false" title="Black and white: the green channel against the terrace, ±4 %, flattened (the scanner's _sg picture; key 2)">B/W green</button><button id="imgC8" aria-pressed="false" title="Colour, each channel against the terrace ±8 % (key 3)">High contrast</button><button id="imgTx10" aria-pressed="false" title="The flake in the chip's 10x scan, where the 10x analysis found it (key 4): scroll to zoom, drag to move, double-click to go back; O shows its 10x outline">10x</button><button id="imgTxOrig" aria-pressed="false" hidden title="The 10x scan as the 10x camera saw it (pressed), instead of in the colours of the 100x pictures (each 10x colour read as a thickness and shown in that thickness's 100x colour). The analysis always uses the original 10x data">Original 10x colours</button><button id="imgDt" aria-pressed="false" title="Equivalent thickness change from the terrace (±1.5 nm): fine terraces (key 5)">Thickness change</button><button id="imgIr" aria-pressed="false" title="The IR camera's picture (stacking domains), laid over this 100x frame (key I)">IR domains</button><button id="imgMos" aria-pressed="false" hidden title="The whole terrace: the scan's mosaic of 100x pictures around this one, at the same scale (key M); zoom out with the mouse wheel or −, drag to move">Whole terrace</button>
+      <button id="imgNat" aria-pressed="true" title="Key 1">Natural</button><button id="imgSg" aria-pressed="false" title="Black and white: the green channel against the terrace, ±4 %, flattened (the scanner's _sg picture; key 2)">B/W green</button><span id="imgXv" class="row seg" style="display:none"></span><button id="imgXvAdd" style="display:none" title="Another picture of this flake (e.g. black and white): the file window opens where its first picture was; then its scale from two points. It gets a button here, named after the file">Add image</button><button id="imgC8" aria-pressed="false" title="Colour, each channel against the terrace ±8 % (key 3)">High contrast</button><button id="imgTx10" aria-pressed="false" title="The flake in the chip's 10x scan, where the 10x analysis found it (key 4): scroll to zoom, drag to move, double-click to go back; O shows its 10x outline">10x</button><button id="imgTxOrig" aria-pressed="false" hidden title="The 10x scan as the 10x camera saw it (pressed), instead of in the colours of the 100x pictures (each 10x colour read as a thickness and shown in that thickness's 100x colour). The analysis always uses the original 10x data">Original 10x colours</button><button id="imgDt" aria-pressed="false" title="Equivalent thickness change from the terrace (±1.5 nm): fine terraces (key 5)">Thickness change</button><button id="imgIr" aria-pressed="false" title="The IR camera's picture (stacking domains), laid over this 100x frame (key I)">IR domains</button><button id="imgMos" aria-pressed="false" hidden title="The whole terrace: the scan's mosaic of 100x pictures around this one, at the same scale (key M); zoom out with the mouse wheel or −, drag to move">Whole terrace</button>
       <button id="imgFit" aria-pressed="true">Fit</button><button id="imgOne" aria-pressed="false">1:1</button><span id="imgZbar" class="row seg" hidden><button id="imgZo" title="Zoom out (mouse wheel)">−</button><button id="imgZi" title="Zoom in (mouse wheel)">+</button><button id="imgZw" title="The whole mosaic in the box">Whole</button><button id="imgZ1" title="Back to the 100x picture's scale and place">100 %</button></span>
       <span class="row seg" id="imgStars" title="Stars for this flake (keys 8, 9, 0: 1, 2, 3 stars; again to clear)"><button data-star="1" aria-pressed="false">★</button><button data-star="2" aria-pressed="false">★★</button><button data-star="3" aria-pressed="false">★★★</button></span>
       <label class="sub vrsel" title="Turn the flake pictures in the Library and View (clockwise; the stack keeps its own angle), e.g. to see them as at the microscope (Olympus Stream camera: 0°; 180°: as the scan camera saw them). View only: saved positions, angles and exported designs stay in the scan camera's frame.">View ↻ <select data-vrsel aria-label="View rotation"></select></label>
@@ -890,7 +890,7 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 <dialog id="ucalDlg" aria-label="Scale of the picture">
   <div class="dlg">
     <div class="dhead"><b id="ucalTitle">Scale</b><div class="row"><button id="ucalOk" class="primary" disabled>Next</button><button id="ucalCancel">Cancel</button></div></div>
-    <div class="ucalbar"><label class="sub" title="The run the flake is from (its material and oxide; a flake number F### in the file name: that flake's thickness)">Run <select id="ucalRun"></select></label><label class="sub" title="The distance between the two points clicked on the picture">Distance <input type="number" id="ucalUm" value="10" min="0.01" step="any"> µm</label>
+    <div class="ucalbar"><label class="sub" id="ucalRunL" title="The run the flake is from (its material and oxide; a flake number F### in the file name: that flake's thickness)">Run <select id="ucalRun"></select></label><label class="sub" id="ucalNameL" style="display:none" title="The picture's name: its button in View">Name <input type="text" id="ucalName" style="width:160px"></label><label class="sub" title="The distance between the two points clicked on the picture">Distance <input type="number" id="ucalUm" value="10" min="0.01" step="any"> µm</label>
       <span class="seg"><button id="ucalOut" title="Zoom out (−)">−</button><button id="ucalIn" title="Zoom in (+)">+</button><button id="ucalFit" title="Whole picture (0)">Fit</button></span>
       <span class="sub" id="ucalHint" title="Scroll or + / −: zoom where the mouse is · drag: move the picture · drag a point: move it · Backspace: remove the last point"></span><span id="ucalRes"></span></div>
     <div id="ucalWrap"><canvas id="ucalCv"></canvas></div>
@@ -2239,7 +2239,7 @@ function openImg(f,t,mode,nav){const newF=f!==IMG.f;if(newF){MEAS.lines=[];MEAS.
     <a href="/afmfile/${encodeURIComponent(A.plan.id)}/${encodeURIComponent(A.r.png)}" target="_blank"><img src="/afmfile/${encodeURIComponent(A.plan.id)}/${encodeURIComponent(A.r.png)}" alt="AFM height image of this flake"></a>
     <div><b>AFM: ${L?`step ${L.step_nm} nm${L.err_nm!=null?" ± "+L.err_nm:""}`:"no flat level found"}</b>${A.r.levels.length>1?`<br><span class="sub">other levels: ${A.r.levels.slice(1).map(q=>q.step_nm+" nm").join(", ")}</span>`:""}
     <br><span class="sub">optical ${t.t} nm · ${escapeHtml(A.r.file)} · ${A.r.scan_um} µm scan (the cyan square) · range ${A.r.range_nm[0]} – ${A.r.range_nm[1]} nm · noise ${A.r.noise_nm} nm · ${fmtT(A.r.at)}</span></div></div>`)}
-  if(!$("imgDlg").open){SHOWRED=false;$("imgDlg").showModal()}showImg();if(IMG.mode==="mos"&&f.mos)mosWhole();if(IMG.nav&&IMG.nav.tfix)tfixBar()}
+  if(!$("imgDlg").open){SHOWRED=false;$("imgDlg").showModal();const a=document.activeElement;if(a&&a!==document.body&&$("imgDlg").contains(a))a.blur()}showImg();if(IMG.mode==="mos"&&f.mos)mosWhole();if(IMG.nav&&IMG.nav.tfix)tfixBar()}   // (nothing focused at first: the keys 1, 2, 3, … work at once)
 // 100x views packed in sheets (bundles from before 2026-10-16: 12 pictures per file): the picture's part drawn onto a
 // canvas as it is (before: cut out and saved again as JPEG at half colour resolution, which brought back the blotchy
 // texture); the last 3 sheets are kept (~70 MB each once decoded).  Newer bundles: one file per picture.
@@ -2315,7 +2315,7 @@ function showImg(){const f=IMG.f,t=IMG.t,F=f.frame;if(!$("imgCopyMenu").hidden&&
   if(!tx)showPic(ref,tok);loadDetail(f);if(typeof thkPrep==="function")thkPrep();imgHdrSync();
   $("imgTx").setAttribute("aria-label",`10x picture of flake ${f.rank} (the chip's 10x scan)`);
   $("imgEl").alt=IMG.mode==="ir"?`IR (stacking-domain) picture of flake ${f.rank}, in the 100x frame`:`${IMG.mode==="c8"?"High-contrast":IMG.mode==="sg"?"Black-and-white green":"Natural"} 100x image of flake ${f.rank}`;
-  $("imgNat").setAttribute("aria-pressed",String(IMG.mode==="nat"));$("imgC8").setAttribute("aria-pressed",String(IMG.mode==="c8"));$("imgSg").setAttribute("aria-pressed",String(IMG.mode==="sg"));$("imgDt").setAttribute("aria-pressed",String(IMG.mode==="dt"));$("imgIr").setAttribute("aria-pressed",String(IMG.mode==="ir"));
+  $("imgNat").setAttribute("aria-pressed",String(IMG.mode==="nat"&&!f.xvOf));xvSync(f);$("imgC8").setAttribute("aria-pressed",String(IMG.mode==="c8"));$("imgSg").setAttribute("aria-pressed",String(IMG.mode==="sg"));$("imgDt").setAttribute("aria-pressed",String(IMG.mode==="dt"));$("imgIr").setAttribute("aria-pressed",String(IMG.mode==="ir"));
   $("imgFit").setAttribute("aria-pressed",String(!IMG.one));$("imgOne").setAttribute("aria-pressed",String(IMG.one));$("imgOut").checked=!!IMG.outline;$("imgTer").checked=!!IMG.ter;
   layoutImg();
   const fp=p=>{const o=[];for(let i=0;i<p.length;i+=2)o.push((p[i]/F.k+F.x0).toFixed(1)+","+(p[i+1]/F.k+F.y0).toFixed(1));return o.join(" ")};
@@ -2325,7 +2325,7 @@ function showImg(){const f=IMG.f,t=IMG.t,F=f.frame;if(!$("imgCopyMenu").hidden&&
   if(IMG.ter)$("imgSvg").insertAdjacentHTML("beforeend",f.terraces.filter(o=>o.user&&o.id!==t.id).map(o=>`<polygon points="${fp(o.poly)}" fill="none" stroke="#c77dff" stroke-width="2" stroke-dasharray="6 4"/>`).join(""));
   const AF=f.manual?null:AFMRES[f.id];if(AF&&IMG.outline&&AF.site.px){const s=AF.site,side=(AF.r.scan_um||AF.plan.scan_um||20)/(f.px_um*F.k),cx=s.px[0]/F.k+F.x0,cy=s.px[1]/F.k+F.y0;
     $("imgSvg").insertAdjacentHTML("beforeend",`<rect x="${cx-side/2}" y="${cy-side/2}" width="${side}" height="${side}" fill="none" stroke="#4fe0e0" stroke-width="2.5"><title>AFM scan (${AF.r.scan_um} µm)</title></rect>`)}
-  mosLayout();drawRender();$("imgDraw").disabled=!f.frame||tx;$("imgOutDraw").disabled=!f.frame||tx;$("imgOutEdit").disabled=!f.frame||tx||!(f.outline||[]).length;if(tx&&OED.on)oedStop();if(tx)tenxShow();
+  mosLayout();drawRender();$("imgDraw").disabled=!f.frame||tx||!!f.xvOf;$("imgOutDraw").disabled=!f.frame||tx||!!f.xvOf;$("imgOutEdit").disabled=!f.frame||tx||!(f.outline||[]).length;if(tx&&OED.on)oedStop();if(tx)tenxShow();
   if(OED.on&&OED.flake!==f.id)oedStop();if(OED.on)oedBar();else if(t.user&&!DRAW.on)drawBarFor(t);else if(!DRAW.on&&!DRAW.form)$("drawBar").hidden=true;
   $("imgWr").checked=!!IMG.wr;wrSync();$("imgWr").disabled=!(t.wrinkles&&t.wrinkles.length);
   // (2026-10-29: "#n  F045": the place in the list being looked at (Library selection or screening), then the flake)
@@ -2842,7 +2842,7 @@ document.addEventListener("keydown",e=>{if(!DRAW.on||!$("imgDlg").open)return;if
   if(e.key==="Enter"){e.preventDefault();drawClose()}else if(e.key==="Escape"){e.preventDefault();e.stopPropagation();drawStop()}
   else if(e.key==="Backspace"){e.preventDefault();DRAW.pts.pop();drawRender()}},true);
 $("imgDlg").addEventListener("close",()=>{DRAW.on=false;DRAW.form=false;DRAW.pts=[];drawBtns();$("drawBar").hidden=true});
-$("imgNat").onclick=()=>{IMG.mode="nat";IMG.wantIr=false;IMG.wantMos=false;showImg()};$("imgDt").onclick=()=>{IMG.mode="dt";IMG.wantIr=false;showImg()};$("imgC8").onclick=()=>{IMG.mode="c8";IMG.wantIr=false;showImg()};$("imgSg").onclick=()=>{IMG.mode="sg";IMG.wantIr=false;IMG.wantMos=false;showImg()};
+$("imgNat").onclick=()=>{if(IMG.f&&IMG.f.xvOf){const b=IMG.f.xvOf;openImg(b,b.terraces[0],"nat");return}IMG.mode="nat";IMG.wantIr=false;IMG.wantMos=false;showImg()};$("imgDt").onclick=()=>{IMG.mode="dt";IMG.wantIr=false;showImg()};$("imgC8").onclick=()=>{IMG.mode="c8";IMG.wantIr=false;showImg()};$("imgSg").onclick=()=>{IMG.mode="sg";IMG.wantIr=false;IMG.wantMos=false;showImg()};
 $("imgScanUm").addEventListener("input",e=>{if(setScanUm(e.target.value))cleanRender()});
 $("imgScanUm").addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter"||e.key==="Escape"){e.preventDefault();e.target.blur()}});
 $("imgScanUm").addEventListener("blur",()=>offSync());
@@ -3208,7 +3208,7 @@ function screenStep(k){if(!SCREEN.list)return;const j=SCREEN.i+k;if(j<0)return;i
 function screenDecide(v){if(SCREEN.busy)return;const f=SCREEN.list[SCREEN.i];if(SCREEN.afm)setAfmDec(f,v);else f.terraces.filter(t=>REVIEW[t.id]!=="used").forEach(t=>setDecision(t,v));if(v){SCREEN.busy=true;setTimeout(()=>{SCREEN.busy=false;screenStep(1)},120)}else showScreen()}
 $("imgVOpt").onclick=()=>imgAfmView("opt");$("imgVAfm").onclick=()=>imgAfmView("split");
 $("imgDlg").addEventListener("close",()=>{$("afmSide").hidden=true;if(SCREEN.list){SCREEN.list=null;SCREEN.afm=false;try{SCREEN.only=localStorage.getItem("screenUnscreenedOnly")!=="0"}catch(e){}listRefresh()}if(LIBDIRTY)setTimeout(listRefresh,0)});
-document.addEventListener("keydown",e=>{if(!$("imgDlg").open||e.metaKey||e.ctrlKey||e.altKey)return;if(["SELECT","INPUT"].includes(e.target.tagName))return;const k=e.key;let hit=true;
+document.addEventListener("keydown",e=>{if(!$("imgDlg").open||e.metaKey||e.ctrlKey||e.altKey)return;if(["SELECT","INPUT"].includes(e.target.tagName)&&!(e.target.type==="checkbox"&&e.key!==" "))return;const k=e.key;let hit=true;   // (2026-12-11: a focused tick (Outline, …) does not stop the keys)
   if(k==="?"){e.preventDefault();openKeys();return}
   if(k==="1"){IMG.mode="nat";IMG.wantIr=false;showImg()}else if(k==="2"&&sgCan(IMG.f)){IMG.mode="sg";IMG.wantIr=false;IMG.wantMos=false;showImg()}else if(k==="3"&&IMG.f.img_c8){IMG.mode="c8";IMG.wantIr=false;showImg()}
   else if(k==="4"&&tenxCan(IMG.f)){IMG.mode="tenx";IMG.wantIr=false;IMG.wantMos=false;showImg()}else if(k==="5"&&IMG.f.img_dt){IMG.mode="dt";IMG.wantIr=false;showImg()}
@@ -3912,7 +3912,7 @@ $("manSave").onclick=async()=>{const M=$("manMsg");if(!MANE)return;
   if(!db){M.textContent="Saving imported flakes needs the designer app or its portable version.";return}
   const rec={name:$("manName").value.trim()||MANE.id,chip:$("manChip").value.trim(),material:$("manMat").value,oxide_nm:+$("manOx").value||285,linear:$("manSrc").value==="linear",source:$("manSrc").value,
     thickness_nm:t,thickness_how:$("manHow").value,alt:MANE.alt||[],picture:MANE.picture,picture_hc:MANE.picture_hc||null,outline:MANE.outline,context:MANE.context||null,notes:$("manNotes").value,
-    created:MANE.created||Date.now(),updated:Date.now()};if(MANE.updated)rec.updated_from=MANE.updated;const addL=MANE.addLayer,mid=MANE.id;
+    created:MANE.created||Date.now(),updated:Date.now()};if(MANE.updated&&typeof MANE.updated==="object")rec.updated_from=MANE.updated;else if(MANE.updated_from)rec.updated_from=MANE.updated_from;if(MANE.views)rec.views=MANE.views;const addL=MANE.addLayer,mid=MANE.id;   // (2026-12-11: updated is also the record's time: the picture's path kept)
   try{await db.collection("manual").doc(MANE.id).set(rec);$("manDlg").close();status2(`Imported flake “${rec.name}” saved: it is in the flake browser (Scan: ${rec.chip?"manual: "+rec.chip:"manual"}).`);
     if(addL){const tid=`manual:${mid}.a`,t0=Date.now(),w=()=>{if(TR[tid]){addLayer(tid,addL.ri);return}if(Date.now()-t0<15000)setTimeout(w,200);else status2(`“${rec.name}” saved; add it from Add layer (Scan: manual).`)};w()}}
   catch(e){M.textContent="Could not save: "+(e.message||e.code)}};
@@ -3926,13 +3926,28 @@ function ucalRunOf(n){return n?Object.keys(RUNS).find(k=>k===n||(RUNS[k].run||k)
 function ucalRunFill(pre){const ks=Object.keys(RUNS).sort((a,b)=>String(RUNS[a].run||a).localeCompare(String(RUNS[b].run||b)));
   $("ucalRun").innerHTML=`<option value="" disabled${pre?"":" selected"}>—</option>`+ks.map(k=>`<option value="${escapeHtml(k)}"${k===pre?" selected":""}>${escapeHtml(RUNS[k].run||k)}</option>`).join("")+
     `<option value="-"${pre==="-"?" selected":""}>none</option>`}
-async function ucalPick(B,ri,lib){B.disabled=true;
-  try{const r=await fetch("/api/updated/pick",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).then(x=>x.json());
+// (2026-12-11) imported flakes: more pictures of the flake (e.g. black and white): Add image (the file window where the
+// first picture was, then its scale from two points), saved in the imported flake's record (views: {name, url, w, h, f,
+// um_per_px, path}); each one a button next to B/W green, named after its file.  Shown alone at its own scale (no outline:
+// the outline belongs to the first picture)
+function xvBase(f){return f&&f.xvOf||f}
+function xvFlake(f,i){const v=((f.manual||{}).views||[])[i];if(!v)return null;
+  return Object.assign({},f,{img:v.url,img_c8:null,px_um:+v.um_per_px||f.px_um,w:v.w,h:v.h,rect:[0,0,v.w,v.h],atlas_w:v.w,frame:{w:v.w,h:v.h,x0:0,y0:0,k:1},
+    outline:[],terraces:[Object.assign({},f.terraces[0],{poly:[]})],xvOf:f,xvIdx:i})}
+function xvSync(f){const B=xvBase(f),man=!!(B&&B.manual),V=man?(B.manual.views||[]):[],box=$("imgXv");
+  box.style.display=man&&V.length?"":"none";$("imgXvAdd").style.display=man?"":"none";
+  box.innerHTML=V.map((v,i)=>`<button data-xv="${i}" aria-pressed="${!!(f.xvOf&&f.xvIdx===i)}" title="${escapeHtml(v.path||v.name)} · ${(+v.um_per_px).toFixed(4)} µm/px">${escapeHtml(v.name)}</button>`).join("");
+  box.querySelectorAll("[data-xv]").forEach(b=>b.onclick=()=>{const x=xvFlake(B,+b.dataset.xv);if(x)openImg(x,x.terraces[0],"nat")})}
+$("imgXvAdd").onclick=()=>{const B=xvBase(IMG.f);if(!B||!B.manual)return;const p=(B.manual.updated_from||{}).path||"";
+  ucalPick($("imgXvAdd"),null,true,{mid:B.manual.id||String(B.id).replace(/^manual:/,""),start:p?p.replace(/[\\/][^\\/]*$/,""):null})};
+async function ucalPick(B,ri,lib,xv){B.disabled=true;
+  try{const r=await fetch("/api/updated/pick",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(xv&&xv.start?{start:xv.start}:{})}).then(x=>x.json());
     if(r.error){status2(r.error==="unknown"?"Make sure Z drive is connected":r.error);return}if(!r.picked)return;
     const q=await fetch("/api/updated/image?path="+encodeURIComponent(r.picked));if(!q.ok)throw new Error(await q.text());
     const blob=await q.blob(),bmp=await createImageBitmap(blob);
     const e=ri!=null&&layers[ri]?TR[layers[ri].tid]:null;
-    UCAL.img=bmp;UCAL.file=Object.assign(r,{blob});UCAL.pts=[];UCAL.ri=ri;UCAL.lib=!!lib;if($("dlg").open)$("dlg").close();
+    UCAL.img=bmp;UCAL.file=Object.assign(r,{blob});UCAL.pts=[];UCAL.ri=ri;UCAL.lib=!!lib;UCAL.xv=xv||null;if($("dlg").open)$("dlg").close();
+    $("ucalRunL").style.display=xv?"none":"";$("ucalNameL").style.display=xv?"":"none";if(xv)$("ucalName").value=r.name.replace(/\.[^.]+$/,"");
     ucalRunFill(ucalRunOf(e?e.f.run:r.run));$("ucalTitle").textContent="Scale: "+r.name;$("ucalDlg").showModal();ucalFit();ucalDraw()}
   catch(e){status2("Could not open the picture: "+(e.message||e))}finally{B.disabled=false}}
 $("updAddB").onclick=()=>ucalPick($("updAddB"),replaceIdx,false);
@@ -3951,7 +3966,7 @@ function ucalDraw(){const cv=$("ucalCv"),g=cv.getContext("2d"),I=UCAL.img,d=devi
   if(P.length===2&&um>0){const mx=(P[0][0]+P[1][0])/2,my=(P[0][1]+P[1][1])/2;g.font=`600 ${14*d}px system-ui,sans-serif`;g.textAlign="center";g.lineWidth=4*d;g.strokeStyle="#000";g.fillStyle="#fff";
     const t=`${um} µm`;g.strokeText(t,mx,my-10*d);g.fillText(t,mx,my-10*d)}
   $("ucalHint").textContent=P.length===0?"Click the first point":P.length===1?"Click the second point":"";
-  $("ucalRes").textContent=k?`${k.toFixed(4)} µm/px`:"";$("ucalOk").disabled=!k||!$("ucalRun").value}
+  $("ucalRes").textContent=k?`${k.toFixed(4)} µm/px`:"";$("ucalOk").disabled=!k||(UCAL.xv?!$("ucalName").value.trim():!$("ucalRun").value)}
 function ucalAt(e){const r=$("ucalCv").getBoundingClientRect(),d=devicePixelRatio||1;return [((e.clientX-r.left)*d-UCAL.ox)/UCAL.z,((e.clientY-r.top)*d-UCAL.oy)/UCAL.z]}
 function ucalZoom(f,cx,cy){const cv=$("ucalCv");cx=cx??cv.width/2;cy=cy??cv.height/2;const z=Math.max(0.02,Math.min(64,UCAL.z*f));
   UCAL.ox=cx-(cx-UCAL.ox)*z/UCAL.z;UCAL.oy=cy-(cy-UCAL.oy)*z/UCAL.z;UCAL.z=z;ucalDraw()}
@@ -3976,7 +3991,7 @@ $("ucalCancel").onclick=()=>$("ucalDlg").close();
 // Next: the flake found in the picture (whole flake + the terrace at its centre: manual.auto_find), its thickness from the
 // replaced layer (or its colour), saved as an imported flake and added as the layer; redrawn in View if wrong (2026-12-06,
 // no form).  The Import a flake window only when nothing is found
-$("ucalOk").onclick=async()=>{const k=ucalScale();if(!k||!$("ucalRun").value)return;const F=Object.assign({},UCAL.file),ri=UCAL.ri,lib=UCAL.lib;$("ucalDlg").close();
+$("ucalOk").onclick=async()=>{if(UCAL.xv)return xvSave();const k=ucalScale();if(!k||!$("ucalRun").value)return;const F=Object.assign({},UCAL.file),ri=UCAL.ri,lib=UCAL.lib;$("ucalDlg").close();
   const rk=$("ucalRun").value==="-"?null:$("ucalRun").value,R=rk&&RUNS[rk];F.run=R?R.run||rk:"";   // (the run chosen: chip, material, oxide)
   let e=ri!=null&&layers[ri]?TR[layers[ri].tid]:null;             // (replacing a layer: that flake's material, oxide and thickness)
   const rf=rk&&CAT?CAT.flakes.filter(x=>!x.manual&&(x.run===rk||x.run===F.run)):[],mf=F.name.match(/F0*(\d+)/i);   // (else: the run's flake F### in the file name)
@@ -4003,6 +4018,16 @@ $("ucalOk").onclick=async()=>{const k=ucalScale();if(!k||!$("ucalRun").value)ret
     const tid=`manual:${id}.a`,t0=Date.now(),w=()=>{if(TR[tid]){addLayer(tid,ri);status2(`${name} added (${t} nm): View › Edit outline or Draw terrace to redraw.`);return}
       if(Date.now()-t0<15000)setTimeout(w,200);else status2(`${name} saved; add it from Add layer (Scan: manual).`)};w()}
   catch(err){ucalForm(k,F,ri,e,name,P,`Not found automatically (${err.message||err}): outline it here.`,lib)}};
+// Add image: the picture stored (as the first one), added to the imported flake's views and shown
+async function xvSave(){const k=ucalScale(),X=UCAL.xv,F=Object.assign({},UCAL.file),name=$("ucalName").value.trim();if(!k||!X||!name)return;$("ucalDlg").close();
+  const m=MANUAL[X.mid];if(!m||!db){status2("Could not add the picture: the imported flake is not loaded");return}
+  try{const P=await manStore(new File([F.blob],F.name.replace(/\.tiff?$/i,".png"),{type:F.blob.type||"image/png"}),3000);
+    const v={name,url:P.url,w:P.w,h:P.h,f:P.f,um_per_px:k/P.f,path:F.picked};
+    const {id:_,...rec}=m;rec.views=[...(m.views||[]),v];rec.updated=Date.now();await db.collection("manual").doc(X.mid).set(rec);
+    MANUAL[X.mid]=Object.assign({id:X.mid},rec);status2(`The new image is ${name}`);
+    const B=xvBase(IMG.f);if($("imgDlg").open&&B&&B.manual&&(B.manual.id||String(B.id).replace(/^manual:/,""))===X.mid){B.manual=MANUAL[X.mid];const x=xvFlake(B,rec.views.length-1);if(x)openImg(x,x.terraces[0],"nat")}}
+  catch(err){status2("Could not add the picture: "+(err.message||err))}}
+$("ucalName").addEventListener("input",ucalDraw);
 // (the Import a flake window, filled in: when the flake is not found automatically)
 async function ucalForm(k,F,ri,e,name,P,msg,lib){manOpen(null);$("manTitle").textContent=F.name;
   if(e){$("manMat").value=e.f.material||"hbn";$("manOx").value=e.f.oxide_nm||285;$("manT").value=+(+(e.t.t100||e.t.t)).toFixed(1);$("manHow").value="optical, by eye"}

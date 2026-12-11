@@ -96,7 +96,7 @@ for _r in (HERE.parent, HERE / "builder"):         # (2026-11-05y) `python flake
 # decode byte 0xba" (2026-11-20, third_2poly_run_1).  The files this program reads itself name their encoding.
 os.environ.setdefault("PYTHONUTF8", "1")
 APP = "flakeid-designer"
-VERSION = "2026-12-11c"
+VERSION = "2026-12-11d"
 CONFIG = Path.home() / ".flakeid_designer.json"
 LOG = Path.home() / ".flakeid_designer_log.txt"
 DEFAULT_PORT = 8765
@@ -3197,12 +3197,14 @@ def updated_start(store):
     return None
 
 
-def updated_pick(S):
-    """(2026-12-06) Add updated flake image: a picture chosen in the file window; remembered for /api/updated/image."""
+def updated_pick(S, start=None):
+    """(2026-12-06) Add updated flake image: a picture chosen in the file window; remembered for /api/updated/image.
+    (2026-12-11) start: the folder to open in (Add image of an imported flake: where its first picture was), if it exists."""
     share = [p for p in (PERSON.get("home"), images_folder(S.store)) if p]
     if share and not any(Path(p).is_dir() for p in share):      # (the share not reachable: nothing to pick from)
         return dict(error=ZDRIVE)
-    f = pick_file("Picture of the flake (e.g. in the run's flakes_updated folder)", UPDATED_EXTS, updated_start(S.store))
+    st = str(start) if start and Path(str(start)).is_dir() else updated_start(S.store)
+    f = pick_file("Picture of the flake (e.g. in the run's flakes_updated folder)", UPDATED_EXTS, st)
     if not f:
         return dict(picked=None)
     f = str(Path(f))
@@ -5352,7 +5354,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(dict(error="only from this computer"), 403)
             if not (self.headers.get("Content-Type") or "").lower().startswith("application/json"):
                 return self._json(dict(error="JSON only"), 415)
-            return self._json(updated_pick(S))
+            try:
+                b = self._body() or {}
+            except ValueError:
+                b = {}
+            return self._json(updated_pick(S, b.get("start") if isinstance(b, dict) else None))
         if path.startswith("/api/klayout/"):
             if not (self.headers.get("Content-Type") or "").lower().startswith("application/json"):
                 return self._json(dict(error="JSON only"), 415)          # (a form on another site cannot start an export)
