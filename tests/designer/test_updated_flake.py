@@ -22,7 +22,7 @@ def test_scale_and_layer():
     assert 'post("/api/manual/outline",{auto:true})' in HTML and 'post("/api/manual/outline",{seed:o.seed,mode:"terrace"})' in HTML
     assert "outline:o.outline,terrace:ter," in HTML and "if(TR[tid]){addLayer(tid,ri);" in HTML
     assert "catch(err){ucalForm(k,F,ri,e,name,P," in HTML and "MANE.addLayer=lib?null:{ri};" in HTML
-    assert "if(MANE.updated)rec.updated_from=MANE.updated;" in HTML and "addLayer(tid,addL.ri)" in HTML
+    assert "if(MANE.updated&&typeof MANE.updated===\"object\")rec.updated_from=MANE.updated;" in HTML and "addLayer(tid,addL.ri)" in HTML
     # the terrace is the layer's shape; Edit outline also for imported flakes
     assert "poly:tp||o," in HTML and '$("imgOutEdit").hidden=!!f.manual' not in HTML
 
@@ -88,7 +88,7 @@ def test_import_flake_same_flow():
     assert '$("bManual").onclick=()=>ucalPick($("bManual"),null,true);' in HTML
     assert '$("updAddB").onclick=()=>ucalPick($("updAddB"),replaceIdx,false);' in HTML
     assert "#libFlakes .dfoot{display:none}" in HTML and '<select id="ucalRun"></select>' in HTML
-    assert '$("ucalOk").disabled=!k||!$("ucalRun").value' in HTML
+    assert '$("ucalOk").disabled=!k||(UCAL.xv?!$("ucalName").value.trim():!$("ucalRun").value)' in HTML
     assert "if(lib){status2(" in HTML and "MANE.addLayer=lib?null:{ri};" in HTML
 
 

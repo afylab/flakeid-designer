@@ -13,4 +13,4 @@ def test_imported_flakes_no_afm_cross():
 
 def test_afm_center_off_by_default():
     assert "showAfmCenter" not in HTML and "let SHOWRED=false;" in HTML
-    assert 'if(!$("imgDlg").open){SHOWRED=false;$("imgDlg").showModal()}' in HTML
+    assert 'if(!$("imgDlg").open){SHOWRED=false;$("imgDlg").showModal();' in HTML
