@@ -2236,7 +2236,7 @@ function openImg(f,t,mode,nav){const newF=f!==IMG.f;if(newF){MEAS.lines=[];MEAS.
     <a href="/afmfile/${encodeURIComponent(A.plan.id)}/${encodeURIComponent(A.r.png)}" target="_blank"><img src="/afmfile/${encodeURIComponent(A.plan.id)}/${encodeURIComponent(A.r.png)}" alt="AFM height image of this flake"></a>
     <div><b>AFM: ${L?`step ${L.step_nm} nm${L.err_nm!=null?" ± "+L.err_nm:""}`:"no flat level found"}</b>${A.r.levels.length>1?`<br><span class="sub">other levels: ${A.r.levels.slice(1).map(q=>q.step_nm+" nm").join(", ")}</span>`:""}
     <br><span class="sub">optical ${t.t} nm · ${escapeHtml(A.r.file)} · ${A.r.scan_um} µm scan (the cyan square) · range ${A.r.range_nm[0]} – ${A.r.range_nm[1]} nm · noise ${A.r.noise_nm} nm · ${fmtT(A.r.at)}</span></div></div>`)}
-  if(!$("imgDlg").open)$("imgDlg").showModal();showImg();if(IMG.mode==="mos"&&f.mos)mosWhole();if(IMG.nav&&IMG.nav.tfix)tfixBar()}
+  if(!$("imgDlg").open){SHOWRED=false;$("imgDlg").showModal()}showImg();if(IMG.mode==="mos"&&f.mos)mosWhole();if(IMG.nav&&IMG.nav.tfix)tfixBar()}
 // 100x views packed in sheets (bundles from before 2026-10-16: 12 pictures per file): the picture's part drawn onto a
 // canvas as it is (before: cut out and saved again as JPEG at half colour resolution, which brought back the blotchy
 // texture); the last 3 sheets are kept (~70 MB each once decoded).  Newer bundles: one file per picture.
@@ -2320,7 +2320,7 @@ function showImg(){const f=IMG.f,t=IMG.t,F=f.frame;if(!$("imgCopyMenu").hidden&&
   // (step lines are no longer drawn: the terraces show the steps, 2026-10-22)
   $("imgSvg").innerHTML=(IMG.outline?`<polygon points="${fp(f.outline)}" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2" stroke-dasharray="8 6"/>`:"")+(IMG.ter?`<polygon points="${fp(t.poly)}" fill="none" stroke="#ffbe3b" stroke-width="2.5"/>`+(t.fine||[]).map(q=>q.poly.map(pp=>`<polygon points="${fp(pp)}" fill="none" stroke="${q.dt_nm>0?"#ffe600":"#00a0ff"}" stroke-width="2"/>`).join("")).join(""):"")+(IMG.wr?wrinkleSvg(t,fp,2.5):"");
   if(IMG.ter)$("imgSvg").insertAdjacentHTML("beforeend",f.terraces.filter(o=>o.user&&o.id!==t.id).map(o=>`<polygon points="${fp(o.poly)}" fill="none" stroke="#c77dff" stroke-width="2" stroke-dasharray="6 4"/>`).join(""));
-  const AF=AFMRES[f.id];if(AF&&IMG.outline&&AF.site.px){const s=AF.site,side=(AF.r.scan_um||AF.plan.scan_um||20)/(f.px_um*F.k),cx=s.px[0]/F.k+F.x0,cy=s.px[1]/F.k+F.y0;
+  const AF=f.manual?null:AFMRES[f.id];if(AF&&IMG.outline&&AF.site.px){const s=AF.site,side=(AF.r.scan_um||AF.plan.scan_um||20)/(f.px_um*F.k),cx=s.px[0]/F.k+F.x0,cy=s.px[1]/F.k+F.y0;
     $("imgSvg").insertAdjacentHTML("beforeend",`<rect x="${cx-side/2}" y="${cy-side/2}" width="${side}" height="${side}" fill="none" stroke="#4fe0e0" stroke-width="2.5"><title>AFM scan (${AF.r.scan_um} µm)</title></rect>`)}
   mosLayout();drawRender();$("imgDraw").disabled=!f.frame||tx;$("imgOutEdit").disabled=!f.frame||tx||!(f.outline||[]).length;if(tx&&OED.on)oedStop();if(tx)tenxShow();
   if(OED.on&&OED.flake!==f.id)oedStop();if(OED.on)oedBar();else if(t.user&&!DRAW.on)drawBarFor(t);else if(!DRAW.on&&!DRAW.form)$("drawBar").hidden=true;
@@ -2454,11 +2454,11 @@ const PT={on:false};
 // the AFM center on the 100x picture (2026-10-28): a thin red cross and the scan's square; the centre of the picture
 // unless the flake has a clean point.  Click (or drag) on the picture to move it there: saved as the flake's clean point
 // (2026-11-05y) the 100x window, however it was opened: the red cross and scan square are hidden until shown (remembered); hidden, a click does not move them
-let SHOWRED=false;try{SHOWRED=localStorage.getItem("showAfmCenter")==="1"}catch(e){}
+let SHOWRED=false;   // (2026-12-11: AFM center off whenever View opens; not remembered)
 const redHidden=()=>!SHOWRED;
 function cleanRender(){const sv=$("imgSvg");if(!sv)return;const f=IMG.f;offSync();
   sv.classList.toggle("pointing",!!(f&&f.frame&&!f.manual&&!DRAW.on&&!MEAS.on&&!THK.set));const old=sv.querySelector("#cleanG");if(old)old.remove();
-  if(!f||!f.frame)return;const FZ=afmFrozen(f);$("imgPtClr").hidden=!CLEANPT[f.id]||!!FZ||redHidden();
+  if(!f||!f.frame||f.manual){$("imgPtClr").hidden=true;return}const FZ=afmFrozen(f);$("imgPtClr").hidden=!CLEANPT[f.id]||!!FZ||redHidden();
   const C=FZ?{p:FZ.base}:afmCentre(f);if(!C)return;const F=f.frame,q=[C.p[0]/F.k+F.x0,C.p[1]/F.k+F.y0],s=1/(scrPerPx()||1),side=(+AFM.scan_um||20)/(f.px_um*F.k),L=12*s;
   const T=pinkHidden()?null:FZ?(FZ.off?(d=>[FZ.base[0]-d[0],FZ.base[1]-d[1]])(offPx(f,FZ.off)):null):AFMOFF[f.id]&&afmPink(f),r=T?[T[0]/F.k+F.x0,T[1]/F.k+F.y0]:null;
   // (2026-11-11c, Avram: the pink cross was hard to see, pink on the pink substrate of graphite chips: each cross over a dark
@@ -2482,14 +2482,14 @@ function ctrNavSync(f,FZ){const ok=!!(f&&f.frame&&!f.manual);$("imgCtrNav").hidd
 function ctrStep(d){const f=IMG.f;if(!f||f.manual||!f.frame)return;
   if(afmFrozen(f)){toast("This list is marked AFM scan complete: its AFM centers stay as scanned. Remove the complete mark (Library › AFM runs) to change them.");return}
   const {H,n,i}=ctrIdx(f),j=i+d;if(j<0||j>=n)return;const pv=CLEANPT[f.id]?CLEANPT[f.id].slice():null;
-  if(!SHOWRED){SHOWRED=true;try{localStorage.setItem("showAfmCenter","1")}catch(e){}}
+  SHOWRED=true;
   setCleanPt(f,H.h[j],true,j);xundoPush(f,"clean",pv);cleanRender();status2(`Flake ${f.rank??f.id}: AFM center position ${j+1} of ${n}.`);if(SCREEN.list)showScreen()}
 $("imgCtrPrev").onclick=()=>ctrStep(-1);$("imgCtrNext").onclick=()=>ctrStep(1);
 // the offset's fields (top of the 100x window): (right, up) µm on the screen; typed values saved on change
 function offSync(){const f=IMG.f,ok=!!(f&&f.frame&&!f.manual);$("imgOffBox").hidden=!ok;if(!ok)setTimeout(rimSync,0);
   const FZ=ok?afmFrozen(f):null;imgHdrSync();
   for(const k of ["imgOffX","imgOffY"])$(k).disabled=!!FZ;   // (Manual AFM offset still shows / hides the pink cross of a complete list)if(!ok)return;   // (2026-11-03i: "AFM was here" stays on: off only by pressing it again)
-  const w=FZ?FZ.off:AFMOFF[f.id],v=w?offScr(neg(w)):null;$("imgOffClr").hidden=!v||!!FZ;const so=$("scrOff");if(so)so.textContent=v?` · Manual offset ${fmtOff(f)}`:"";$("imgOff").setAttribute("aria-pressed",String(OFFPT.on));$("imgRedShow").hidden=!ok;$("imgRedShow").setAttribute("aria-pressed",String(SHOWRED));ctrNavSync(f,FZ);$("imgScanBox").hidden=!ok;if(document.activeElement!==$("imgScanUm"))$("imgScanUm").value=+AFM.scan_um||20;
+  const w=FZ?FZ.off:AFMOFF[f.id],v=w?offScr(neg(w)):null;$("imgOffClr").hidden=!v||!!FZ;const so=$("scrOff");if(so)so.textContent=v?` · Manual offset ${fmtOff(f)}`:"";$("imgOff").setAttribute("aria-pressed",String(OFFPT.on));$("imgRedShow").hidden=!ok;$("imgOffAll").hidden=!ok;$("imgRedShow").setAttribute("aria-pressed",String(SHOWRED));ctrNavSync(f,FZ);$("imgScanBox").hidden=!ok;if(document.activeElement!==$("imgScanUm"))$("imgScanUm").value=+AFM.scan_um||20;
   for(const [k,i] of [["imgOffX",0],["imgOffY",1]]){const el=$(k);if(document.activeElement!==el&&!el.dataset.edit)el.value=v?+v[i].toFixed(1):""}rimSync()}
 // (2026-11-03i) a rim round the picture: red = a click moves the red cross (AFM center), pink = the pink cross (where
 // the AFM was); Alt held swaps them, as Alt + click does; none when a click moves neither (a complete list, measuring, drawing)
@@ -2835,7 +2835,7 @@ $("imgScanUm").addEventListener("input",e=>{if(setScanUm(e.target.value))cleanRe
 $("imgScanUm").addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter"||e.key==="Escape"){e.preventDefault();e.target.blur()}});
 $("imgScanUm").addEventListener("blur",()=>offSync());
 $("imgAfmAdd").onclick=()=>imgAfmAdd();
-$("imgRedShow").onclick=()=>{SHOWRED=!SHOWRED;try{localStorage.setItem("showAfmCenter",SHOWRED?"1":"0")}catch(e){}cleanRender()};$("imgIr").onclick=()=>{if(IMG.mode!=="ir")IMG.noIr=IMG.mode;IMG.mode="ir";IMG.wantIr=true;showImg()};
+$("imgRedShow").onclick=()=>{SHOWRED=!SHOWRED;cleanRender()};$("imgIr").onclick=()=>{if(IMG.mode!=="ir")IMG.noIr=IMG.mode;IMG.mode="ir";IMG.wantIr=true;showImg()};
 $("imgFit").onclick=()=>{IMG.one=false;showImg()};$("imgOne").onclick=()=>{IMG.one=true;showImg()};
 function wrSave(){try{localStorage.setItem("fd_wr",IMG.wr?"1":"0")}catch(e){}}
 $("imgOut").onclick=()=>{IMG.outline=!IMG.outline;showImg()};$("imgTer").onclick=()=>{IMG.ter=!IMG.ter;showImg()};   // (2026-12-08: Outline = the outline only)$("imgWr").onclick=()=>{IMG.wr=!IMG.wr;wrSave();showImg()};
