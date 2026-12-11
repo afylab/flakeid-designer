@@ -285,7 +285,9 @@ dialog::backdrop{background:rgba(10,14,16,.5)}
 #keysList .kr{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:center;padding:7px 2px;border-bottom:1px solid var(--rule);font-size:13.5px}
 #keysList .kr:last-child{border-bottom:0}#keysList h4{margin:14px 0 2px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 #keysList kbd{min-width:20px;text-align:center}.keysb{white-space:nowrap}
-#imgHdr{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:2px 2px 6px;font:700 17px/1.25 var(--sans);color:var(--ink)}#imgHdrList{font:700 17px/1.25 var(--sans);color:var(--ink);background:var(--panel2);border:1px solid var(--accent);border-radius:6px;padding:1px 6px;cursor:pointer}#imgHdr:empty,#imgHdrRun:empty{display:none}#imgHdrPar{font-weight:500;color:var(--muted)}
+/* (2026-12-11) Outline ☐ Edit outline · Terrace ☐ Draw terrace · Wrinkles ☐: always top right of the View window (left of ✕) */
+#imgDrawG{margin-left:auto;flex-wrap:nowrap;gap:8px;font:400 13px/1.2 var(--sans)}#imgDrawG .vtick{display:inline-flex;align-items:center;gap:5px;cursor:pointer;color:var(--ink);white-space:nowrap}#imgDrawG .vtick:has(input:disabled){opacity:.45;cursor:default}#imgDrawG button{white-space:nowrap}#imgDrawG .vtick+button{margin-right:6px}
+#imgHdr{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:2px 52px 6px 2px;font:700 17px/1.25 var(--sans);color:var(--ink)}#imgHdrList{font:700 17px/1.25 var(--sans);color:var(--ink);background:var(--panel2);border:1px solid var(--accent);border-radius:6px;padding:1px 6px;cursor:pointer}#imgHdr:empty,#imgHdrRun:empty{display:none}#imgHdrPar{font-weight:500;color:var(--muted)}
 #imgTools{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center;padding-top:6px;padding-bottom:6px}
 #imgDlg .dlg,#afmDlg .dlg,#afmRunsDlg .dlg,#afm3dDlg .dlg{position:relative}#imgDlg .dhead,#afmDlg .dhead,#afmRunsDlg .dhead,#afm3dDlg .dhead,#fmapDlg .dhead,#afmFilesDlg .dhead,#camDlg .dhead{padding-right:64px}
 #afm3dDlg{width:min(1180px,calc(100vw - 32px));max-height:calc(100vh - 24px)}#afm3dDlg .dlg{max-height:calc(100vh - 26px);overflow:auto}#afm3dDlg .pane{min-width:0}
@@ -637,14 +639,12 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 </dialog>
 <dialog id="imgDlg" aria-label="100x image">
   <div class="dlg">
-    <div id="imgHdr"><b id="imgHdrRun"></b><span id="imgHdrPar"></span><span id="imgHdrAfm" hidden><b></b><select id="imgHdrList" hidden aria-label="AFM list" title="AFM list"></select></span></div>
+    <div id="imgHdr"><b id="imgHdrRun"></b><span id="imgHdrPar"></span><span id="imgHdrAfm" hidden><b></b><select id="imgHdrList" hidden aria-label="AFM list" title="AFM list"></select></span><span class="row imgdraw" id="imgDrawG"><label class="sub vtick" title="The flake's outline (key O)"><input type="checkbox" id="imgOut"> Outline</label><button id="imgOutEdit" aria-pressed="false" title="Correct the flake's outline (its whole edge): drag corners, add or remove them. Saved for everyone using this library; every stack, the flake's size and the exports use it">Edit outline</button><button id="imgOutDraw" aria-pressed="false" title="Draw the flake's outline by hand, as Draw terrace: click its corners, then click the first corner, double-click or press Enter (Backspace: undo a corner, Esc: cancel). Saved as the flake's outline for everyone using this library; every stack, the flake's size and the exports use it">Draw outline</button><label class="sub vtick" title="The terraces: the chosen one (amber), its finer steps and the ones drawn by hand (purple)"><input type="checkbox" id="imgTer"> Terrace</label><button id="imgDraw" aria-pressed="false" title="Draw a terrace by hand: click its corners, then click the first corner, double-click or press Enter (Backspace: undo a corner, Esc: cancel). Saved for everyone using this library, and as examples for the automatic terrace finding">Draw terrace</button><label class="sub vtick" title="Wrinkle / fold lines found by the 100x analysis (off by default; key W; remembered on this computer)"><input type="checkbox" id="imgWr"> Wrinkles</label></span></div>
     <div class="dhead"><b id="imgTitle">100x image</b><div class="row seg">
       <span class="row seg" id="imgAfmV" hidden><button id="imgVOpt" aria-pressed="false" title="The optical picture alone">Optical</button><button id="imgVAfm" aria-pressed="true" title="The optical picture with the flake's AFM picture next to it">Optical+AFM</button></span>
       <span class="row seg" id="imgNavB" hidden><button id="imgPrev" title="The previous flake (key ←), e.g. to change a keep / discard you made by mistake">◀</button><button id="imgNext" title="The next flake (key → or Space)">▶</button></span>
       <button id="imgNat" aria-pressed="true" title="Key 1">Natural</button><button id="imgSg" aria-pressed="false" title="Black and white: the green channel against the terrace, ±4 %, flattened (the scanner's _sg picture; key 2)">B/W green</button><button id="imgC8" aria-pressed="false" title="Colour, each channel against the terrace ±8 % (key 3)">High contrast</button><button id="imgTx10" aria-pressed="false" title="The flake in the chip's 10x scan, where the 10x analysis found it (key 4): scroll to zoom, drag to move, double-click to go back; O shows its 10x outline">10x</button><button id="imgTxOrig" aria-pressed="false" hidden title="The 10x scan as the 10x camera saw it (pressed), instead of in the colours of the 100x pictures (each 10x colour read as a thickness and shown in that thickness's 100x colour). The analysis always uses the original 10x data">Original 10x colours</button><button id="imgDt" aria-pressed="false" title="Equivalent thickness change from the terrace (±1.5 nm): fine terraces (key 5)">Thickness change</button><button id="imgIr" aria-pressed="false" title="The IR camera's picture (stacking domains), laid over this 100x frame (key I)">IR domains</button><button id="imgMos" aria-pressed="false" hidden title="The whole terrace: the scan's mosaic of 100x pictures around this one, at the same scale (key M); zoom out with the mouse wheel or −, drag to move">Whole terrace</button>
       <button id="imgFit" aria-pressed="true">Fit</button><button id="imgOne" aria-pressed="false">1:1</button><span id="imgZbar" class="row seg" hidden><button id="imgZo" title="Zoom out (mouse wheel)">−</button><button id="imgZi" title="Zoom in (mouse wheel)">+</button><button id="imgZw" title="The whole mosaic in the box">Whole</button><button id="imgZ1" title="Back to the 100x picture's scale and place">100 %</button></span>
-      <button id="imgOut" aria-pressed="false" title="The flake's outline (key O)">Outline</button><button id="imgTer" aria-pressed="false" title="The terraces: the chosen one (amber), its finer steps and the ones drawn by hand (purple)">Terrace</button><button id="imgOutEdit" aria-pressed="false" title="Correct the flake's outline (its whole edge): drag corners, add or remove them. Saved for everyone using this library; every stack, the flake's size and the exports use it">Edit outline</button><button id="imgWr" aria-pressed="false" title="Wrinkle / fold lines found by the 100x analysis (off by default; key W; remembered on this computer)">Wrinkles</button>
-      <button id="imgDraw" aria-pressed="false" title="Draw a terrace by hand: click its corners, then click the first corner, double-click or press Enter (Backspace: undo a corner, Esc: cancel). Saved for everyone using this library, and as examples for the automatic terrace finding">Draw terrace</button>
       <span class="row seg" id="imgStars" title="Stars for this flake (keys 8, 9, 0: 1, 2, 3 stars; again to clear)"><button data-star="1" aria-pressed="false">★</button><button data-star="2" aria-pressed="false">★★</button><button data-star="3" aria-pressed="false">★★★</button></span>
       <label class="sub vrsel" title="Turn the flake pictures in the Library and View (clockwise; the stack keeps its own angle), e.g. to see them as at the microscope (Olympus Stream camera: 0°; 180°: as the scan camera saw them). View only: saved positions, angles and exported designs stay in the scan camera's frame.">View ↻ <select data-vrsel aria-label="View rotation"></select></label>
       <label class="sub grdchk" title="Horizontal and vertical lines over the whole picture, one scale-bar length apart (this computer)"><input type="checkbox" id="imgGridOn"> Show grid</label><label class="sub grdchk" title="Long horizontal and vertical lines through the mouse pointer, across the whole picture (this computer)"><input type="checkbox" id="imgCurOn"> Cursor grid</label>
@@ -2313,7 +2313,7 @@ function showImg(){const f=IMG.f,t=IMG.t,F=f.frame;if(!$("imgCopyMenu").hidden&&
   $("imgTx").setAttribute("aria-label",`10x picture of flake ${f.rank} (the chip's 10x scan)`);
   $("imgEl").alt=IMG.mode==="ir"?`IR (stacking-domain) picture of flake ${f.rank}, in the 100x frame`:`${IMG.mode==="c8"?"High-contrast":IMG.mode==="sg"?"Black-and-white green":"Natural"} 100x image of flake ${f.rank}`;
   $("imgNat").setAttribute("aria-pressed",String(IMG.mode==="nat"));$("imgC8").setAttribute("aria-pressed",String(IMG.mode==="c8"));$("imgSg").setAttribute("aria-pressed",String(IMG.mode==="sg"));$("imgDt").setAttribute("aria-pressed",String(IMG.mode==="dt"));$("imgIr").setAttribute("aria-pressed",String(IMG.mode==="ir"));
-  $("imgFit").setAttribute("aria-pressed",String(!IMG.one));$("imgOne").setAttribute("aria-pressed",String(IMG.one));$("imgOut").setAttribute("aria-pressed",String(IMG.outline));$("imgTer").setAttribute("aria-pressed",String(IMG.ter));
+  $("imgFit").setAttribute("aria-pressed",String(!IMG.one));$("imgOne").setAttribute("aria-pressed",String(IMG.one));$("imgOut").checked=!!IMG.outline;$("imgTer").checked=!!IMG.ter;
   layoutImg();
   const fp=p=>{const o=[];for(let i=0;i<p.length;i+=2)o.push((p[i]/F.k+F.x0).toFixed(1)+","+(p[i+1]/F.k+F.y0).toFixed(1));return o.join(" ")};
   $("imgSvg").setAttribute("viewBox",`0 0 ${F.w} ${F.h}`);
@@ -2322,20 +2322,20 @@ function showImg(){const f=IMG.f,t=IMG.t,F=f.frame;if(!$("imgCopyMenu").hidden&&
   if(IMG.ter)$("imgSvg").insertAdjacentHTML("beforeend",f.terraces.filter(o=>o.user&&o.id!==t.id).map(o=>`<polygon points="${fp(o.poly)}" fill="none" stroke="#c77dff" stroke-width="2" stroke-dasharray="6 4"/>`).join(""));
   const AF=f.manual?null:AFMRES[f.id];if(AF&&IMG.outline&&AF.site.px){const s=AF.site,side=(AF.r.scan_um||AF.plan.scan_um||20)/(f.px_um*F.k),cx=s.px[0]/F.k+F.x0,cy=s.px[1]/F.k+F.y0;
     $("imgSvg").insertAdjacentHTML("beforeend",`<rect x="${cx-side/2}" y="${cy-side/2}" width="${side}" height="${side}" fill="none" stroke="#4fe0e0" stroke-width="2.5"><title>AFM scan (${AF.r.scan_um} µm)</title></rect>`)}
-  mosLayout();drawRender();$("imgDraw").disabled=!f.frame||tx;$("imgOutEdit").disabled=!f.frame||tx||!(f.outline||[]).length;if(tx&&OED.on)oedStop();if(tx)tenxShow();
+  mosLayout();drawRender();$("imgDraw").disabled=!f.frame||tx;$("imgOutDraw").disabled=!f.frame||tx;$("imgOutEdit").disabled=!f.frame||tx||!(f.outline||[]).length;if(tx&&OED.on)oedStop();if(tx)tenxShow();
   if(OED.on&&OED.flake!==f.id)oedStop();if(OED.on)oedBar();else if(t.user&&!DRAW.on)drawBarFor(t);else if(!DRAW.on&&!DRAW.form)$("drawBar").hidden=true;
-  $("imgWr").setAttribute("aria-pressed",String(IMG.wr));wrSync();$("imgWr").disabled=!(t.wrinkles&&t.wrinkles.length);
+  $("imgWr").checked=!!IMG.wr;wrSync();$("imgWr").disabled=!(t.wrinkles&&t.wrinkles.length);
   // (2026-10-29: "#n  F045": the place in the list being looked at (Library selection or screening), then the flake)
   {const pos=SCREEN.list?SCREEN.i+1:IMG.nav?IMG.nav.i+1:null,fl=f.rank!=null?"F"+String(f.rank).padStart(3,"0"):(f.name||"");
     $("imgCapL").innerHTML=(pos?`<span class="cappos">#${pos}</span>`:"")+escapeHtml(fl)}
   // (2026-11-05, Avram: "the 100x is always more reliable") the 100x thickness when the terrace has one, else the 10x;
   // (i) says which
   // (2026-11-05g) the (i) shows the thickness's history: the measured value, then every manual change (tsetHist)
-  {const h=t100Of(t),v=h?h.t:t&&t.t!=null?t.t:null;
+  {const h=f.manual?null:t100Of(t),v=f.manual?null:h?h.t:t&&t.t!=null?t.t:null;   // (2026-12-11: imported pictures: no thickness shown)
     $("imgCapC").innerHTML=v!=null?`${+(+v).toFixed(1)} nm<span class="capwrap"><span class="capinfo" tabindex="0" aria-label="${escapeHtml(tsetFirst(t))}">i</span><span class="caphist" role="tooltip">${tsetHist(t)}${h?`<span class="capsw" id="capSw"></span>`:""}</span></span>`:"";
     tsetSync();if(h)capSwatch(f)}
   $("imgAfmDel").hidden=!(IMG.nav&&IMG.nav.afm&&!(AFM.plan&&AFM.plan.scanned));
-  $("imgRev").hidden=false;imgRevSync();$("imgStars").hidden=!!f.manual;imgStarsSync();imgNavSync()}
+  $("imgRev").hidden=!!f.manual;imgRevSync();$("imgStars").hidden=!!f.manual;imgStarsSync();imgNavSync()}   // (2026-12-11: no Keep / Discard for imported pictures)
 // ◀ ▶ (2026-10-29): the previous / next flake of the screening or of the list the window was opened from (keys ← →)
 function imgNavSync(){const on=!!(SCREEN.list||IMG.nav);$("imgNavB").hidden=!on;if(!on)return;
   const i=SCREEN.list?SCREEN.i:IMG.nav.i,n=SCREEN.list?SCREEN.list.length:IMG.nav.tfix?TFIX.list.length:IMG.nav.afm?(IMG.nav.order||AFM.sites).length:RESLIST.length;
@@ -2351,32 +2351,36 @@ function imgRevSync(){$("imgUsed").setAttribute("aria-pressed",String(!!(IMG.f&&
   const dec=IMG.f&&TR[IMG.t.id]?flakeDecision(IMG.f):REVIEW[IMG.t.id];$("imgKeep").setAttribute("aria-pressed",String(dec==="keep"));$("imgDisc").setAttribute("aria-pressed",String(dec==="discard"))}
 // draw a terrace on the 100x picture: corners in the picture's pixels (the svg's viewBox), edges optionally snapped to the
 // flake's crystal directions; saved as the flake's cut-out pixels like the scan's terraces
-const DRAW={on:false,pts:[],hover:null,snap:true,form:false};
+const DRAW={on:false,pts:[],hover:null,snap:true,form:false,kind:"terrace"};   // (kind "outline": Draw outline, from experimental 2026-12-06; on main 2026-12-11)
+function drawBtns(){$("imgDraw").setAttribute("aria-pressed",String(DRAW.on&&DRAW.kind!=="outline"));$("imgOutDraw").setAttribute("aria-pressed",String(DRAW.on&&DRAW.kind==="outline"))}
 function drawPt(e){const sv=$("imgSvg"),m=sv.getScreenCTM();if(!m)return null;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());return [p.x,p.y]}
 function drawSnap(q){const f=IMG.f,P=DRAW.pts;if(!DRAW.snap||f.crystal_deg==null||!P.length)return q;const p=P[P.length-1];const dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy);if(L<3)return q;
   const a=Math.atan2(dy,dx)*180/Math.PI;let best=null;for(let n=-12;n<=12;n++){const c=f.crystal_deg+30*n;const d=((a-c+540)%360)-180;if(Math.abs(d)<=5&&(!best||Math.abs(d)<Math.abs(best[1])))best=[c,d]}
   if(!best)return q;const c=best[0]*Math.PI/180,u=dx*Math.cos(c)+dy*Math.sin(c);return [p[0]+u*Math.cos(c),p[1]+u*Math.sin(c)]}
 function drawRender(){oedRender();const sv=$("imgSvg");sv.classList.toggle("drawing",DRAW.on);const old=sv.querySelector("#drawG");if(old)old.remove();if(!DRAW.on&&!DRAW.form)return;
   const P=DRAW.pts,F=IMG.f.frame;const w=Math.max(F.w,F.h)/700;let h=`<g id="drawG" style="pointer-events:none">`;
-  if(P.length){const pts=P.map(p=>p.join(",")).join(" ");h+=DRAW.form?`<polygon points="${pts}" fill="rgba(199,125,255,.18)" stroke="#c77dff" stroke-width="${2.5*w}"/>`:`<polyline points="${pts}" fill="none" stroke="#c77dff" stroke-width="${2.5*w}"/>`;
+  if(P.length){const pts=P.map(p=>p.join(",")).join(" ");const dc=DRAW.kind==="outline"?"#3fa3e0":"#c77dff";h+=DRAW.form?`<polygon points="${pts}" fill="${DRAW.kind==="outline"?"rgba(63,163,224,.16)":"rgba(199,125,255,.18)"}" stroke="${dc}" stroke-width="${2.5*w}"/>`:`<polyline points="${pts}" fill="none" stroke="${dc}" stroke-width="${2.5*w}"/>`;
     if(DRAW.on&&DRAW.hover){const q=DRAW.hover;h+=`<line x1="${P[P.length-1][0]}" y1="${P[P.length-1][1]}" x2="${q[0]}" y2="${q[1]}" stroke="#c77dff" stroke-width="${1.5*w}" stroke-dasharray="${6*w} ${4*w}"/>`}
     P.forEach((p,i)=>{h+=`<circle cx="${p[0]}" cy="${p[1]}" r="${(i===0&&P.length>2&&DRAW.on?7:4)*w}" fill="${i===0?"#fff":"#c77dff"}" stroke="#c77dff" stroke-width="${1.5*w}"/>`})}
   sv.insertAdjacentHTML("beforeend",h+"</g>")}
-function drawStart(){if(!IMG.f||!IMG.f.frame||IMG.mode==="tenx")return;if(MEAS.on)measStop();if(OED.on)oedStop();DRAW.on=true;setTimeout(rimSync,0);DRAW.form=false;DRAW.pts=[];DRAW.hover=null;$("imgDraw").setAttribute("aria-pressed","true");
+function drawStart(kind){if(!IMG.f||!IMG.f.frame||IMG.mode==="tenx")return;if(MEAS.on)measStop();if(OED.on)oedStop();DRAW.kind=kind==="outline"?"outline":"terrace";DRAW.on=true;setTimeout(rimSync,0);DRAW.form=false;DRAW.pts=[];DRAW.hover=null;drawBtns();
   const can=IMG.f.crystal_deg!=null;const b=$("drawBar");b.hidden=false;   // (2026-12-08: no instructions shown: in the bar's hover title)
-  b.title="Drawing a terrace: click its corners on the picture; click the first corner, double-click or press Enter to close it. Backspace removes the last corner, Esc cancels."+(can?"":" (No crystal directions known for this flake: edges are not snapped.)");
+  b.title=(DRAW.kind==="outline"?"Drawing the flake's outline":"Drawing a terrace")+": click its corners on the picture; click the first corner, double-click or press Enter to close it. Backspace removes the last corner, Esc cancels."+(can?"":" (No crystal directions known for this flake: edges are not snapped.)");
   b.innerHTML=`${can?`<label class="sub" title="Edges along the crystal directions (${IMG.f.crystal_deg.toFixed(1)}° + n×30°, within 5°; hold Alt for a free corner)"><input type="checkbox" id="drawSnap" ${DRAW.snap?"checked":""}> Snap</label>`:""}
     <button id="drawCancel">Cancel</button>`;
   if(can)$("drawSnap").onchange=e=>{DRAW.snap=e.target.checked};$("drawCancel").onclick=drawStop;drawRender()}
-function drawStop(){setTimeout(rimSync,0);DRAW.on=false;DRAW.form=false;DRAW.pts=[];DRAW.hover=null;$("imgDraw").setAttribute("aria-pressed","false");$("drawBar").hidden=true;drawRender();if(IMG.t&&IMG.t.user)drawBarFor(IMG.t)}
-function drawClose(){if(DRAW.pts.length<3){status2("A terrace needs at least three corners.");return}DRAW.on=false;DRAW.form=true;$("imgDraw").setAttribute("aria-pressed","false");drawRender();
+function drawStop(){setTimeout(rimSync,0);DRAW.on=false;DRAW.form=false;DRAW.pts=[];DRAW.hover=null;drawBtns();$("drawBar").hidden=true;drawRender();if(IMG.t&&IMG.t.user)drawBarFor(IMG.t)}
+function drawClose(){if(DRAW.pts.length<3){status2(DRAW.kind==="outline"?"An outline needs at least three corners.":"A terrace needs at least three corners.");return}DRAW.on=false;DRAW.form=true;drawBtns();drawRender();
   const f=IMG.f,F=f.frame,poly=[];DRAW.pts.forEach(p=>{poly.push(+((p[0]-F.x0)*F.k).toFixed(1),+((p[1]-F.y0)*F.k).toFixed(1))});const g=polyGeom(poly,f.px_um);
   const b=$("drawBar");b.hidden=false;b.title="";
+  if(DRAW.kind==="outline"){b.innerHTML=`<span class="sub">${Math.round(g.area)} µm² · ${g.L.toFixed(0)} × ${g.W.toFixed(0)} µm</span>
+    <button class="primary" id="drawSave">Save outline</button><button id="drawRedo">Redraw</button><button id="drawCancel">Cancel</button>`;
+    $("drawCancel").onclick=drawStop;$("drawRedo").onclick=()=>drawStart("outline");$("drawSave").onclick=()=>saveOutline(f,poly,drawStop);return}
   b.innerHTML=`<span class="sub"><b>New terrace</b> · ${Math.round(g.area)} µm² · Ø ${g.d.toFixed(1)} µm · ${g.L.toFixed(0)} × ${g.W.toFixed(0)} µm</span>
     <label class="sub">thickness <input type="number" id="drawT" step="0.1" min="0" value="${IMG.t?IMG.t.t:""}"> nm</label>
     <label class="sub">name <input type="text" id="drawNote" placeholder="e.g. clean region"></label>
     <button class="primary" id="drawSave">Save terrace</button><button id="drawRedo">Redraw</button><button id="drawCancel">Cancel</button>`;
-  $("drawT").focus();$("drawCancel").onclick=drawStop;$("drawRedo").onclick=drawStart;
+  $("drawT").focus();$("drawCancel").onclick=drawStop;$("drawRedo").onclick=()=>drawStart("terrace");
   $("drawSave").onclick=async()=>{const t=parseFloat($("drawT").value);if(!(t>0)){status2("Enter the terrace's thickness (nm).");$("drawT").focus();return}
     const id=`${f.id}.u${Date.now().toString(36)}`.replace(/[^A-Za-z0-9_.~:@+-]/g,"_");
     const doc={flake:f.id,run:f.run||null,scan:f.scan,poly,t,note:$("drawNote").value.trim(),created:Date.now(),method:"drawn",image:IMG.mode,
@@ -2396,7 +2400,8 @@ function drawBarFor(t,offerUse){const b=$("drawBar");b.title="";const L=layers[s
   $("drawDel").onclick=e=>{if(e.target.dataset.sure!=="1"){const used=layers.some(K=>K.tid===t.id);e.target.dataset.sure="1";e.target.textContent=used?"Delete (a layer uses it)? Click again":"Click again to delete";return}
     delete DRAWN[t.id];if(db)db.collection("terraces").doc(t.id).delete().catch(()=>{});else{try{localStorage.setItem("vdw:drawn",JSON.stringify(DRAWN))}catch(err){}}
     const main=IMG.f.terraces.find(o=>!o.user)||IMG.f.terraces[0];IMG.t=main;b.hidden=true;applyDrawn(true);status2("Drawn terrace deleted.")}}
-$("imgDraw").onclick=()=>DRAW.on?drawStop():drawStart();
+$("imgDraw").onclick=()=>DRAW.on&&DRAW.kind!=="outline"?drawStop():drawStart("terrace");
+$("imgOutDraw").onclick=()=>DRAW.on&&DRAW.kind==="outline"?drawStop():drawStart("outline");
 // (2026-11-27) Edit outline (100x window): the flake's whole edge corrected by hand.  Corners in the picture's pixels
 // while editing (the svg's units), saved in the cut-out's pixels like f.outline; the scan's outline simplified to
 // corners every ~0.3 µm of deviation to start from (few enough to drag)
@@ -2417,11 +2422,14 @@ function oedRender(){const sv=$("imgSvg"),old=sv&&sv.querySelector("#oedG");if(o
   sv.insertAdjacentHTML("beforeend",`<g id="oedG" style="pointer-events:none"><polygon points="${P.map(p=>p.join(",")).join(" ")}" fill="rgba(63,163,224,.12)" stroke="#3fa3e0" stroke-width="${2.5*w}"/>${P.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${4.5*w}" fill="#fff" stroke="#3fa3e0" stroke-width="${1.5*w}"/>`).join("")}</g>`)}
 function oedHit(q){const tol=oedTol();let bk=-1,bd=tol;OED.pts.forEach((p,i)=>{const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d<bd){bd=d;bk=i}});if(bk>=0)return {corner:bk};
   let be=-1,ed=tol*0.8;const P=OED.pts;for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length],d=segDist(q[0],q[1],a[0],a[1],c[0],c[1]);if(d<ed){ed=d;be=i}}return be>=0?{edge:be}:null}
-async function oedSave(){const f=IMG.f;if(OED.pts.length<3){status2("An outline needs at least three corners.");return}const F=f.frame,poly=oedPoly(),g=polyGeom(poly,f.px_um),old=OUTL[f.id];
+async function oedSave(){const f=IMG.f;if(OED.pts.length<3){status2("An outline needs at least three corners.");return}return saveOutline(f,oedPoly(),oedStop)}
+// the flake's outline saved (Edit outline, Draw outline): for everyone using this library ("terraces" collection, kind outline);
+// stop: closes the tool once the outline is in place
+async function saveOutline(f,poly,stop){const F=f.frame,g=polyGeom(poly,f.px_um),old=OUTL[f.id];
   const id=(old&&old._id)||`${f.id}.outline`.replace(/[^A-Za-z0-9_.~:@+-]/g,"_");
   const doc={kind:"outline",flake:f.id,run:f.run||null,scan:f.scan,outline:poly,created:Date.now(),by:(LOCAL&&LOCAL.user)||null,px_um:f.px_um,
     frame:{w:F.w,h:F.h,x0:F.x0,y0:F.y0,k:F.k},area_um2:+g.area.toFixed(1),scan_area_um2:f.outline0?(f.size0||{}).area??null:f.area??null};
-  OUTL[f.id]=Object.assign({_id:id},doc);applyDrawn(false);oedStop();
+  OUTL[f.id]=Object.assign({_id:id},doc);applyDrawn(false);if(stop)stop();
   try{if(db)await db.collection("terraces").doc(id).set(doc);else localStorage.setItem("vdw:outl",JSON.stringify(OUTL))}
   catch(e){if(old)OUTL[f.id]=old;else delete OUTL[f.id];applyDrawn(true);status2("Could not save the outline: "+(e.message||e.code));return}
   applyDrawn(true);status2(`Outline saved (${Math.round(g.area)} µm²): every stack, the flake's size and the exports use it.`)}
@@ -2595,7 +2603,8 @@ let THKSEQ=0;
 // another flake: the previous flake's reading goes at once (and any reading of it still under way is dropped); the
 // cursor reads the new flake where the pointer is, once its picture is in
 async function thkPrep(){const f=IMG.f,info=$("imgThkInfo");if(THK.shownF!==f){THK.shownF=f;THKSEQ++;thkTip(null,null)}
-  $("imgThk").setAttribute("aria-pressed",String(THK.on));info.hidden=!THK.on;if(!THK.on||!f)return;
+  const man=!!(f&&f.manual);$("imgThk").style.display=man?"none":"";$("imgThkSet").style.display=man?"none":"";   // (2026-12-11: no Thickness cursor on imported pictures)
+  $("imgThk").setAttribute("aria-pressed",String(THK.on));info.hidden=!THK.on||man;if(!THK.on||!f||man)return;
   const u=thkUrl(f);if(!u){info.textContent="Thickness: no 100x picture of the scan for this flake";return}
   if(!THK.data[u]){info.textContent="";
     THK.data[u]=fetch(u).then(r=>r.json()).catch(e=>({error:String(e)}))}
@@ -2605,7 +2614,7 @@ async function thkPrep(){const f=IMG.f,info=$("imgThkInfo");if(THK.shownF!==f){T
   info.textContent="";info.hidden=true;
   $("imgThk").title=`${$("imgThk").dataset.t0||($("imgThk").dataset.t0=$("imgThk").title)}\n${d.calibrated==="run"?"This run's":"The default (no run calibration yet)"} 100x oxide ${d.oxide_nm} nm (chip ${d.chip_oxide_nm} ${d.shift>=0?"+":"−"} ${Math.abs(d.shift)} nm) · average over ${(2*THK.R+1)*(d.px_um||0.114)>0?((2*THK.R+1)*(d.px_um||0.114)).toFixed(1):"?"} µm\nSubstrate colour from ${d.sub_from==="frame"?"this picture's bare SiO₂":"the material's default (no bare SiO₂ found in this picture)"}; ${d.file}`;
   thkPic(d.img);if(d.mos)thkPic(d.mos);thkAgain()}
-function thkAgain(){if(!THK.on||!THK.ptr||!IMG.f||IMG.mode==="tenx")return;const q=drawPt(THK.ptr);if(!q)return;
+function thkAgain(){if(!THK.on||!THK.ptr||!IMG.f||IMG.f.manual||IMG.mode==="tenx")return;const q=drawPt(THK.ptr);if(!q)return;
   const n=++THKSEQ,f=IMG.f;thkRead(q).then(r=>{if(n===THKSEQ&&IMG.f===f&&THK.ptr)thkTip(THK.ptr,r)})}
 // (2026-11-05u) few-layer graphite, as flakeid.thick100.layers_of ((2026-11-12) all three channels, equally): thin when
 // the best fit is at most L.tmax; then the whole-layer thickness whose R G B colour is nearest (null: thicker, or not graphite)
@@ -2629,7 +2638,7 @@ function thkTip(e,r){let el=$("thkTip");if(!r||r.out){if(el)el.remove();return}
   const sub=Math.hypot(...r.c)<0.05,g=r.material==="graphite",fmt=t=>`${t.toFixed(g&&t<10?2:1)} nm`;
   el.innerHTML=sub?`substrate (bare SiO₂)`:`${fmt(r.t)}${r.alts.length?`<span class="s">also fits ${r.alts.slice(0,2).map(fmt).join(", ")}</span>`:""}${r.poor?`<span class="s w">the colour fits no thickness well (residue, an edge, a step)</span>`:""}`;
   const W=innerWidth,H=innerHeight,b=el.getBoundingClientRect();el.style.left=Math.min(W-b.width-6,e.clientX+16)+"px";el.style.top=Math.min(H-b.height-6,e.clientY+18)+"px"}
-$("imgWrap").addEventListener("pointermove",async e=>{THK.ptr={clientX:e.clientX,clientY:e.clientY};if(!THK.on||!IMG.f||IMG.mode==="tenx"){thkTip(e,null);return}const q=drawPt(e);if(!q)return;
+$("imgWrap").addEventListener("pointermove",async e=>{THK.ptr={clientX:e.clientX,clientY:e.clientY};if(!THK.on||!IMG.f||IMG.f.manual||IMG.mode==="tenx"){thkTip(e,null);return}const q=drawPt(e);if(!q)return;
   const n=++THKSEQ,f=IMG.f,r=await thkRead(q);if(n!==THKSEQ||IMG.f!==f)return;thkTip(e,r)},{passive:true});
 $("imgWrap").addEventListener("pointerleave",()=>{THK.ptr=null;THKSEQ++;thkTip(null,null)});
 // ---- (2026-11-05g, Avram) "Copy file path or image": the 100x picture's files in the run's folder (GET
@@ -2829,7 +2838,7 @@ $("imgSvg").addEventListener("mousemove",e=>{if(!DRAW.on||!DRAW.pts.length)retur
 document.addEventListener("keydown",e=>{if(!DRAW.on||!$("imgDlg").open)return;if(["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName)&&e.key!=="Escape")return;
   if(e.key==="Enter"){e.preventDefault();drawClose()}else if(e.key==="Escape"){e.preventDefault();e.stopPropagation();drawStop()}
   else if(e.key==="Backspace"){e.preventDefault();DRAW.pts.pop();drawRender()}},true);
-$("imgDlg").addEventListener("close",()=>{DRAW.on=false;DRAW.form=false;DRAW.pts=[];$("imgDraw").setAttribute("aria-pressed","false");$("drawBar").hidden=true});
+$("imgDlg").addEventListener("close",()=>{DRAW.on=false;DRAW.form=false;DRAW.pts=[];drawBtns();$("drawBar").hidden=true});
 $("imgNat").onclick=()=>{IMG.mode="nat";IMG.wantIr=false;IMG.wantMos=false;showImg()};$("imgDt").onclick=()=>{IMG.mode="dt";IMG.wantIr=false;showImg()};$("imgC8").onclick=()=>{IMG.mode="c8";IMG.wantIr=false;showImg()};$("imgSg").onclick=()=>{IMG.mode="sg";IMG.wantIr=false;IMG.wantMos=false;showImg()};
 $("imgScanUm").addEventListener("input",e=>{if(setScanUm(e.target.value))cleanRender()});
 $("imgScanUm").addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter"||e.key==="Escape"){e.preventDefault();e.target.blur()}});
@@ -2838,7 +2847,7 @@ $("imgAfmAdd").onclick=()=>imgAfmAdd();
 $("imgRedShow").onclick=()=>{SHOWRED=!SHOWRED;cleanRender()};$("imgIr").onclick=()=>{if(IMG.mode!=="ir")IMG.noIr=IMG.mode;IMG.mode="ir";IMG.wantIr=true;showImg()};
 $("imgFit").onclick=()=>{IMG.one=false;showImg()};$("imgOne").onclick=()=>{IMG.one=true;showImg()};
 function wrSave(){try{localStorage.setItem("fd_wr",IMG.wr?"1":"0")}catch(e){}}
-$("imgOut").onclick=()=>{IMG.outline=!IMG.outline;showImg()};$("imgTer").onclick=()=>{IMG.ter=!IMG.ter;showImg()};   // (2026-12-08: Outline = the outline only)$("imgWr").onclick=()=>{IMG.wr=!IMG.wr;wrSave();showImg()};
+$("imgOut").onchange=e=>{IMG.outline=e.target.checked;e.target.blur();showImg()};$("imgTer").onchange=e=>{IMG.ter=e.target.checked;e.target.blur();showImg()};$("imgWr").onchange=e=>{IMG.wr=e.target.checked;e.target.blur();wrSave();showImg()};   // (blur: the keys O, W, … work again at once; 2026-12-08: Outline = the outline only)
 // ---- screening: step through a run's flakes in this window with the keyboard and keep / discard each (whole flake)
 const SCREEN={list:null,i:0,title:"",all:null,only:true};
 try{SCREEN.only=localStorage.getItem("screenUnscreenedOnly")!=="0"}catch(e){}
@@ -3205,7 +3214,7 @@ document.addEventListener("keydown",e=>{if(!$("imgDlg").open||e.metaKey||e.ctrlK
   else if(k==="c"||k==="C"){IMG.wantIr=false;IMG.mode=IMG.mode==="c8"||!IMG.f.img_c8?"nat":"c8";showImg()}
   else if((k==="i"||k==="I")&&(IMG.f.img_ir||IMG.mode==="ir")){if(IMG.mode==="ir"){IMG.mode=IMG.noIr||"nat";IMG.wantIr=false}else{IMG.noIr=IMG.mode;IMG.mode="ir";IMG.wantIr=true}showImg()}
   else if(k==="r"||k==="R"){if(MEAS.on)measStop();else measStart()}
-  else if(k==="t"||k==="T")$("imgThk").click()
+  else if((k==="t"||k==="T")&&!(IMG.f&&IMG.f.manual))$("imgThk").click()
   else if(k==="y"||k==="Y")$("imgThkSet").click()
   else if((k==="8"||k==="9"||k==="0")&&IMG.f){setStars(IMG.f,k==="8"?1:k==="9"?2:3)}
   else if(k==="o"||k==="O"){IMG.outline=!IMG.outline;showImg()}else if((k==="w"||k==="W")&&!$("imgWr").disabled){IMG.wr=!IMG.wr;wrSave();showImg()}
@@ -3271,7 +3280,7 @@ function offerScreening(){const el=$("newRuns");if(!el||!CAT)return;if(db&&!SEEN
     return `<span><b>${escapeHtml(R.title||r)}</b> loaded: ${n} flakes</span><button class="primary" data-scr="${escapeHtml(r)}">Screen them</button>`}).join("")+`<button id="newLater">Later</button>`;
   el.hidden=false;el.querySelectorAll("[data-scr]").forEach(b=>b.onclick=()=>{const r=b.dataset.scr;markSeen([r]);offerScreening();startScreen(runFlakes(r),(RUNS[r]&&RUNS[r].title)||r)});
   $("newLater").onclick=()=>{markSeen(runs);el.hidden=true}}
-const imgDecide=v=>{if(IMG.f&&!IMG.f.manual&&TR[IMG.t&&IMG.t.id]){flakeReview(IMG.f,v);showImg()}else if(IMG.t){setReview(IMG.t,v);showImg()}listRefresh()};
+const imgDecide=v=>{if(IMG.f&&IMG.f.manual)return;if(IMG.f&&!IMG.f.manual&&TR[IMG.t&&IMG.t.id]){flakeReview(IMG.f,v);showImg()}else if(IMG.t){setReview(IMG.t,v);showImg()}listRefresh()};
 $("imgKeep").onclick=()=>SCREEN.list?screenDecide(scrDec(SCREEN.list[SCREEN.i])==="keep"?null:"keep"):imgDecide("keep");
 $("imgDisc").onclick=()=>SCREEN.list?screenDecide(scrDec(SCREEN.list[SCREEN.i])==="discard"?null:"discard"):imgDecide("discard");
 $("imgUsed").onclick=()=>usedKey();
