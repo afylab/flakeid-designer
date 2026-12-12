@@ -292,7 +292,8 @@ dialog::backdrop{background:rgba(10,14,16,.5)}
 #imgDlg .dlg,#afmDlg .dlg,#afmRunsDlg .dlg,#afm3dDlg .dlg{position:relative}#imgDlg .dhead,#afmDlg .dhead,#afmRunsDlg .dhead,#afm3dDlg .dhead,#fmapDlg .dhead,#afmFilesDlg .dhead,#camDlg .dhead{padding-right:64px}
 #afm3dDlg{width:min(1180px,calc(100vw - 32px));max-height:calc(100vh - 24px)}#afm3dDlg .dlg{max-height:calc(100vh - 26px);overflow:auto}#afm3dDlg .pane{min-width:0}
 #afm3dCan{position:static;inset:auto;display:block;margin:0 auto;width:min(100%,calc((100vh - 290px) * 1100 / 640));height:auto;aspect-ratio:1100 / 640;background:#05070b;border-radius:8px;cursor:grab;touch-action:none}
-.okbtn{background:#1f9d55;border-color:#1f9d55;color:#fff;font-weight:700;font-size:16px;padding:10px 34px}.okbtn:hover{background:#23b35f}.xclose{position:absolute;top:8px;right:10px;width:34px;height:34px;padding:0;border-radius:50%;font-size:18px;line-height:1;display:grid;place-items:center;z-index:5}
+.okbtn{background:#1f9d55;border-color:#1f9d55;color:#fff;font-weight:700;font-size:16px;padding:10px 34px}.okbtn:hover{background:#23b35f}dialog>.dlg{position:relative}.dhead:has(.xclose){padding-right:64px}   /* (2026-12-12e) every window: ✕ top right instead of Close */
+.xclose{position:absolute;top:8px;right:10px;width:34px;height:34px;padding:0;border-radius:50%;font-size:18px;line-height:1;display:grid;place-items:center;z-index:5}
 #imgCap{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;margin:0 auto;padding:8px 2px 4px;font:700 19px/1.2 var(--sans);color:#e4ebec}#imgCapC{font-size:21px}#imgCapR{justify-self:end;display:flex;justify-content:flex-end;min-width:0;width:100%;padding-left:12px}#imgNote{font:400 13px/1.3 var(--sans);width:min(300px,100%);padding:4px 8px;border-radius:6px;border:1px solid rgba(228,235,236,.3);background:rgba(255,255,255,.07);color:#e4ebec;text-overflow:ellipsis}#imgNote::placeholder{color:rgba(228,235,236,.55)}#imgNote:focus{outline:none;border-color:var(--accent);background:rgba(255,255,255,.12)}#imgNote.has{border-color:rgba(245,179,1,.75)}#imgCapC .capinfo{display:inline-grid;place-items:center;width:17px;height:17px;margin-left:7px;vertical-align:3px;border:1.5px solid var(--muted);border-radius:50%;color:var(--muted);font:italic 700 11px/1 Georgia,serif;cursor:help}#imgThkVal{width:76px;margin-left:4px}#imgCopyW{position:relative;display:inline-block}#imgCopyMenu{position:absolute;right:0;top:calc(100% + 4px)}.copymenu{z-index:30;background:var(--panel);color:var(--ink);border:1px solid var(--rule);border-radius:8px;padding:6px 8px;box-shadow:0 8px 24px rgba(0,0,0,.22);white-space:nowrap}.copymenu table{border-collapse:collapse;font-size:12px}.copymenu th{font-weight:600;color:var(--muted);padding:2px 6px;text-align:center}.copymenu td{padding:2px 6px}.copymenu td.k{text-align:left;padding-right:12px}.copymenu tr.cur td.k{font-weight:700;color:var(--accent,#4fc3b8)}.copymenu button{font-size:11px;padding:1px 8px}#cardCopyMenu{position:fixed}.cardcopy{font-size:12px;padding:2px 8px;margin-right:6px}#imgCapC .capwrap{position:relative;display:inline-block}#imgCapC .caphist{display:none;position:absolute;left:50%;top:calc(100% + 6px);transform:translateX(-50%);z-index:20;background:#141a1c;border:1px solid var(--line,#334);border-radius:6px;padding:6px 8px;font:400 12px/1.4 var(--sans);color:#e4ebec;white-space:nowrap;box-shadow:0 4px 14px #0008}#imgCapC .capwrap:hover .caphist,#imgCapC .capwrap:focus-within .caphist{display:block}#imgCapC .capsw{display:flex;align-items:center;gap:6px;margin-top:6px;padding-top:6px;border-top:1px solid #fff2}#imgCapC .capsw .sw{width:22px;height:22px;border-radius:3px;border:1px solid #fff6;display:inline-block}#imgCapC .capsw .sw+.sw,#imgCapC .capsw .sw:nth-of-type(2){margin-left:8px}#imgCapC .caphist td{padding:1px 8px 1px 0;text-align:left}#imgCapC .caphist td.v{text-align:right;font-weight:700}#imgCapC .caphist tr.now td{color:var(--accent,#4fc3b8)}#imgCapL .cappos{color:var(--accent,#4fc3b8);margin-right:14px}
 .fcount{font:700 18px var(--sans);color:var(--accent,#4fc3b8);padding:0 6px;white-space:nowrap}
 .dangerbtn{background:#c62828!important;border-color:#c62828!important;color:#fff!important;font-weight:600}.dangerbtn:hover{background:#e53935!important}
@@ -632,7 +633,7 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 
 <dialog id="chipDlg">
   <div class="dlg" style="grid-template-rows:auto auto minmax(0,1fr)">
-    <div class="dhead"><b id="chipTitle">Chip overview</b><div class="row"><label class="sub vrsel" title="Turn the stack (clockwise; the Library and View pictures keep their own angle), e.g. to see them as at the microscope (Olympus Stream camera: 0°; 180°: as the scan camera saw them). View only: saved positions, angles and exported designs stay in the scan camera's frame.">View ↻ <select data-vrsel="stack" aria-label="View rotation"></select></label><span data-chiporislot="0"></span><button id="chipFlake">Zoom to flake</button><button id="chipAll">Whole chip</button><button id="chipClose">Close</button></div></div>
+    <div class="dhead"><b id="chipTitle">Chip overview</b><div class="row"><label class="sub vrsel" title="Turn the stack (clockwise; the Library and View pictures keep their own angle), e.g. to see them as at the microscope (Olympus Stream camera: 0°; 180°: as the scan camera saw them). View only: saved positions, angles and exported designs stay in the scan camera's frame.">View ↻ <select data-vrsel="stack" aria-label="View rotation"></select></label><span data-chiporislot="0"></span><button id="chipFlake">Zoom to flake</button><button id="chipAll">Whole chip</button><button id="chipClose" class="xclose" title="Close (Esc)" aria-label="Close">✕</button></div></div>
     <div class="dfilters" id="chipInfo"></div>
     <div style="position:relative;min-height:60vh;background:var(--canvas)"><canvas id="chipCv"></canvas>
       <div class="hud"><i id="chipBar"></i><span id="chipBarL"></span></div></div>
@@ -664,7 +665,7 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
     <div style="padding:8px 12px 12px"><canvas id="fmapCv" width="1600" height="900" style="position:static;display:block;width:min(100%,calc((100vh - 140px) * 16 / 9));height:auto;margin:0 auto;border-radius:6px;background:var(--canvas);cursor:grab;touch-action:none"></canvas></div></div>
 </dialog>
 <dialog id="keysDlg" aria-label="Keyboard shortcuts">
-  <div class="dlg" style="width:100%"><div class="dhead"><b>Keyboard shortcuts</b><button id="keysClose">Close</button></div><div id="keysList"></div></div>
+  <div class="dlg" style="width:100%"><div class="dhead"><b>Keyboard shortcuts</b><button id="keysClose" class="xclose" title="Close (Esc)" aria-label="Close">✕</button></div><div id="keysList"></div></div>
 </dialog>
 <dialog id="pickDlg" aria-label="Layer picked up">
   <div class="dlg">
@@ -689,7 +690,7 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 </dialog>
 <dialog id="manDlg" aria-label="Import a flake">
   <div class="dlg" style="grid-template-rows:auto minmax(0,1fr)">
-    <div class="dhead"><b id="manTitle">Import a flake</b><div class="row"><button id="manSave" class="primary">Save flake</button><button id="manClose">Close</button></div></div>
+    <div class="dhead"><b id="manTitle">Import a flake</b><div class="row"><button id="manSave" class="primary">Save flake</button><button id="manClose" class="xclose" title="Close (Esc)" aria-label="Close">✕</button></div></div>
     <div class="manbody">
       <div class="mancv"><canvas id="manCv" width="760" height="560" aria-label="The flake's picture: click its corners to draw the outline"></canvas>
         <div class="sub" id="manHint">Choose the flake's picture.</div></div>
@@ -766,7 +767,7 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 </dialog>
 <dialog id="ctxDlg" aria-label="Context picture">
   <div class="dlg" style="grid-template-rows:auto minmax(0,1fr)">
-    <div class="dhead"><b id="ctxTitle">Where the flake is</b><button id="ctxClose">Close</button></div>
+    <div class="dhead"><b id="ctxTitle">Where the flake is</b><button id="ctxClose" class="xclose" title="Close (Esc)" aria-label="Close">✕</button></div>
     <div style="padding:10px;overflow:auto;text-align:center"><div id="ctxBox" style="position:relative;display:inline-block;max-width:100%"><img id="ctxImg" alt="Context picture" style="max-width:100%;max-height:72vh;display:block"><span id="ctxMark" class="ctxmark"></span></div>
       <div class="sub" id="ctxInfo"></div></div>
   </div>
@@ -779,7 +780,7 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 </dialog>
 <dialog id="calDlg" aria-label="Calibrate from marks">
   <div class="dlg">
-    <div class="dhead"><b>Calibrate from marks</b><button id="calClose">Close</button></div>
+    <div class="dhead"><b>Calibrate from marks</b><button id="calClose" class="xclose" title="Close (Esc)" aria-label="Close">✕</button></div>
     <div class="pane">
       <div id="calTxt" class="sub" style="font-size:13px;line-height:1.5"></div>
       <img id="calImg" alt="The live picture with the chip's layout drawn in green and the marks used circled in red" hidden style="max-width:100%;max-height:52vh;border-radius:6px;border:1px solid var(--rule)">
@@ -790,7 +791,7 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 </dialog>
 <dialog id="impDlg" aria-label="Import a design">
   <div class="dlg">
-    <div class="dhead"><b>Import a design</b><button id="impClose">Close</button></div>
+    <div class="dhead"><b>Import a design</b><button id="impClose" class="xclose" title="Close (Esc)" aria-label="Close">✕</button></div>
     <div class="dfilters"><span class="sub">Paste a design (from Claude, or copied from this page), or open a .json file. Layers are listed bottom first; layers without positions are auto-aligned.</span></div>
     <div class="pane">
       <textarea id="impText" rows="12" style="width:100%;font-family:var(--mono);font-size:12px" placeholder='{"name": "dual-gated BLG", "layers": [{"terrace_id": "..."}, {"terrace_id": "...", "assumed_t_nm": 30}]}'></textarea>
@@ -798,15 +799,15 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
     </div>
   </div>
 </dialog>
-<dialog id="updDlg" aria-label="Update the designer">
-  <div class="dlg" style="width:min(760px,calc(100vw - 32px))">
-    <div class="dhead"><b>Update the designer</b><button id="updClose">Close</button></div>
+<dialog id="updDlg" aria-label="Update the designer" style="width:min(760px,calc(100vw - 32px))">
+  <div class="dlg">
+    <div class="dhead"><b>Update the designer</b><button id="updClose" class="xclose" title="Close (Esc)" aria-label="Close">✕</button></div>
     <div class="pane" id="updBody" style="display:grid;gap:10px;align-content:start;overflow:auto"></div>
   </div>
 </dialog>
 <dialog id="runDlg" aria-label="Scan results">
   <div class="dlg">
-    <div class="dhead"><b>Scan results in the designer</b><button id="runClose">Close</button></div>
+    <div class="dhead"><b>Scan results in the designer</b><button id="runClose" class="xclose" title="Close (Esc)" aria-label="Close">✕</button></div>
     <div class="dfilters">
       <div id="runAddRow" hidden><button id="runAddBig" class="primary" title="Add a run from any folder">＋ Add run</button><span id="recentW"><button id="runRecentBtn" aria-haspopup="true" aria-expanded="false" title="Runs you viewed lately on this computer, in any folder: Add run puts one in the list below">Recent runs ▾</button><div id="runRecentMenu" class="recmenu" hidden></div></span></div>
       <input type="search" id="runFind" placeholder="Search run name" autocomplete="off" spellcheck="false" aria-label="Search run name" title="Runs whose name or folder contains this (e.g. GR14 or run_3); Esc clears it" hidden>
@@ -822,7 +823,7 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 </dialog>
 <dialog id="offDlg" aria-label="Stacks on this computer">
   <div class="dlg">
-    <div class="dhead"><b>Stacks on this computer (offline)</b><button id="offClose">Close</button></div>
+    <div class="dhead"><b>Stacks on this computer (offline)</b><button id="offClose" class="xclose" title="Close (Esc)" aria-label="Close">✕</button></div>
     <div class="dfilters">
       <label class="sub" title="Every stack that is not finished (plan or stacking), and every stack opened here in the last 30 days, is copied to this computer while the drive is reachable"><input type="checkbox" id="offAuto"> Keep my active stacks offline automatically</label>
       <span class="row"><button id="offSync" title="Upload the changes made on this computer now (when the drive is reachable)">Upload now</button><button id="offRefresh" title="Copy the kept stacks again now (only what changed is read from the drive)">Refresh copies</button></span>
@@ -833,7 +834,7 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 </dialog>
 <dialog id="klDlg" aria-label="Export to KLayout">
   <div class="dlg">
-    <div class="dhead"><b>Export to KLayout</b><button id="klClose">Close</button></div>
+    <div class="dhead"><b>Export to KLayout</b><button id="klClose" class="xclose" title="Close (Esc)" aria-label="Close">✕</button></div>
     <div class="dfilters"><span class="sub">Finds the alignment marks in microscope pictures of a finished device, places the pictures on the chip layout and writes a KLayout session (.lys) and layout (.gds) with them aligned.</span>
       <span class="status err" id="klPkg" role="alert"></span></div>
     <div class="pane">
@@ -867,7 +868,7 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 </dialog>
 <dialog id="dlg">
   <div class="dlg">
-    <div class="dhead"><b id="dtitle">Add a layer</b><label class="showsel">Show <select id="fRev" data-v="kept"><option value="every" title="Every flake, discarded ones too">all</option><option value="kept" selected>kept</option><option value="discarded" title="Discarded by a person">discarded</option><option value="autodisc" title="Rejected by the 100x screening, no one has kept it yet">automatically discarded</option><option value="afmkept">AFM screened and kept</option><option value="afmdisc">AFM screened and discarded</option><option value="used">used</option><option value="unscreened" title="No keep / discard, used or stars yet">not screened</option></select></label><span class="dright"><button id="fReset" title="Clear every filter below (Stars, Flake #, Material, Thickness, Inscribed Ø, Area, Scan, no warnings, show flakes already used); Show, Sort and the display ticks stay">Reset filters</button><span id="noteFindW"><input type="search" id="noteFind" placeholder="Search comments" autocomplete="off" spellcheck="false" aria-label="Search flake comments" title="The comments on every flake of this user's runs (ticked or not, whatever the filters below); click one to open the flake; Esc clears"><div id="noteFindRes" class="recmenu" role="listbox" hidden></div></span><button id="dclose">Close</button></span></div>
+    <div class="dhead"><b id="dtitle">Add a layer</b><label class="showsel">Show <select id="fRev" data-v="kept"><option value="every" title="Every flake, discarded ones too">all</option><option value="kept" selected>kept</option><option value="discarded" title="Discarded by a person">discarded</option><option value="autodisc" title="Rejected by the 100x screening, no one has kept it yet">automatically discarded</option><option value="afmkept">AFM screened and kept</option><option value="afmdisc">AFM screened and discarded</option><option value="used">used</option><option value="unscreened" title="No keep / discard, used or stars yet">not screened</option></select></label><span class="dright"><button id="fReset" title="Clear every filter below (Stars, Flake #, Material, Thickness, Inscribed Ø, Area, Scan, no warnings, show flakes already used); Show, Sort and the display ticks stay">Reset filters</button><span id="noteFindW"><input type="search" id="noteFind" placeholder="Search comments" autocomplete="off" spellcheck="false" aria-label="Search flake comments" title="The comments on every flake of this user's runs (ticked or not, whatever the filters below); click one to open the flake; Esc clears"><div id="noteFindRes" class="recmenu" role="listbox" hidden></div></span><button id="dclose" class="xclose" title="Close (Esc)" aria-label="Close">✕</button></span></div>
     <div class="dfilters">
       <label class="showsel" title="Your 1–3 star ratings (keys 8, 9, 0 in the 100x picture and the screening)">Stars <select id="fStar"><option value="any" selected>any</option><option value="1">★ (1 star)</option><option value="2">★★ (2 stars)</option><option value="3">★★★ (3 stars)</option><option value="some">any stars</option><option value="none">no stars</option></select></label>
       <span id="fCount" class="fcount"></span><button id="fMapBtn" title="The flakes shown here on the chip's 10x scan: a red dot at each, #n (the place in this list) and the flake number; scroll to zoom, drag to move, double-click for the whole chip, click a dot to open the flake">Chip map</button><label class="showsel" style="margin-left:auto" title="Type a flake number (or several: 30, 41 or F030). While something is typed, every flake with that number is shown whatever the other filters say (only Scan still applies); Esc or ✕ clears it">Flake # <input type="search" id="fFind" placeholder="e.g. 30" autocomplete="off" style="width:120px"></label><span aria-hidden="true" style="flex-basis:100%;height:0"></span><button id="tfixBtn" hidden title="Flakes whose 10x and 100x thickness differ by more than 10 %: the 100x one is used (cards, sorting, the thickness filter, the flake's other terraces) unless you choose the 10x one (A: 10x, B: 100x)"></button>
@@ -6170,9 +6171,9 @@ async function offPost(url,body){const r=await fetch(url,{method:"POST",headers:
 // (2026-11-27c) the saves that cannot be written: each with its reason; Discard (two clicks) keeps a copy (this
 // computer's outbox_discarded.jsonl, or this browser's storage) and takes it off the list
 function stuckDlg(){const r=OFFST||{},st=(r.outbox&&r.outbox.stuck)||[],rj=(localDb_&&localDb_.rejected)?localDb_.rejected():[];
-  let d=$("stuckDlg");if(!d){document.body.insertAdjacentHTML("beforeend",`<dialog id="stuckDlg" style="max-width:min(760px,calc(100vw - 32px))"><div id="stuckBody"></div><div class="row" style="justify-content:flex-end;margin-top:10px"><button id="stuckClose">Close</button></div></dialog>`);d=$("stuckDlg");$("stuckClose").onclick=()=>d.close()}
+  let d=$("stuckDlg");if(!d){document.body.insertAdjacentHTML("beforeend",`<dialog id="stuckDlg" style="max-width:min(760px,calc(100vw - 32px));padding:14px"><button id="stuckClose" class="xclose" title="Close (Esc)" aria-label="Close">✕</button><div id="stuckBody"></div></dialog>`);d=$("stuckDlg");$("stuckClose").onclick=()=>d.close()}
   const row=(k,what,id,err,extra)=>`<div class="row" style="align-items:flex-start;gap:8px;padding:6px 0;border-top:1px solid var(--rule)"><div style="flex:1;min-width:0"><b>${escapeHtml(what)}</b> <code style="word-break:break-all">${escapeHtml(id)}</code><div class="sub" style="word-break:break-all">${escapeHtml(err||"")}${extra||""}</div></div><button data-stk="${escapeHtml(k)}">Discard</button></div>`;
-  $("stuckBody").innerHTML=`<h3 style="margin:0 0 6px">Saves that cannot be written</h3><div class="sub">They are kept on this computer and tried again by themselves (Try now: at once); the other saves go on. Discard only a save you do not need: a copy is kept.</div>`+
+  $("stuckBody").innerHTML=`<h3 style="margin:0 0 6px;padding-right:44px">Saves that cannot be written</h3><div class="sub">They are kept on this computer and tried again by themselves (Try now: at once); the other saves go on. Discard only a save you do not need: a copy is kept.</div>`+
     st.map(x=>row("o"+x.n,x.coll,x.id,x.error,` · ${x.tries||0} tries${x.data_dir?" · "+escapeHtml(x.data_dir):""}`)).join("")+rj.map((x,i)=>row("p"+i,x.coll,x.id,"refused by the designer: "+x.error,"")).join("")+(!st.length&&!rj.length?`<div class="sub" style="margin-top:8px">None now.</div>`:"");
   $("stuckBody").querySelectorAll("[data-stk]").forEach(b=>b.onclick=async()=>{if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Discard? Click again";return}
     const k=b.dataset.stk;if(k[0]==="o")await offPost("/api/offline/outbox_discard",{n:+k.slice(1)});else{const x=rj[+k.slice(1)];if(x)localDb_.discard(x.coll,x.id)}
