@@ -49,5 +49,5 @@ def test_note_stamp():
 def test_note_search_box():
     # (2026-11-25g) Search comments, right of Show: every comment of the user's runs, whatever is shown
     i, j = HTML.index('id="fRev"'), HTML.index('id="noteFind"')
-    assert i < j < HTML.index('<button id="dclose">')
+    assert i < j < HTML.index('<button id="dclose"')
     assert "function noteFindList(q)" in HTML and "U.has(noteRun(fid,n))" in HTML and "function userRunKeys()" in HTML
