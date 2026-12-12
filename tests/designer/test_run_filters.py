@@ -6,7 +6,7 @@ HTML = (Path(__file__).resolve().parents[2] / "flakeid_designer" / "index.html")
 
 
 def test_filter_and_sort_menus():
-    for key in ('sel("mat","Material"', 'sel("who","Person"', 'sel("date","Date"', '["afm","Sort: AFM kept"]', '["kept","Sort: kept"]'):
+    for key in ('sel("mat","All materials"', 'sel("who","Person"', 'sel("date","Date"', '["afm","Sort: AFM kept"]', '["kept","Sort: kept"]'):
         assert key in HTML
     assert 'localStorage.setItem("fd_runfilt"' in HTML
     assert "ids=runFilt(" in HTML
