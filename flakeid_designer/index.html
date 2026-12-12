@@ -644,7 +644,7 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
     <div class="dhead"><b id="imgTitle">100x image</b><div class="row seg">
       <span class="row seg" id="imgAfmV" hidden><button id="imgVOpt" aria-pressed="false" title="The optical picture alone">Optical</button><button id="imgVAfm" aria-pressed="true" title="The optical picture with the flake's AFM picture next to it">Optical+AFM</button></span>
       <span class="row seg" id="imgNavB" hidden><button id="imgPrev" title="The previous flake (key ←), e.g. to change a keep / discard you made by mistake">◀</button><button id="imgNext" title="The next flake (key → or Space)">▶</button></span>
-      <button id="imgNat" aria-pressed="true" title="Key 1">Natural</button><button id="imgSg" aria-pressed="false" title="Black and white: the green channel against the terrace, ±4 %, flattened (the scanner's _sg picture; key 2)">B/W green</button><span id="imgXv" class="row seg" style="display:none"></span><button id="imgXvAdd" style="display:none" title="Another picture of this flake (e.g. black and white): the file window opens where its first picture was; then its scale from two points. It gets a button here, named after the file">Add image</button><button id="imgC8" aria-pressed="false" title="Colour, each channel against the terrace ±8 % (key 3)">High contrast</button><button id="imgTx10" aria-pressed="false" title="The flake in the chip's 10x scan, where the 10x analysis found it (key 4): scroll to zoom, drag to move, double-click to go back; O shows its 10x outline">10x</button><button id="imgTxOrig" aria-pressed="false" hidden title="The 10x scan as the 10x camera saw it (pressed), instead of in the colours of the 100x pictures (each 10x colour read as a thickness and shown in that thickness's 100x colour). The analysis always uses the original 10x data">Original 10x colours</button><button id="imgDt" aria-pressed="false" title="Equivalent thickness change from the terrace (±1.5 nm): fine terraces (key 5)">Thickness change</button><button id="imgIr" aria-pressed="false" title="The IR camera's picture (stacking domains), laid over this 100x frame (key I)">IR domains</button><button id="imgMos" aria-pressed="false" hidden title="The whole terrace: the scan's mosaic of 100x pictures around this one, at the same scale (key M); zoom out with the mouse wheel or −, drag to move">Whole terrace</button>
+      <button id="imgNat" aria-pressed="true" title="Key 1">Natural</button><button id="imgSg" aria-pressed="false" title="Black and white: the green channel against the terrace, ±4 %, flattened (the scanner's _sg picture; key 2)">B/W green</button><span id="imgXv" class="row seg" style="display:none"></span><button id="imgXvAdd" style="display:none" title="Another picture of this flake (e.g. black and white): the file window opens where its first picture was; then its scale from two points. It gets a button here, named after the file">Add image</button><button id="imgC8" aria-pressed="false" title="Colour, each channel against the terrace ±8 % (key 3)">High contrast</button><button id="imgTx10" aria-pressed="false" title="The flake in the chip's 10x scan, where the 10x analysis found it (key 4): scroll to zoom, drag to move, double-click to go back; O shows its 10x outline">10x</button><button id="imgTxOrig" aria-pressed="false" hidden title="The 10x scan as the 10x camera saw it (pressed), instead of in the colours of the 100x pictures (each 10x colour read as a thickness and shown in that thickness's 100x colour). The analysis always uses the original 10x data">Original 10x colours</button><button id="imgIr" aria-pressed="false" title="The IR camera's picture (stacking domains), laid over this 100x frame (key I)">IR domains</button><button id="imgMos" aria-pressed="false" hidden title="The whole terrace: the scan's mosaic of 100x pictures around this one, at the same scale (key M); zoom out with the mouse wheel or −, drag to move">Whole terrace</button>
       <button id="imgFit" aria-pressed="true">Fit</button><button id="imgOne" aria-pressed="false">1:1</button><span id="imgZbar" class="row seg" hidden><button id="imgZo" title="Zoom out (mouse wheel)">−</button><button id="imgZi" title="Zoom in (mouse wheel)">+</button><button id="imgZw" title="The whole mosaic in the box">Whole</button><button id="imgZ1" title="Back to the 100x picture's scale and place">100 %</button></span>
       <span class="row seg" id="imgStars" title="Stars for this flake (keys 8, 9, 0: 1, 2, 3 stars; again to clear)"><button data-star="1" aria-pressed="false">★</button><button data-star="2" aria-pressed="false">★★</button><button data-star="3" aria-pressed="false">★★★</button></span>
       <label class="sub vrsel" title="Turn the flake pictures in the Library and View (clockwise; the stack keeps its own angle), e.g. to see them as at the microscope (Olympus Stream camera: 0°; 180°: as the scan camera saw them). View only: saved positions, angles and exported designs stay in the scan camera's frame.">View ↻ <select data-vrsel aria-label="View rotation"></select></label>
@@ -1130,7 +1130,7 @@ function buildCatalog(){const B=BASE;
     const arch=isArch(rid);const sname={};Object.entries(X.scans||{}).forEach(([s,v])=>{const k=cat.scans[s]?X.run+":"+s:s;sname[s]=k;cat.scans[k]={...v,file:u(v.file),run:X.run};if(arch)cat.scans[k].archived=true});
     const ref=r=>typeof r==="string"?u(r):r?{...r,s:u(r.s)}:r;
     const det=X.detail?u(X.detail):null,dd=det&&DETAILD[det];
-    (X.flakes||[]).forEach(f=>{const g={...f,atlas:f.atlas+aOff,scan:sname[f.scan]||f.scan,run:X.run,img:ref(f.img),img_look:f.img_look?ref(f.img_look):null,img_c8:ref(f.img_c8),img_dt:ref(f.img_dt),img_ir:ref(f.img_ir),img_mos:f.img_mos?ref(f.img_mos):null,img_mos_look:f.img_mos_look?ref(f.img_mos_look):null};
+    (X.flakes||[]).forEach(f=>{const g={...f,atlas:f.atlas+aOff,scan:sname[f.scan]||f.scan,run:X.run,img:ref(f.img),img_look:f.img_look?ref(f.img_look):null,img_c8:ref(f.img_c8),img_ir:ref(f.img_ir),img_mos:f.img_mos?ref(f.img_mos):null,img_mos_look:f.img_mos_look?ref(f.img_mos_look):null};
       if(det&&!f.step_lines){g._detail=det;if(dd)g.step_lines=(dd[f.id]||{}).step_lines||[]}
       if(f.frame&&Array.isArray(f.frame.thumb))g.frame={...f.frame,thumb:[f.frame.thumb[0]+tOff,...f.frame.thumb.slice(1)]};if(arch)g.archived=true;cat.flakes.push(g)})});
   Object.values(MANUAL||{}).forEach(m=>{if(!m||!m.picture||!m.picture.url||(m.outline||[]).length<6||!(+m.thickness_nm>0))return;
@@ -1719,7 +1719,7 @@ function renderLayerPane(live){const p=$("pLayer");const L=layers[sel];
   if(live&&$("lx")){$("lx").value=L.x.toFixed(1);$("ly").value=L.y.toFixed(1);$("lr").value=L.rot.toFixed(1);return}
   const others=f.terraces.filter(x=>x.id!==t.id),terrs=f.terraces;
   p.innerHTML=`<div class="row" style="justify-content:space-between"><b>${num(sel)}. ${layerName(L)}</b><span class="badge">${f.material==="hbn"?"hBN":"graphite"} on ${f.oxide_nm} nm SiO₂</span></div>
-  ${f.img?`<div class="row"><button id="lImg">100x image</button>${f.img_c8?`<button id="lImgC8">High contrast</button>`:""}${f.img_dt?`<button id="lImgDt">Thickness change</button>`:""}</div>`:""}
+  ${f.img?`<div class="row"><button id="lImg">100x image</button>${f.img_c8?`<button id="lImgC8">High contrast</button>`:""}</div>`:""}
   <div class="row"><button id="lChip" class="primary">${f.manual?"Context picture":"Show on chip"}</button><span class="sub">${f.scan}${f.rank!=null?` · flake ${f.rank}`:""}${f.score!=null?` · score ${f.score.toFixed(2)}`:""}</span></div>
   <dl class="kv"><dt>flake</dt><dd>${f.id} · ${f.L??"–"} × ${f.W??"–"} µm · ${f.area!=null?Math.round(f.area)+" µm²":""}${f.cropped?" (cut-out windowed)":""}</dd>
   <dt>terrace</dt><dd>${tLabel(t)} · range ${t.tlo}–${t.thi} nm${t.t100!=null&&t.t100!==t.t?` · 100x estimate ${t.t100} nm`:""}${t100Of(t)?` · <b title="${escapeHtml(t100Title(t100Of(t)))}">100x colour ${t100Of(t).t} nm</b>${t100Of(t).alts.length?` (also fits ${t100Of(t).alts.join(", ")})`:""}${t100Of(t).agree==="no"?" · <b style=\"color:#ff5a5a\">10x and 100x disagree</b>":t100Of(t).agree==="alt"?" · ambiguous":""}${t.glue!=null?` · glue ${Math.round(100*t.glue)} %`:""}`:""}</dd>
@@ -1752,7 +1752,7 @@ function renderLayerPane(live){const p=$("pLayer");const L=layers[sel];
   p.querySelectorAll("button[data-tid]").forEach(b=>b.onclick=()=>{terPrevHide();if(b.dataset.tid===L.tid)return;pushUndo();const old=TR[L.tid].t,nt=TR[b.dataset.tid].t;
     // keep the flake where it is: move the anchor to the new terrace's centre
     const w=toWorld(L,nt.c[0],nt.c[1]);L.tid=b.dataset.tid;L.tsel=null;L.x=w[0];L.y=w[1];changed()});
-  $("lChip").onclick=()=>openChip(sel);if($("lImg")){const e=TR[layers[sel].tid];$("lImg").onclick=()=>openImg(e.f,e.t,"nat");if($("lImgC8"))$("lImgC8").onclick=()=>openImg(e.f,e.t,"c8");if($("lImgDt"))$("lImgDt").onclick=()=>openImg(e.f,e.t,"dt")}$("lRep").onclick=()=>openDialog(sel);$("lUp").onclick=()=>moveLayer(sel,1);$("lDn").onclick=()=>moveLayer(sel,-1);$("lDel").onclick=()=>removeLayer(sel);
+  $("lChip").onclick=()=>openChip(sel);if($("lImg")){const e=TR[layers[sel].tid];$("lImg").onclick=()=>openImg(e.f,e.t,"nat");if($("lImgC8"))$("lImgC8").onclick=()=>openImg(e.f,e.t,"c8");}$("lRep").onclick=()=>openDialog(sel);$("lUp").onclick=()=>moveLayer(sel,1);$("lDn").onclick=()=>moveLayer(sel,-1);$("lDel").onclick=()=>removeLayer(sel);
   $("pLayer").querySelectorAll("[data-ph]").forEach(b=>b.onclick=()=>{const p=photosOf(L)[+b.dataset.ph];if(!p)return;
     if(LIVE.on){status2("Leave live view to see a pick-up picture under the stack.");return}
     setSimg({url:p.url,w:p.w,h:p.h,f:p.f||1,s:p.s,rot:p.rot,mirror:!!p.mirror,tx:p.tx,ty:p.ty,opacity:0.9,name:`layer ${p.layer} picked up`});setLayerImgs(false);saveLocal();
@@ -2014,7 +2014,7 @@ function libTitle(){if(!IMG.nav)return;const f=IMG.f;$("imgTitle").textContent=`
 // arrows step through the list
 function afmView(i,ord){const x=AFM.sites[i];if(!x)return;AFM.listSel=x.f.id;ord=ord||AFM.sites.map(y=>y.f.id);openImg(x.f,x.t||x.f.terraces[0],IMG.mode==="ir"&&!x.f.img_ir?"nat":IMG.mode,{i:ord.indexOf(x.f.id),n:ord.length,afm:true,order:ord})}
 function libStep(k){if(!IMG.nav)return;if(IMG.nav.tfix){const j=IMG.nav.i+k;if(j>=0&&j<TFIX.list.length)tfixView(j);return}if(IMG.nav.afm){const ord=IMG.nav.order||AFM.sites.map(y=>y.f.id);for(let q=ord.indexOf(IMG.f.id)+k;q>=0&&q<ord.length;q+=k){const j=AFM.sites.findIndex(y=>y.f.id===ord[q]);if(j>=0){afmView(j,ord);return}}return}const cur=RESLIST.findIndex(x=>x.f===IMG.f),j=cur>=0?cur+k:(k>0?IMG.nav.i:IMG.nav.i-1);if(j<0||j>=RESLIST.length)return;libView(j);
-  const nx=RESLIST[j+k];if(nx)prefetchPic(IMG.mode==="sg"?sgUrl(nx.f):IMG.mode==="c8"?nx.f.img_c8:IMG.mode==="dt"?nx.f.img_dt:IMG.mode==="mos"&&nx.f.img_mos?(nx.f.img_mos_look||nx.f.img_mos):(nx.f.img_look||nx.f.img))}
+  const nx=RESLIST[j+k];if(nx)prefetchPic(IMG.mode==="sg"?sgUrl(nx.f):IMG.mode==="c8"?nx.f.img_c8:IMG.mode==="mos"&&nx.f.img_mos?(nx.f.img_mos_look||nx.f.img_mos):(nx.f.img_look||nx.f.img))}
 $("results").addEventListener("keydown",e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const c=e.target.closest&&e.target.closest(".cand[data-i]");if(!c)return;
   const cards=libCards(),i=+c.dataset.i,k=e.key;let j=null;
   if(k==="ArrowRight")j=i+1;else if(k==="ArrowLeft")j=i-1;
@@ -2224,9 +2224,9 @@ function imgAfmVSync(){const f=IMG.f,show=!!(f&&AFMRES[f.id])&&!(SCREEN.list&&SC
   $("imgVOpt").setAttribute("aria-pressed",String(IMG.afmView==="opt"));$("imgVAfm").setAttribute("aria-pressed",String(IMG.afmView!=="opt"))}
 function imgAfmView(v){IMG.afmView=v;try{localStorage.setItem("fd_afmview",v)}catch(e){}const f=IMG.f,A=f&&AFMRES[f.id];
   if(!A||SCREEN.list&&SCREEN.afm){imgAfmVSync();return}const sd=$("afmSide");sd.hidden=v==="opt";if(!sd.hidden)afmSideDraw(f,{P:A.plan,s:A.site,r:A.r});imgAfmVSync();showImg()}
-function openImg(f,t,mode,nav){const newF=f!==IMG.f;if(newF){MEAS.lines=[];MEAS.al=[];MEAS.aa=null;MEAS.a=null;MEAS.hover=null;if(f&&f.run&&typeof noteRecent==="function"&&f.run!==openImg.lastRun){openImg.lastRun=f.run;noteRecent(f.run)}}IMG.f=f;IMG.t=t;IMG.nav=nav||null;IMG.mode=(mode==="sg"&&sgCan(f))?"sg":(mode==="c8"&&f.img_c8)?"c8":(mode==="dt"&&f.img_dt)?"dt":(mode==="ir"&&f.img_ir)?"ir":(mode==="mos"&&f.img_mos)?"mos":(mode==="tenx"&&tenxCan(f))?"tenx":"nat";
+function openImg(f,t,mode,nav){const newF=f!==IMG.f;if(newF){MEAS.lines=[];MEAS.al=[];MEAS.aa=null;MEAS.a=null;MEAS.hover=null;if(f&&f.run&&typeof noteRecent==="function"&&f.run!==openImg.lastRun){openImg.lastRun=f.run;noteRecent(f.run)}}IMG.f=f;IMG.t=t;IMG.nav=nav||null;IMG.mode=(mode==="sg"&&sgCan(f))?"sg":(mode==="c8"&&f.img_c8)?"c8":(mode==="ir"&&f.img_ir)?"ir":(mode==="mos"&&f.img_mos)?"mos":(mode==="tenx"&&tenxCan(f))?"tenx":"nat";
   if(newF){IMG.wantMos=true;TX.z=1;TX.pan=[0,0]}   // ("AFM was here" stays pressed from flake to flake, 2026-11-03i)   // (each flake opens on its whole terrace when it has one, 2026-10-29)
-  if(IMG.wantMos&&f.img_mos&&(IMG.mode==="nat"||IMG.mode==="mos"))IMG.mode="mos";IMG.z=1;IMG.pan=[0,0];$("imgMos").hidden=!f.img_mos;$("imgC8").disabled=!f.img_c8;$("imgSg").disabled=!sgCan(f);$("imgDt").disabled=!f.img_dt;$("imgTx10").disabled=!tenxCan(f);$("imgIr").hidden=!f.img_ir;
+  if(IMG.wantMos&&f.img_mos&&(IMG.mode==="nat"||IMG.mode==="mos"))IMG.mode="mos";IMG.z=1;IMG.pan=[0,0];$("imgMos").hidden=!f.img_mos;$("imgC8").disabled=!f.img_c8;$("imgSg").disabled=!sgCan(f);$("imgTx10").disabled=!tenxCan(f);$("imgIr").hidden=!f.img_ir;
   $("imgTitle").textContent=`${f.scan} · flake ${f.rank} · ${tLabel(t)}`;
   // (2026-10-28: no text above the picture but the mosaic's while it is shown, the AFM result and the screening bar)
   $("imgInfo").innerHTML=`<span class="sub" id="imgFrameInfo"></span>`;
@@ -2309,13 +2309,13 @@ $("imgWrap").addEventListener("wheel",e=>{if(IMG.mode!=="mos"||!IMG.f||!IMG.f.mo
   const end=()=>{drag=null};
   $("imgWrap").addEventListener("pointerup",end);$("imgWrap").addEventListener("pointercancel",end)}
 function showImg(){const f=IMG.f,t=IMG.t,F=f.frame;if(!$("imgCopyMenu").hidden&&$("imgCopyMenu").dataset.f!==f.id)copyClose();$("imgCopyMenu").dataset.f=f.id;if(IMG.mode==="mos"&&!(f.img_mos&&f.mos))IMG.mode="nat";if(f.img_mos&&f.mos)IMG.wantMos=IMG.mode==="mos";
-  const ref=IMG.mode==="sg"?sgUrl(f):IMG.mode==="c8"?f.img_c8:IMG.mode==="dt"?f.img_dt:IMG.mode==="ir"?f.img_ir:IMG.mode==="mos"?(f.img_mos_look||f.img_mos):(f.img_look||f.img);$("imgMos").setAttribute("aria-pressed",String(IMG.mode==="mos"));const tok=IMG.tok=(IMG.tok||0)+1;
+  const ref=IMG.mode==="sg"?sgUrl(f):IMG.mode==="c8"?f.img_c8:IMG.mode==="ir"?f.img_ir:IMG.mode==="mos"?(f.img_mos_look||f.img_mos):(f.img_look||f.img);$("imgMos").setAttribute("aria-pressed",String(IMG.mode==="mos"));const tok=IMG.tok=(IMG.tok||0)+1;
   const tx=IMG.mode==="tenx";$("imgWrap").classList.toggle("tenx",tx);$("imgTx").hidden=!tx;$("imgTx10").setAttribute("aria-pressed",String(tx));tenxOrigSync();
   $("imgOpen").hidden=tx||typeof ref!=="string";if(typeof ref==="string")$("imgOpen").href=ref;
   if(!tx)showPic(ref,tok);loadDetail(f);if(typeof thkPrep==="function")thkPrep();imgHdrSync();
   $("imgTx").setAttribute("aria-label",`10x picture of flake ${f.rank} (the chip's 10x scan)`);
   $("imgEl").alt=IMG.mode==="ir"?`IR (stacking-domain) picture of flake ${f.rank}, in the 100x frame`:`${IMG.mode==="c8"?"High-contrast":IMG.mode==="sg"?"Black-and-white green":"Natural"} 100x image of flake ${f.rank}`;
-  $("imgNat").setAttribute("aria-pressed",String(IMG.mode==="nat"&&!f.xvOf));xvSync(f);$("imgC8").setAttribute("aria-pressed",String(IMG.mode==="c8"));$("imgSg").setAttribute("aria-pressed",String(IMG.mode==="sg"));$("imgDt").setAttribute("aria-pressed",String(IMG.mode==="dt"));$("imgIr").setAttribute("aria-pressed",String(IMG.mode==="ir"));
+  $("imgNat").setAttribute("aria-pressed",String(IMG.mode==="nat"&&!f.xvOf));xvSync(f);$("imgC8").setAttribute("aria-pressed",String(IMG.mode==="c8"));$("imgSg").setAttribute("aria-pressed",String(IMG.mode==="sg"));$("imgIr").setAttribute("aria-pressed",String(IMG.mode==="ir"));
   $("imgFit").setAttribute("aria-pressed",String(!IMG.one));$("imgOne").setAttribute("aria-pressed",String(IMG.one));$("imgOut").checked=!!IMG.outline;$("imgTer").checked=!!IMG.ter;
   layoutImg();
   const fp=p=>{const o=[];for(let i=0;i<p.length;i+=2)o.push((p[i]/F.k+F.x0).toFixed(1)+","+(p[i+1]/F.k+F.y0).toFixed(1));return o.join(" ")};
@@ -2648,12 +2648,12 @@ $("imgWrap").addEventListener("pointerleave",()=>{THK.ptr=null;THKSEQ++;thkTip(n
 // /api/framefiles: normal, average, B/W green, ...), one row each: copy its parent folder, its path, the image (PNG)
 // (2026-11-05o) the copy menu follows the views (keys 1, 2, 3, 5, mosaic): "Natural" is the picture the Natural view
 // shows, the brighter _look.jpg when the run has it (f.img_look), else <frame>.jpg; the other one is listed as "Linear"
-const COPYK={nat:"f",mos:"mos",sg:"sg",c8:"c8",dt:"dt"};
+const COPYK={nat:"f",mos:"mos",sg:"sg",c8:"c8"};
 function copyLook(f){return !!(f&&f.img_look)}
 function copyKey(f,mode){const k=COPYK[mode];if(!k||!copyLook(f))return k;return k==="f"?"look":k==="mos"&&f.img_mos_look?"look_mos":k}
 function copyRows(f,L){if(!copyLook(f))return L.filter(x=>!/^look/.test(x.k)).concat(L.filter(x=>/^look/.test(x.k)));
   const by=Object.fromEntries(L.map(x=>[x.k,x])),lab={look:"Natural",look_a:"Natural, average",f:"Linear",a:"Linear, average",look_mos:"Mosaic",mos:"Mosaic, linear"};
-  const order=["look","look_a","sg","a_sg","c8","a_c8","dt","deb","look_mos","f","a","mos"];
+  const order=["look","look_a","sg","a_sg","c8","a_c8","deb","look_mos","f","a","mos"];
   return order.filter(k=>by[k]).map(k=>lab[k]?{...by[k],label:lab[k]}:by[k]).concat(L.filter(x=>!order.includes(x.k)))}
 function copyUrl(f){return sgCan(f)?`/api/framefiles?run=${encodeURIComponent(f.run)}&scan=${encodeURIComponent(tenxScan(f))}&flake=${encodeURIComponent(f.rank)}${typeof f.img==="string"?"&img="+encodeURIComponent(f.img):""}`:null}
 function copyClose(){$("imgCopyMenu").hidden=true;$("imgCopy").setAttribute("aria-expanded","false")}
@@ -2801,7 +2801,7 @@ const KEYS=[["Flakes",[["→  Space  ▶","next flake"],["←  ◀","previous fl
   ["Decide",[["K","keep (AFM screening: AFM screened kept)"],["D","discard (AFM screening: AFM screened discarded)"],["X","clear the decision (screening)"],
     ["U","mark used (again: not used)"],["8","★"],["9","★★"],["0","★★★ (a star key again: no stars)"]]],
   ["Screening",[["N","only the flakes not screened yet: no keep / discard, used or stars (on / off)"],["S","AFM screening: 100x ↔ 100x + AFM"]]],
-  ["Picture",[["1","natural"],["2","black and white green (against the terrace)"],["3","high contrast (colour)"],["C","natural ↔ high contrast"],["4","the flake in the 10x scan"],["5","thickness change"],["P","Manual AFM offset on / off (the pink cross shown / hidden)"],
+  ["Picture",[["1","natural"],["2","black and white green (against the terrace)"],["3","high contrast (colour)"],["C","natural ↔ high contrast"],["4","the flake in the 10x scan"],["P","Manual AFM offset on / off (the pink cross shown / hidden)"],
     ["I","IR domains"],["M","whole terrace (mosaic)"],["−  +","zoom out / in (mosaic, 10x)"],["Home","the whole mosaic"],["O","outlines"],["W","wrinkles"]]],
   ["Mouse",[["click / drag","move the AFM center (red cross)"],["Alt + click / drag","where the AFM really was (pink cross)"],["Shift + drag","move the whole terrace"],
     ["mouse wheel","zoom (mosaic, 10x)"],["drag on the AFM picture","height profile (AFM screening, 100x + AFM)"]]],
@@ -2842,7 +2842,7 @@ document.addEventListener("keydown",e=>{if(!DRAW.on||!$("imgDlg").open)return;if
   if(e.key==="Enter"){e.preventDefault();drawClose()}else if(e.key==="Escape"){e.preventDefault();e.stopPropagation();drawStop()}
   else if(e.key==="Backspace"){e.preventDefault();DRAW.pts.pop();drawRender()}},true);
 $("imgDlg").addEventListener("close",()=>{DRAW.on=false;DRAW.form=false;DRAW.pts=[];drawBtns();$("drawBar").hidden=true});
-$("imgNat").onclick=()=>{if(IMG.f&&IMG.f.xvOf){const b=IMG.f.xvOf;openImg(b,b.terraces[0],"nat");return}IMG.mode="nat";IMG.wantIr=false;IMG.wantMos=false;showImg()};$("imgDt").onclick=()=>{IMG.mode="dt";IMG.wantIr=false;showImg()};$("imgC8").onclick=()=>{IMG.mode="c8";IMG.wantIr=false;showImg()};$("imgSg").onclick=()=>{IMG.mode="sg";IMG.wantIr=false;IMG.wantMos=false;showImg()};
+$("imgNat").onclick=()=>{if(IMG.f&&IMG.f.xvOf){const b=IMG.f.xvOf;openImg(b,b.terraces[0],"nat");return}IMG.mode="nat";IMG.wantIr=false;IMG.wantMos=false;showImg()};$("imgC8").onclick=()=>{IMG.mode="c8";IMG.wantIr=false;showImg()};$("imgSg").onclick=()=>{IMG.mode="sg";IMG.wantIr=false;IMG.wantMos=false;showImg()};
 $("imgScanUm").addEventListener("input",e=>{if(setScanUm(e.target.value))cleanRender()});
 $("imgScanUm").addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter"||e.key==="Escape"){e.preventDefault();e.target.blur()}});
 $("imgScanUm").addEventListener("blur",()=>offSync());
@@ -2886,7 +2886,7 @@ function picRamScreen(){const L=SCREEN.list;if(!L)return;const k=SCREEN.i,ord=[.
   const run=()=>{const f=need.shift();if(!f||!SCREEN.list){PICRAM.tenxBusy--;return}
     tenxInfo(f).then(I=>{if(I&&!I.error&&SCREEN.list)picRamWant(scrRamOrder())}).finally(run)};   // (its tiles right after its other views)
   run();run();run()}
-function scrPicRef(nx){return IMG.mode==="sg"?sgUrl(nx):IMG.mode==="c8"?nx.img_c8:IMG.mode==="dt"?nx.img_dt:IMG.mode==="ir"&&nx.img_ir?nx.img_ir:IMG.mode==="mos"&&nx.img_mos?(nx.img_mos_look||nx.img_mos):(nx.img_look||nx.img)}
+function scrPicRef(nx){return IMG.mode==="sg"?sgUrl(nx):IMG.mode==="c8"?nx.img_c8:IMG.mode==="ir"&&nx.img_ir?nx.img_ir:IMG.mode==="mos"&&nx.img_mos?(nx.img_mos_look||nx.img_mos):(nx.img_look||nx.img)}
 function showScreen(){const f=SCREEN.list[SCREEN.i];openImg(f,f.terraces[0],IMG.wantIr?"ir":IMG.mode==="ir"?(IMG.noIr||"nat"):IMG.mode);
   const nx=SCREEN.list[SCREEN.i+1];if(nx&&IMG.mode==="tenx")tenxPrefetch(nx);else if(nx&&typeof scrPicRef(nx)!=="string")prefetchPic(scrPicRef(nx));   // (the next one ready: older bundles' sheets; pictures: picRamScreen)
   picRamScreen();
@@ -3211,7 +3211,7 @@ $("imgDlg").addEventListener("close",()=>{$("afmSide").hidden=true;if(SCREEN.lis
 document.addEventListener("keydown",e=>{if(!$("imgDlg").open||e.metaKey||e.ctrlKey||e.altKey)return;if(["SELECT","INPUT"].includes(e.target.tagName)&&!(e.target.type==="checkbox"&&e.key!==" "))return;const k=e.key;let hit=true;   // (2026-12-11: a focused tick (Outline, …) does not stop the keys)
   if(k==="?"){e.preventDefault();openKeys();return}
   if(k==="1"){IMG.mode="nat";IMG.wantIr=false;showImg()}else if(k==="2"&&sgCan(IMG.f)){IMG.mode="sg";IMG.wantIr=false;IMG.wantMos=false;showImg()}else if(k==="3"&&IMG.f.img_c8){IMG.mode="c8";IMG.wantIr=false;showImg()}
-  else if(k==="4"&&tenxCan(IMG.f)){IMG.mode="tenx";IMG.wantIr=false;IMG.wantMos=false;showImg()}else if(k==="5"&&IMG.f.img_dt){IMG.mode="dt";IMG.wantIr=false;showImg()}
+  else if(k==="4"&&tenxCan(IMG.f)){IMG.mode="tenx";IMG.wantIr=false;IMG.wantMos=false;showImg()}
   else if((k==="p"||k==="P")&&IMG.f&&IMG.f.frame)$("imgOff").click()
   else if(IMG.mode==="tenx"&&(k==="-"||k==="+"||k==="="))tenxZoom(k==="-"?1/1.25:1.25)
   else if(k==="c"||k==="C"){IMG.wantIr=false;IMG.mode=IMG.mode==="c8"||!IMG.f.img_c8?"nat":"c8";showImg()}
