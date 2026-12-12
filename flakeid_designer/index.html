@@ -170,7 +170,7 @@ dialog::backdrop{background:rgba(10,14,16,.5)}
 .dlg{display:grid;grid-template-rows:auto auto minmax(0,1fr);max-height:calc(100vh - 42px)}
 .dhead{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--rule)}
 .dfilters{display:flex;flex-wrap:wrap;gap:8px 14px;padding:10px 14px;border-bottom:1px solid var(--rule);align-items:center}
-#pgmMergeRow{order:99;margin-left:auto}#pgmMerge{font-size:11px;padding:1px 8px;color:var(--muted)}   /* (2026-11-05: small, last) */
+.afmrfoot{display:flex;justify-content:flex-start;padding:10px 14px;border-top:1px solid var(--rule)}   /* (2026-12-12c) AFM runs window: Merge .pgm files… bottom left */
 .results{overflow:auto;padding:12px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .results{align-content:start}
 /* (2026-12-06) Add layer › Add updated flake image: a new picture of a flake (AFM cut, ...) with its scale set from two points */
@@ -745,9 +745,10 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
   </div>
 </dialog>
 <dialog id="afmRunsDlg" aria-label="AFM runs">
-  <div class="dlg" style="width:100%;height:100%;grid-template-rows:auto minmax(0,1fr)">
+  <div class="dlg" style="width:100%;height:100%;grid-template-rows:auto minmax(0,1fr) auto">
     <div class="dhead"><b id="afmRunsTitle">AFM runs</b><div class="row"><button id="afmRunsClose" class="xclose" title="Close (Esc)" aria-label="Close">✕</button></div></div>
     <div class="pane" id="afmRunsBody" style="overflow:auto;display:grid;gap:12px;align-content:start"></div>
+    <div class="afmrfoot"><span class="row" id="pgmMergeRow"><button id="pgmMerge" title="Two AFM point lists (.pgm) as one: all the points of list 1, then all the points of list 2. Saved next to list 1 as list1+list2.pgm">Merge .pgm files…</button><span class="sub" id="pgmMergeMsg"></span></span></div>
   </div>
 </dialog>
 <dialog id="afmFilesDlg" aria-label="AFM file assignment">
@@ -809,7 +810,6 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
     <div class="dfilters">
       <div id="runAddRow" hidden><button id="runAddBig" class="primary" title="Add a run from any folder">＋ Add run</button><span id="recentW"><button id="runRecentBtn" aria-haspopup="true" aria-expanded="false" title="Runs you viewed lately on this computer, in any folder: Add run puts one in the list below">Recent runs ▾</button><div id="runRecentMenu" class="recmenu" hidden></div></span></div>
       <input type="search" id="runFind" placeholder="Search run name" autocomplete="off" spellcheck="false" aria-label="Search run name" title="Runs whose name or folder contains this (e.g. GR14 or run_3); Esc clears it" hidden>
-      <span class="row" id="pgmMergeRow"><button id="pgmMerge" title="Two AFM point lists (.pgm) as one: all the points of list 1, then all the points of list 2. Saved next to list 1 as list1+list2.pgm">Merge .pgm files…</button><span class="sub" id="pgmMergeMsg"></span></span>
       <span class="sub" id="runHelp"></span>
       <span class="row" id="runPick" hidden>
         <label class="filebtn primary"><input type="file" id="runFolder" webkitdirectory multiple hidden>Choose a run's designer folder…</label>
@@ -4952,7 +4952,7 @@ async function afmUnmark(p){const name=p.name||"this list";
   if($("afmRunsDlg").open)await afmRunsLoad();if($("afmDlg").open)await afmLoadPlans();
   if($("afmDlg").open&&AFM.plan&&AFM.plan.id===p.id)afmUsePlan(r);
   if(AFMS.plan&&AFMS.plan.id===p.id){AFMS.plan=r;AFMS.plans=(AFMS.plans||[]).map(x=>x.id===r.id?r:x);if(SCREEN.list&&SCREEN.afm)showScreen()}}
-// (Library, top: two AFM point lists as one, 2026-11-01)
+// (two AFM point lists as one, 2026-11-01; in the AFM runs window, bottom left, 2026-12-12c)
 $("pgmMerge").onclick=async()=>{const m=$("pgmMergeMsg");m.textContent="Choose list 1, then list 2…";const r=await afmPost("/api/afm/merge",{});
   m.textContent=r.cancelled?"":r.error?"Not merged: "+r.error:`Merged: ${r.n1} + ${r.n2} = ${r.n} points (list 1 first) → ${r.saved}`};
 // every AFM result, by flake (the latest), for the 100x picture dialog and the result cards
@@ -5633,7 +5633,7 @@ function runFiltHtml(ids){const uniq=f=>[...new Set(ids.flatMap(f))].filter(Bool
 {let t=null;$("runFind").addEventListener("input",e=>{const v=e.target.value.trim();clearTimeout(t);t=setTimeout(()=>{if(v!==RFQ){RFQ=v;renderRuns()}},150)});
   $("runFind").addEventListener("keydown",e=>{if(e.key==="Escape"&&e.target.value){e.preventDefault();e.stopPropagation();e.target.value="";RFQ="";renderRuns()}})}
 function runNoneSync(){const b=$("runNone");if(b)b.disabled=![...document.querySelectorAll("#runList [data-run]")].some(c=>c.checked)}
-function renderRunsLocal(){const L=$("runList");$("runPick").hidden=true;$("pgmMergeRow").hidden=false;
+function renderRunsLocal(){const L=$("runList");$("runPick").hidden=true;
   // one line: the library, its runs, and the folders searched (details on request); switching libraries is the
   // Directory button at the top
   const nRuns=Object.keys(RUNS).filter(k=>inLib(RUNS[k].path)).length,nOn=Object.keys(RUNS).filter(k=>inLib(RUNS[k].path)&&runOn(k)).length;
@@ -5729,7 +5729,7 @@ function renderRunsLocal(){const L=$("runList");$("runPick").hidden=true;$("pgmM
   wireArch(L);wireAdded(L);wireHide(L);
   const fp=lsAll("runFocusPath");if(fp){const id=ids.find(k=>normP(RUNS[k].path)===normP(fp));if(id){lsAllSet("runFocusPath","");setTimeout(()=>runFocus(id),50)}}
   renderBuilds();pollBuilds()}
-function renderRuns(){if(!$("runDlg"))return;$("pgmMergeRow").hidden=true;if(LOCAL)return renderRunsLocal();const can=!!(assets&&db);
+function renderRuns(){if(!$("runDlg"))return;if(LOCAL)return renderRunsLocal();const can=!!(assets&&db);
   $("runPick").hidden=!can;
   $("runHelp").textContent=can?"At the end of each run the scan program writes a designer folder into the run's results on the share (<run>/designer/, with bundle.json and its images). Choose that folder to add the run's flakes; everyone who opens this page sees them.":
     "These are the scan runs whose flakes are in the catalog. Only people who can edit this page can add or remove runs.";
