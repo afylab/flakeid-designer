@@ -416,7 +416,7 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 .runhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:start}
 .runright{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.rundate{font:700 14px var(--sans);color:var(--ink);white-space:nowrap}
 .runkept{display:flex;gap:12px;align-items:flex-start}.kst{display:flex;flex-direction:column;align-items:center;line-height:1.05}
-.kst b{font:800 20px var(--sans)}.kst small{font:700 11px var(--sans);white-space:nowrap}.kst.ok{color:var(--ok)}.kst.afm{color:var(--afm)}
+.kst b{font:800 20px var(--sans)}.kst small{font:700 11px var(--sans);white-space:nowrap}.kst.ok{color:var(--ok)}.kst.afm{color:var(--afm)}.kst.used{color:var(--orange)}.kcol{display:flex;flex-direction:column;gap:6px}
 .runcnt .rc.afm{color:var(--ink)}.runcnt .rc.afm .afmdonemark{color:var(--afm)}
 .runcnt .rcsep{color:var(--muted);font-weight:400;margin-right:6px}.runcnt .rc.afm.wrapped .rcsep{display:none}
 .runcnt{display:contents;font:700 13.5px var(--sans);color:var(--ink)}.runcnt .rc{white-space:nowrap;font-weight:700}.runcnt .ok{color:var(--ok)}.runcnt .part{color:var(--part)}.runcnt .none{color:var(--err)}.runcnt .scr{color:var(--muted)}.runcnt .afm{color:var(--afm)}.runcnt .afm .afmn{color:var(--ink)}.afmdonemark{color:var(--afm);font-size:15px}.runcard .sub.mid{text-align:center;margin-top:2px}
@@ -3263,10 +3263,12 @@ let AFMDONE={},AFMDONE_AT=0;           // run -> [its AFM lists scanned: marked 
 async function afmDoneLoad(force){if(!force&&Date.now()-AFMDONE_AT<30000)return;AFMDONE_AT=Date.now();
   const r=await fetch("/api/afm/plans?summary=1").then(x=>x.ok?x.json():null).catch(()=>null);if(!Array.isArray(r))return;
   const m={};r.forEach(p=>{if(p&&p.run&&!p.draft&&(p.scanned||p.n_img>0))(m[p.run]=m[p.run]||[]).push(p)});AFMDONE=m;updateScreenBadges()}
-function runCounts(id){const R=RUNS[id]||{},pre=(R.run||id)+":",kept=new Set();
-  for(const k in REVIEW)if(REVIEW[k]==="keep"&&k.startsWith(pre)){const i=k.lastIndexOf(".");kept.add(i>pre.length?k.slice(0,i):k)}
-  let as=0,ak=0;for(const k in AFMDEC)if(k.startsWith(pre)){as++;if(AFMDEC[k]==="keep")ak++}
-  return {n:R.n_flakes||0,kept:kept.size,as,ak,done:AFMDONE[R.run||id]||[]}}
+function runCounts(id){const R=RUNS[id]||{},pre=(R.run||id)+":",kept=new Set(),used=new Set();
+  for(const k in REVIEW)if((REVIEW[k]==="keep"||REVIEW[k]==="used")&&k.startsWith(pre)){const i=k.lastIndexOf(".");(REVIEW[k]==="keep"?kept:used).add(i>pre.length?k.slice(0,i):k)}
+  // (2026-12-12b) kept and AFM kept: only flakes not used (a used flake leaves both counts)
+  used.forEach(k=>kept.delete(k));
+  let as=0,ak=0;for(const k in AFMDEC)if(k.startsWith(pre)){as++;if(AFMDEC[k]==="keep"&&!used.has(k))ak++}
+  return {n:R.n_flakes||0,kept:kept.size,used:used.size,as,ak,done:AFMDONE[R.run||id]||[]}}
 function runCountsInner(id){const c=runCounts(id),D=c.done;
   const dt=D.length?D.map(p=>`${p.name||"AFM list"}: ${p.scanned?`AFM scan complete ${fmtT(p.scanned)}`:"AFM scanned"}${p.n_sites?` · ${p.n_img||0} of ${p.n_sites} points with an AFM image`:""}`).join("\n"):"";
   const x=runScreenState(id);
@@ -3275,7 +3277,7 @@ function runCountsInner(id){const c=runCounts(id),D=c.done;
   return `<span class="rc" title="Flakes">${c.n} flakes</span><span class="rc ${x.state==="done"?"ok":x.state==="part"?"part":"none"}" title="${x.d} of ${x.n} flakes screened">${x.state==="done"?"All screened":x.state==="part"?"Partially screened":"Not screened"}</span>${D.length||c.as?`<span class="rc afm"><span class="rcsep" aria-hidden="true">|</span>${D.length?`<span class="afmdonemark" title="${escapeHtml(dt)}">✓</span> `:""}<span title="AFM screened">AFM: ${c.as} screened</span></span>`:""}`}
 document.addEventListener("change",e=>{const c=e.target&&e.target.closest&&e.target.closest(".runchkbox"),k=c&&c.closest(".runcard");if(k)k.classList.toggle("on",c.checked)});
 function runKeptInner(id){const c=runCounts(id);
-  return `${c.done.length||c.as?`<span class="kst afm" title="AFM screened and kept"><b>${c.ak}</b><small>AFM kept</small></span>`:""}<span class="kst ok" title="Kept (screening)"><b>${c.kept}</b><small>kept</small></span>`}
+  return `${c.done.length||c.as?`<span class="kst afm" title="AFM screened and kept"><b>${c.ak}</b><small>AFM kept</small></span>`:""}<span class="kcol"><span class="kst ok" title="Kept (screening)"><b>${c.kept}</b><small>kept</small></span><span class="kst used" title="Used in a stack (picked up)"><b>${c.used}</b><small>used</small></span></span>`}   // (2026-12-12b) used under kept, orange
 function offerScreening(){const el=$("newRuns");if(!el||!CAT)return;if(db&&!SEEN_READY){el.hidden=true;return}
   const runs=[...new Set(CAT.flakes.filter(f=>!f.archived).map(f=>f.run).filter(Boolean))].filter(r=>!SEEN.has(r)&&!SEEN.has(runId(r))&&!runScreened(r));
   if(!runs.length){el.hidden=true;return}
