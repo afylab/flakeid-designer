@@ -96,7 +96,7 @@ for _r in (HERE.parent, HERE / "builder"):         # (2026-11-05y) `python flake
 # decode byte 0xba" (2026-11-20, third_2poly_run_1).  The files this program reads itself name their encoding.
 os.environ.setdefault("PYTHONUTF8", "1")
 APP = "flakeid-designer"
-VERSION = "2026-12-11d"
+VERSION = "2026-12-12a"
 CONFIG = Path.home() / ".flakeid_designer.json"
 LOG = Path.home() / ".flakeid_designer_log.txt"
 DEFAULT_PORT = 8765
@@ -2192,7 +2192,7 @@ def _in_piece(p, rel):
 # copy of it) and what the thickness is read from; "Look" the brightened _look.jpg (not shown in the designer)
 FRAME_KINDS = (("f", "Natural", ("f",)), ("a", "Natural, average", ("a",)), ("sg", "B/W green", ("sg",)),
                ("a_sg", "B/W green, average", ("a_sg",)), ("c8", "High contrast", ("c8",)),
-               ("a_c8", "High contrast, average", ("a_c8",)), ("dt", "Thickness change", ("dt",)),
+               ("a_c8", "High contrast, average", ("a_c8",)),
                ("deb", "Debris", ("deb",)), ("mos", "Mosaic", ("mos",)), ("look", "Look", ("look", "f")),
                ("look_a", "Look, average", ("look", "a")), ("look_mos", "Mosaic, look", ("look", "mos")))
 
