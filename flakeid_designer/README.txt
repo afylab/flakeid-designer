@@ -136,6 +136,12 @@ Live camera at a transfer station (stacker version): the camera's scale
   view with Edit layer on that layer: drag it onto its flake; select other picked-up layers to adjust them too).
   Outlines on / off (top-left corner of the live picture, or the O key): hides every layer outline to check the
   alignment against the bare camera picture.
+  Hide all overlays (live bar, right of Close live view): only the camera picture on the canvas (no outlines, layer
+  images, grid, handles, marks or scale bar); the same button (Show overlays) or closing the live view brings them back.
+  Take image (Stack toolbar, right of Copy design JSON): the live camera's picture at the camera's own size (without
+  the design over it); a save window opens in the stack's folder with the time as name (hour_min_s.jpg); another
+  folder, name or format (.png, .tif) can be chosen.  Quick (camera icon): saved at once in the stack's folder as
+  hour_min_s.jpg.  Both start the live view if it is off.
 
 Drawing your own terraces
   Open a flake's 100x picture (a layer's picture button, or a flake in "Add layer") and press "Draw terrace": click

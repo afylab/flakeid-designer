@@ -244,10 +244,13 @@ def main():
                                 min_size=(900, 600), background_color="#f4f6f5", text_select=True)
     api._window = win
 
-    def native_pick(kind, prompt, start, exts):
+    def native_pick(kind, prompt, start, exts, name=""):
         # pywebview takes "<letters and spaces> (*.a;*.b)" only: "(GDS)" in the prompt made every GDS pick fail
         label = " ".join(re.sub(r"[^\w ]+", " ", prompt).split()) or "Files"
         types = (f"{label} ({';'.join('*.' + e for e in exts)})", "All files (*.*)") if exts else ()
+        if kind == "save":                               # (Take image: a file name to write, 2026-12-14)
+            r = win.create_file_dialog(webview.SAVE_DIALOG, directory=start or "", save_filename=name or "")
+            return str(r if isinstance(r, str) else r[0]) if r else None
         try:
             r = win.create_file_dialog(webview.FOLDER_DIALOG if kind == "folder" else webview.OPEN_DIALOG,
                                        directory=start or "", allow_multiple=False, file_types=types)
