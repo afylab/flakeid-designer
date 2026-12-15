@@ -138,6 +138,8 @@ body[data-view="plan"] #stack .layer{user-select:none}.layer.ldrag{opacity:.8;bo
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .hud{position:absolute;left:10px;bottom:10px;color:#e8eeee;font:500 11.5px var(--mono);background:rgba(0,0,0,.45);padding:5px 8px;border-radius:6px;pointer-events:none}
 .hud i{display:inline-block;height:3px;background:#e8eeee;vertical-align:middle;margin-right:6px}
+.noov .hud,.noov .cvbtn{display:none}
+#bSnap .camic,#bSnapQ .camic{vertical-align:-2px}#bSnap .camic{margin-right:6px}#bSnapQ .camic{margin-left:6px}
 .cvbtn{position:absolute;left:10px;top:10px;z-index:2;font:600 12px var(--sans);color:#e8eeee;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.3);border-radius:6px;padding:5px 10px;cursor:pointer}
 .cvbtn:hover{background:rgba(0,0,0,.75)}.cvbtn:focus-visible{outline:2px solid var(--sel);outline-offset:2px}.cvbtn[aria-pressed="false"]{color:#9aa6a8;border-style:dashed}
 .cvinfo{margin-left:auto;position:relative;display:inline-grid;place-items:center;width:20px;height:20px;flex:none;border-radius:50%;border:1.5px solid var(--muted);color:var(--muted);font:italic 700 12px/1 Georgia,serif;cursor:help}
@@ -495,6 +497,8 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
         <button id="bLive" hidden data-in="stack" aria-pressed="false" title="Stacker: the transfer station's camera live under the design, to line up the stamp's flake with where the design puts it">Live camera</button>
         <button id="bKl" hidden data-in="finalize" title="Place microscope pictures of a finished device on the chip layout by its alignment marks and write a KLayout session (.lys) with them aligned">Export to KLayout…</button>
         <button id="bCopy" data-in="plan stack finalize" title="Copy the design as JSON (e.g. for Claude)">Copy design JSON</button>
+        <button id="bSnap" hidden data-in="stack" title="Take a picture with the live camera (its full size, without the design over it) and choose where to save it: the stack's folder and the time (hour_min_s) first"><svg class="camic" width="16" height="14" viewBox="0 0 16 14" aria-hidden="true"><path d="M1.7 4.2h3l1.3-2h4l1.3 2h3v8.1H1.7z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="8" cy="7.9" r="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Take image</button>
+        <button id="bSnapQ" hidden data-in="stack" title="Take a picture with the live camera and save it at once in the stack's folder, named by the time (hour_min_s.jpg)">Quick<svg class="camic" width="16" height="14" viewBox="0 0 16 14" aria-hidden="true"><path d="M1.7 4.2h3l1.3-2h4l1.3 2h3v8.1H1.7z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="8" cy="7.9" r="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>
       </span>
     </div>
     <div class="hbanners">
@@ -577,6 +581,7 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
           <span class="sub">focus</span><input type="range" id="liveFocus" min="0" max="1" step="0.05" value="0" style="width:60px" title="Focus: chip (left) … stamp (right)"></span>
         <span class="sub mono" id="liveFps"></span><span class="sub" id="liveWarn" style="color:var(--warn)"></span><button id="liveDet" title="The camera's steps, its error and IC Imaging Control's own log: copy them and send them when the camera does not work">Details…</button>
         <button id="liveClose">Close live view</button>
+        <button id="liveNoOv" aria-pressed="false" title="Hide every outline, layer image, mark and the scale bar over the live picture: just the camera's picture">Hide all overlays</button>
       </div>
       <div class="canvasbox" id="cbox">
         <canvas id="cv"></canvas>
@@ -911,6 +916,7 @@ let SIMG=null,SIMGIMG=null,simgMode=null,alignPts=[],showLayerImgs=true,showPlan
 let pickMark=null;
 let STEPSEL=null;            // the stacking step open in the Stack view (null: "now")
 let showOutlines=true;       // every layer outline (live view: the Outlines button over the picture)
+let NOOV=false;              // live view: Hide all overlays (setNoOv)
 const shown=i=>(pickMark==null||(layers.length-i)<=pickMark)&&!(STEPSEL!=null&&layers[i]&&stepHides(layers[i]));
 // role of a layer in the contact check:
 //   "gate", "sample": conducting layers; where two of them touch with no dielectric between them, that is a contact.
@@ -1256,7 +1262,8 @@ function draw(){if(window.__liveLock)window.__liveLock();if(typeof LIVE!=="undef
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
   // grid
   const nice=[1,2,5,10,20,50,100,200,500,1000];const g=nice.find(v=>v*view.zoom>=40)||1000;
-  if(showGrid){ctx.strokeStyle="rgba(255,255,255,.07)";ctx.lineWidth=1;const C=[s2w(0,0),s2w(W,0),s2w(0,H),s2w(W,H)];
+  const noov=NOOV&&typeof LIVE!=="undefined"&&LIVE.on;
+  if(showGrid&&!noov){ctx.strokeStyle="rgba(255,255,255,.07)";ctx.lineWidth=1;const C=[s2w(0,0),s2w(W,0),s2w(0,H),s2w(W,H)];
     const x0=Math.min(...C.map(p=>p[0])),x1=Math.max(...C.map(p=>p[0])),y0=Math.min(...C.map(p=>p[1])),y1=Math.max(...C.map(p=>p[1]));ctx.beginPath();
     const ln=(a,b)=>{ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1])};
     for(let x=Math.floor(x0/g)*g;x<=x1;x+=g)ln(w2s(x,y0),w2s(x,y1));
@@ -1266,6 +1273,7 @@ function draw(){if(window.__liveLock)window.__liveLock();if(typeof LIVE!=="undef
   ctx.save();ctx.translate(W/2,H/2);ctx.rotate(stackRot*Math.PI/180);if(viewMir)ctx.scale(-1,1);ctx.scale(view.zoom,view.zoom);ctx.translate(-view.cx,-view.cy);
   if(SIMG&&SIMGIMG&&(SIMGIMG.complete?SIMGIMG.naturalWidth:SIMGIMG.width)){ctx.save();ctx.translate(SIMG.tx,SIMG.ty);ctx.rotate(rad(SIMG.rot));if(SIMG.mirror)ctx.scale(-1,1);
     ctx.scale(SIMG.s,SIMG.s);ctx.globalAlpha=SIMG.opacity;ctx.imageSmoothingEnabled=view.zoom*SIMG.s<3;ctx.drawImage(SIMGIMG,-SIMG.w/2,-SIMG.h/2,SIMG.w,SIMG.h);ctx.restore()}
+  if(noov){ctx.restore();return}
   layers.forEach((L,i)=>{const e=TR[L.tid];if(!e)return;const {t,f}=e;
     if(!showHbn&&f.material==="hbn")return;if(!shown(i))return;
     ctx.save();ctx.translate(L.x,L.y);ctx.rotate(rad(L.rot));if(L.mirror)ctx.scale(-1,1);ctx.scale(f.px_um,f.px_um);ctx.translate(-t.c[0],-t.c[1]);
@@ -3453,7 +3461,7 @@ const OBJ_UM={"5x":2.2,"10x":1.1,"20x":0.55,"40x":0.275,"50x":0.22,"100x":0.11};
 const OBJ_MAG={"5x":5,"10x":10,"20x":20,"40x":40,"50x":50,"100x":100};
 async function initLive(){if(!LOCAL)return;const st=await fetch("/api/camera/status").then(r=>r.json()).catch(()=>null);
   if(!st||!st.available||!st.sources||!st.sources.length)return;
-  LIVE.station=st.station||{};$("bLive").hidden=false;
+  LIVE.station=st.station||{};$("bLive").hidden=false;$("bSnap").hidden=false;$("bSnapQ").hidden=false;
   if(LIVE.station.mirror_v!==2){const S0=LIVE.station;S0.mirror=true;Object.values(S0.objectives||{}).forEach(o=>{o.mirror=true;delete o.rot_deg});S0.mirror_v=2}   // (the stacker camera's picture is mirrored left-right: the default since 2026-10-14)
   $("liveSrc").innerHTML=st.sources.map(x=>`<option value="${x.id}">${escapeHtml(x.name)}</option>`).join("");
   const pref=LIVE.station.source||(st.sources.some(x=>x.id==="ic4")?"ic4":"sim");if(st.sources.some(x=>x.id===pref))$("liveSrc").value=pref;
@@ -3572,7 +3580,7 @@ async function liveLoop(){
       const w=$("liveWarn");w.textContent=st.grey?` ⚠ grey picture (camera format ${st.fmt||"?"})`:(st.fmt?` · ${st.fmt}`:"");w.style.color=st.grey?"var(--warn)":"";
       w.title=st.grey?(st.source==="opencv"?"The system camera sends a monochrome format. Choose The Imaging Source camera (IC Imaging Control 4) in the camera list, or a colour format in Camera settings.":"The camera sends a monochrome format and it could not be set to a colour one: see ~/.flakeid_designer_log.txt (the camera lines), and send it with a screenshot."):"The camera's pixel format";if(st.error){$("liveFps").textContent="⚠ "+st.error;$("liveFps").style.color="var(--err)"}}).catch(()=>{})}
     await new Promise(res=>setTimeout(res,Math.max(0,33-(performance.now()-t0))))}}
-function liveOff(){if(!LIVE.on)return;$("liveWarn").textContent="";if(LIVE.edit)liveEditSet(false);$("liveOutl").hidden=true;if(!showOutlines)setOutlines(true);liveSaveNow();const vr=stackRot;LIVE.on=false;viewMir=false;if(SIMGIMG&&SIMGIMG.close)SIMGIMG.close();
+function liveOff(){if(!LIVE.on)return;$("liveWarn").textContent="";if(NOOV)setNoOv(false);if(LIVE.edit)liveEditSet(false);$("liveOutl").hidden=true;if(!showOutlines)setOutlines(true);liveSaveNow();const vr=stackRot;LIVE.on=false;viewMir=false;if(SIMGIMG&&SIMGIMG.close)SIMGIMG.close();
   SIMG=LIVE.saved;SIMGIMG=LIVE.savedImg;alignPts=[];simgMode=null;$("liveBar").hidden=true;$("asbar").hidden=false;$("bLive").setAttribute("aria-pressed","false");
   fetch("/api/camera/stop",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).catch(()=>{});
   setStackRot(vr)}                                 // the stack's angle at the stacker becomes the view rotation
@@ -3613,6 +3621,23 @@ $("liveEdit").onclick=()=>liveEditSet(!LIVE.edit);
 function setOutlines(on){showOutlines=!!on;const b=$("liveOutl");b.setAttribute("aria-pressed",String(showOutlines));b.textContent=showOutlines?"Outlines on":"Outlines off";$("bOutlines").setAttribute("aria-pressed",String(showOutlines));draw()}
 $("bOutlines").onclick=()=>setOutlines(!showOutlines);
 $("liveOutl").onclick=()=>setOutlines(!showOutlines);
+// (2026-12-14) Hide all overlays (live bar): only the camera's picture on the canvas (no grid, layers, outlines, marks,
+// handles, scale bar); off again with the same button or when the live view closes
+function setNoOv(on){NOOV=!!on;const b=$("liveNoOv");b.setAttribute("aria-pressed",String(NOOV));b.textContent=NOOV?"Show overlays":"Hide all overlays";
+  $("cbox").classList.toggle("noov",NOOV);draw()}
+$("liveNoOv").onclick=()=>setNoOv(!NOOV);
+// (2026-12-14) Take image / Quick: the live camera's newest frame at its own size, saved by this computer (the server):
+// Take image asks where (the stack's folder and hour_min_s.jpg first), Quick saves it there at once
+async function snapImage(quick){const b=$(quick?"bSnapQ":"bSnap");if(b.disabled)return;b.disabled=true;
+  try{if(!LIVE.on){await liveOn();for(let k=0;k<150&&!(LIVE.on&&LIVE.got);k++)await new Promise(r=>setTimeout(r,100))}
+    if(!curStackId&&layers.length)await $("bSave").onclick();
+    status2(quick?"Taking the picture…":"Taking the picture: choose where to save it…");
+    const r=await fetch("/api/camera/snap",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({stack:curStackId||"",quick:!!quick})});
+    const j=await r.json().catch(()=>({error:"HTTP "+r.status}));
+    if(j.cancelled)status2("Picture not saved.");else if(j.ok)status2(`Picture saved: ${j.path}`);else status2("The picture could not be taken: "+(j.error||"HTTP "+r.status))}
+  catch(e){status2("The picture could not be taken: "+(e.message||e))}
+  finally{b.disabled=false}}
+$("bSnap").onclick=()=>snapImage(false);$("bSnapQ").onclick=()=>snapImage(true);
 // after a layer is marked picked up: take a picture of the stamp (kept with the layer, placed as the live picture was)
 // and adjust the picked-up layers to where the flakes really are (Edit layer on that layer)
 let PICKED_L=null;

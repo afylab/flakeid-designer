@@ -96,7 +96,7 @@ for _r in (HERE.parent, HERE / "builder"):         # (2026-11-05y) `python flake
 # decode byte 0xba" (2026-11-20, third_2poly_run_1).  The files this program reads itself name their encoding.
 os.environ.setdefault("PYTHONUTF8", "1")
 APP = "flakeid-designer"
-VERSION = "2026-12-12f"
+VERSION = "2026-12-14a"
 CONFIG = Path.home() / ".flakeid_designer.json"
 LOG = Path.home() / ".flakeid_designer_log.txt"
 DEFAULT_PORT = 8765
@@ -2331,12 +2331,17 @@ def child_python():
     return exe
 
 
-def _ps_pick(kind, prompt, start, exts):
+def _ps_pick(kind, prompt, start, exts, name=""):
     """The Windows file / folder dialog through PowerShell (a packaged app has no python.exe for the Tk chooser)."""
     q = lambda v: "'" + str(v or "").replace("'", "''") + "'"        # noqa: E731
     if kind == "folder":
         cmd = ("Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; "
                f"$d.Description = {q(prompt)}; $d.SelectedPath = {q(start)}; if ($d.ShowDialog() -eq 'OK') {{ $d.SelectedPath }}")
+    elif kind == "save":                                 # (a file name to write: Take image, 2026-12-14)
+        cmd = ("Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.SaveFileDialog; "
+               f"$d.Title = {q(prompt)}; $d.InitialDirectory = {q(start)}; $d.FileName = {q(name)}; "
+               "$d.Filter = 'JPEG|*.jpg|PNG|*.png|TIFF|*.tif|All files|*.*'; $d.OverwritePrompt = $true; "
+               "if ($d.ShowDialog() -eq 'OK') { $d.FileName }")
     else:
         flt = (" / ".join(exts).upper() + " files|" + ";".join("*." + e for e in exts) + "|") if exts else ""
         cmd = ("Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.OpenFileDialog; "
@@ -2359,7 +2364,7 @@ def _start_dir(start):
     return str(p) if p.is_dir() else None
 
 
-NATIVE_PICK = None       # the desktop app (app.py): fn(kind "folder" | "file", prompt, start, exts) -> path or None
+NATIVE_PICK = None       # the desktop app (app.py): fn(kind "folder" | "file" | "save", prompt, start, exts, name="") -> path or None
 
 
 def pick_folder(prompt="Folder with scan results", start=None):
@@ -2415,6 +2420,61 @@ def pick_file(prompt, exts, start=None):
         return r.stdout.strip() or None
     except Exception:
         return None
+
+
+def pick_save(prompt, start=None, name=""):
+    """(2026-12-14) A native "save as" chooser: start in the folder `start`, the file name `name` filled in.  The path
+    chosen, or None (cancelled)."""
+    start = _start_dir(start)
+    if NATIVE_PICK is not None:
+        try:
+            return NATIVE_PICK("save", prompt, start, None, name)
+        except Exception as e:
+            sys.stderr.write(f"{time.strftime('%H:%M:%S')} save dialog failed ({type(e).__name__}: {e}); system chooser\n")
+    try:
+        if sys.platform == "darwin":
+            loc = " default location (POSIX file %s)" % _osa_str(start) if start else ""
+            r = subprocess.run(["osascript", "-e", "POSIX path of (choose file name with prompt %s default name %s%s)"
+                                % (_osa_str(prompt), _osa_str(name or "image.jpg"), loc)], capture_output=True, text=True, timeout=600)
+            return r.stdout.strip() or None
+        if sys.platform == "win32" and getattr(sys, "frozen", False):
+            return _ps_pick("save", prompt, start, None, name)
+        code = ("import sys,tkinter as t;from tkinter import filedialog as f;r=t.Tk();r.withdraw();r.attributes('-topmost',1);"
+                "print(f.asksaveasfilename(title=sys.argv[1],initialdir=sys.argv[2] or None,initialfile=sys.argv[3],"
+                "filetypes=[('JPEG','*.jpg'),('PNG','*.png'),('TIFF','*.tif'),('All files','*.*')]) or '')")
+        r = subprocess.run([child_python(), "-c", code, prompt, start or "", name or ""], capture_output=True, text=True,
+                           timeout=600, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        return r.stdout.strip() or None
+    except Exception:
+        return None
+
+
+SNAP_EXTS = {".jpg": ".jpg", ".jpeg": ".jpg", ".png": ".png", ".tif": ".tif", ".tiff": ".tif", ".bmp": ".bmp"}
+
+
+def snap_name(folder, stamp=None):
+    """hour_min_s.jpg (the time now), not yet in `folder` (else _2, _3, ...)."""
+    stem = stamp or time.strftime("%H_%M_%S")
+    fn, k = stem + ".jpg", 2
+    while (Path(folder) / fn).exists():
+        fn, k = f"{stem}_{k}.jpg", k + 1
+    return fn
+
+
+def save_snap(img, path):
+    """The camera frame written to `path` (its extension picks the format; none or unknown: .jpg added).  Encoded in
+    memory and written as bytes (cv2.imwrite fails on paths with accents on Windows)."""
+    import cv2
+    p = Path(path)
+    ext = SNAP_EXTS.get(p.suffix.lower())
+    if ext is None:
+        p, ext = p.with_name(p.name + ".jpg"), ".jpg"
+    ok, buf = cv2.imencode(ext, img, [cv2.IMWRITE_JPEG_QUALITY, 95] if ext == ".jpg" else [])
+    if not ok:
+        raise OSError("the picture could not be encoded")
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_bytes(buf.tobytes())
+    return p
 
 
 # ---------------------------------------------------------------- building runs' designer files (on this computer)
@@ -3993,6 +4053,40 @@ class Handler(BaseHTTPRequestHandler):
     def _local(self):
         return self.client_address[0] in ("127.0.0.1", "::1")
 
+    def _camera_snap(self, b):
+        """(2026-12-14) Take image (Stack): the live camera's newest frame at its own size.  quick: saved at once in the
+        stack's folder as hour_min_s.jpg; else a "save as" window opens there with that name (another folder or name
+        can be chosen).  {ok, path} | {cancelled} | {error}."""
+        if not self._local():
+            return self._json(dict(error="this computer only"), 403)
+        S = self.server
+        img = CAM.LIVE.still()
+        if img is None:
+            return self._json(dict(error="no picture from the camera (is the live view on?)"))
+        sid = str(b.get("stack") or "")
+        folder = None
+        if SD.is_folder_id(sid):
+            w = S.store.folders.where(sid)
+            folder = w[0] if w else None
+        elif sid and re.match(r"^[A-Za-z0-9_.~@+-]{1,200}$", sid) and S.store._dir("stack_files") is not None:
+            folder = S.store._dir("stack_files") / sid
+        stamp = time.strftime("%H_%M_%S")
+        try:
+            if b.get("quick"):
+                if folder is None:
+                    return self._json(dict(error="the stack's folder is not known: save the stack first"))
+                p = save_snap(img, Path(folder) / snap_name(folder, stamp))
+            else:
+                got = pick_save("Save the camera picture", str(folder) if folder else None,
+                                snap_name(folder, stamp) if folder else stamp + ".jpg")
+                if not got:
+                    return self._json(dict(cancelled=True))
+                p = save_snap(img, got)
+        except OSError as e:
+            return self._json(dict(error=f"not saved: {e}"))
+        sys.stderr.write(f"{time.strftime('%H:%M:%S')} camera picture saved: {p} ({img.shape[1]} x {img.shape[0]})\n")
+        return self._json(dict(ok=True, path=str(p), name=p.name, w=int(img.shape[1]), h=int(img.shape[0])))
+
     def _etag_ok(self, etag):
         """The page already has this version (If-None-Match): 304."""
         inm = self.headers.get("If-None-Match")
@@ -5545,6 +5639,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/camera/settings":
                 err = CAM.LIVE.open_settings()
                 return self._json(dict(ok=err is None, error=err))
+            if path == "/api/camera/snap":
+                return self._camera_snap(b)
             if path == "/api/camera/jog":
                 CAM.LIVE.jog(float(b.get("dx") or 0), float(b.get("dy") or 0), float(b.get("drot") or 0), b.get("focus"))
                 return self._json(dict(ok=True))

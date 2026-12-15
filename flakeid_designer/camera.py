@@ -394,6 +394,7 @@ class Live:
         self.src = None
         self.jpeg = None
         self.raw = None                              # the latest frame itself (BGR, as sent to the page): calibration
+        self.full = None                             # the latest frame at the camera's own size (Take image, 2026-12-14)
         self.shape = None
         self.seq = 0
         self.fps = 0.0
@@ -419,7 +420,7 @@ class Live:
         self.detail, self.log = None, []
         self._note(f"{time.strftime('%Y-%m-%d %H:%M:%S')}: {src} camera" + (f" {index}" if src == "opencv" else ""))
         self.last_req = time.time()
-        self.raw = None
+        self.raw = self.full = None
         self.stop_ev = threading.Event()
         self.thread = threading.Thread(target=self._open_and_run, args=(gen, src, index, serial, self.stop_ev, self.closing), daemon=True)
         self.thread.start()
@@ -506,6 +507,7 @@ class Live:
                 continue
             if self.error and self.error.startswith("no picture"):
                 self.error = None
+            full = f
             if f.shape[1] > MAX_W:
                 k = MAX_W / f.shape[1]
                 f = cv2.resize(f, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
@@ -516,6 +518,7 @@ class Live:
                         break                        # (2026-11-27: a closed camera's last frame no longer shows as the new one's)
                     first = self.jpeg is None
                     self.jpeg, self.raw, self.shape, self.seq = buf.tobytes(), f, f.shape[:2], self.seq + 1
+                    self.full = full
                 if first:
                     self.grey = is_grey(f)
                     if gen == self.gen:
@@ -532,6 +535,12 @@ class Live:
         self.last_req = time.time()
         with self.lock:
             return self.jpeg, self.seq
+
+    def still(self):
+        """(2026-12-14) The newest frame at the camera's own size (BGR uint8), or None: Take image."""
+        self.last_req = time.time()
+        with self.lock:
+            return None if self.full is None else self.full.copy()
 
     def average(self, n=6, timeout=15.0):
         """The mean of the next n frames (BGR uint8, the size sent to the page), or None (less noise for a calibration)."""
@@ -593,7 +602,7 @@ class Live:
         if self.thread is not None:
             self.closing = self.thread
         with self.lock:
-            self.jpeg, self.shape = None, None
+            self.jpeg, self.shape, self.full = None, None, None
         self.cam, self.thread, self.src, self.phase, self.error = None, None, None, None, None
 
 
