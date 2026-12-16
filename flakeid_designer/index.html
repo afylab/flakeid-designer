@@ -262,7 +262,8 @@ dialog::backdrop{background:rgba(10,14,16,.5)}
 #runDetails{margin-top:6px;padding:6px 8px;border:1px solid var(--rule);border-radius:8px;background:var(--panel2)}
 #library #libRuns .dhead{display:none}#library #libRuns .dfilters{padding-top:10px}.rootrow code{word-break:break-all}.rootrow button{flex:none;padding:2px 8px}
 #stackBanner{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:6px 10px;border:1px solid var(--err);border-radius:8px;background:var(--panel);font-size:12.5px}
-#stackBanner[hidden]{display:none}#stackBanner.info{border-color:var(--warn)}#stackBanner .bnx{margin-left:auto;width:24px;height:24px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:13px;line-height:1;flex:none}
+#stackBanner[hidden]{display:none}
+#verBanner{padding:6px 10px;border:1px solid var(--err);border-radius:8px;background:var(--panel);font-size:12.5px;font-weight:600}#verBanner[hidden]{display:none}#stackBanner.info{border-color:var(--warn)}#stackBanner .bnx{margin-left:auto;width:24px;height:24px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:13px;line-height:1;flex:none}
 /* stacking steps (Stack view, Steps tab) */
 #pSteps{display:flex;flex-direction:column;gap:8px;overflow:auto}
 #pVis{display:flex;flex-direction:column;gap:8px}#pVis[hidden]{display:none}
@@ -504,6 +505,7 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
     <div class="hbanners">
       <div id="newRuns" hidden role="status"></div>
       <div id="legacyBanner" hidden role="status"></div>
+      <div id="verBanner" hidden role="alert"></div>
       <div id="stackBanner" hidden role="status"></div>
       <div id="buildBanner" hidden role="status"></div>
       <div id="offBanner" hidden role="status"></div>
@@ -992,6 +994,12 @@ let hbnOrderNote=true;
 // the share and keeps the lab's designs and keep/discard decisions in a shared folder.  It provides the same small
 // document-store interface the claude.ai page uses (collection/doc, onSnapshot, set, delete).
 const LOCAL=window.FLAKEID_LOCAL||null;
+// (2026-12-15b) this page's version: the designer's VERSION (__main__.py) it was released with.  After Update… the page
+// is read from the new files, but a designer that was not closed and opened again still runs the old program: newer
+// buttons then get "Make sure Z drive is connected" (an unknown request, e.g. Take image).  Said at once instead.
+const PAGE_VERSION="2026-12-15b";
+function verCheck(){const v=LOCAL&&LOCAL.version,b=$("verBanner");if(!b)return;const old=!!v&&String(v)<PAGE_VERSION;b.hidden=!old;
+  if(old){b.textContent="Updated: close the designer and open it again";b.title=`This page is ${PAGE_VERSION}; the designer program behind it is still ${v} (not restarted after Update…). Newer buttons, e.g. Take image, do not work until it is opened again.`}}
 // offline (portable version, offline.py): the drive not reachable, the stacks kept on this computer (OFFST: their state)
 let OFF=Object.assign({on:false,forced:false,n:0},(LOCAL&&LOCAL.offline)||{}),OFFST=null;
 // browser storage per library (a shared computer: each person's own runs selection, open stack, ...); the first library
@@ -3639,7 +3647,7 @@ async function snapImage(quick){const b=$(quick?"bSnapQ":"bSnap");if(b.disabled)
     if(!curStackId&&layers.length)await $("bSave").onclick();
     status2(quick?"Taking the picture…":"Taking the picture: choose where to save it…");
     const r=await fetch("/api/camera/snap",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({stack:curStackId||"",quick:!!quick})});
-    const j=await r.json().catch(()=>({error:"HTTP "+r.status}));
+    const j=r.status===404?{error:"the designer was updated: close it and open it again"}:await r.json().catch(()=>({error:"HTTP "+r.status}));
     if(j.cancelled)status2("Picture not saved.");else if(j.ok)status2(`Picture saved: ${j.path}`);else status2("The picture could not be taken: "+(j.error||"HTTP "+r.status))}
   catch(e){status2("The picture could not be taken: "+(e.message||e))}
   finally{b.disabled=false}}
@@ -5933,6 +5941,7 @@ async function updInstall(){const g=$("updGo");g.disabled=true;g.textContent="In
       g.textContent="Installed";L.insertAdjacentHTML("afterend",`<div class="status ok" id="updReopen" role="alert">Close the window and reopen the designer</div>`);$("updReopen").scrollIntoView({block:"center"})}},800)}
 $("updClose").onclick=()=>$("updDlg").close();
 if(LOCAL){$("bUpd").hidden=false;$("bUpd").onclick=updOpen}
+verCheck();
 // (2026-11-16) "Update available": asked at each load and every 30 min (GET /api/update/available); a failed check
 // (no network) changes nothing
 async function updAvail(){const r=await fetch("/api/update/available",{cache:"no-store"}).then(x=>x.json()).catch(()=>null);
