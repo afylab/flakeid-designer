@@ -53,7 +53,9 @@ Use
   (copy_done.json, written last) it runs this designer there in the background,
       <the designer's Python> <its flakeid_designer folder> --build <run folder> [--full] [--workers N]
   which builds the run's designer/ folder (only what is new when a chip was added; it waits while another computer
-  builds the run) and exits.  The run then appears here; a designer builds nothing by itself.  The scan program finds
+  builds the run) and exits.  The run then appears here.  A run the microscope PC has not built 20 min after its copy
+  (an older scan program, no designer on that PC) is built by the designer that has it in its list (a row "designer
+  files" in the Library while it builds), an older run without a copy mark at once.  The scan program finds
   the designer through ~/.flakeid_designer_where.json (written by every designer started on that PC; else the setting
   designer_dir): keep the designer there up to date (Update...).  The same command builds a run by hand (a run copied
   before 2026-12-16, or a build that failed).  A failed build leaves designer/build_failed.txt in the run's folder on

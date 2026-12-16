@@ -27,12 +27,26 @@ def run_dir(tmp_path, name="20261216_run_1", built=False, copy_later=True, sourc
     return d
 
 
-def test_designer_does_not_build_by_itself(tmp_path, monkeypatch):
+def test_designer_waits_for_the_microscope_pc(tmp_path, monkeypatch):
+    # (2026-12-16b) a fresh copy is left to the microscope PC for WAIT_PC_S; then, or an older run without a copy mark at
+    # once, built here (BN20_23: copied by a scan program without --build, never built anywhere)
     b = D.Builder()
     called = []
-    monkeypatch.setattr(b, "want", lambda *a, **k: called.append(a))
-    b.consider(None, [run_dir(tmp_path)], [tmp_path])
-    assert called == [] and b.queue == [] and b.thread is None
+    monkeypatch.setattr(b, "want", lambda d, full=False: called.append(Path(d).name))
+    fresh, old = run_dir(tmp_path, "fresh"), run_dir(tmp_path, "old")
+    t = time.time() - D.Builder.WAIT_PC_S - 5
+    os.utime(old / "copy_done.json", (t, t))
+    nomark = tmp_path / "nomark"
+    nomark.mkdir()
+    b.consider(None, [fresh, old], [nomark])
+    assert called == ["old", "nomark"]
+    assert b.state[str(fresh)]["state"] == "waiting" and "microscope PC" in b.state[str(fresh)]["msg"]
+    locked = run_dir(tmp_path, "locked")
+    os.utime(locked / "copy_done.json", (t, t))
+    (locked / "designer").mkdir()
+    (locked / "designer" / ".building").write_text(json.dumps({"by": "scanpc"}))
+    b.consider(None, [locked], [])
+    assert "locked" not in called and b.state[str(locked)]["msg"] == "being built by scanpc"
 
 
 def test_rebuild_still_builds(tmp_path, monkeypatch):
@@ -100,7 +114,8 @@ def test_where_file(tmp_path, monkeypatch):
     assert w["cmd"] == [D.child_python(), str(D.HERE)] and w["version"] == D.VERSION
 
 
-def test_page_has_no_builds_list():
-    for gone in ('id="buildBanner"', 'id="buildList"', "share slow from here", "BUILD_LABEL", "SLOWSEEN"):
+def test_page_builds_rows():
+    for gone in ('id="buildBanner"', "share slow from here", "BUILD_LABEL", "SLOWSEEN"):
         assert gone not in HTML
+    assert 'L.innerHTML=`<div id="buildList"></div>`' in HTML and "function renderBuildList()" in HTML
     assert "data-rebuild=" in HTML and 'const t="Rebuilding…"' in HTML and 'sm.textContent=t' in HTML
