@@ -310,6 +310,7 @@ dialog::backdrop{background:rgba(10,14,16,.5)}
 .afmtab{border-collapse:collapse;font-size:12.5px;width:100%;margin-top:6px}.afmtab th,.afmtab td{vertical-align:middle;padding:3px 8px;text-align:left;border-bottom:1px solid var(--rule);white-space:nowrap}.afmtab th{font-weight:600;color:var(--muted)}.afmtab tr.sel td{background:rgba(255,190,59,.15)}.afmtab button{padding:1px 8px;font-size:12px}
 #afmFilesDlg{width:min(1100px,96vw);height:min(860px,92vh)}#afmFilesDlg .afmtab td{white-space:normal}#afmFilesDlg canvas.mthumb{position:static;width:132px;height:88px;display:block;border-radius:4px;cursor:pointer}#afmFilesDlg td.mth{padding:3px 4px;width:140px}.afmf{display:inline-flex;flex-direction:column;gap:3px;margin:2px 12px 2px 0;vertical-align:top}.afmf .nm{display:flex;align-items:center;gap:2px}.afmf a{cursor:pointer}.afmf.on a{font-weight:700}.afmf.on img{outline:2px solid var(--accent)}.afmf button{padding:0 5px;min-height:0;line-height:1.4}.afmf img{width:110px;height:110px;object-fit:contain;border-radius:4px;background:#000;cursor:pointer;display:block}
 .afmlistwrap{max-height:420px;overflow:auto}#afmDlg .afmtab canvas.afmthumb{width:66px!important;height:44px!important;max-width:none!important;display:block;border-radius:4px;cursor:zoom-in}.afmtab td.th{min-width:70px;padding:2px 4px}.afmsec h4{margin:0;font-size:13px}
+.afmref.afmrefok{border-color:#00b8c4}
 .afmrefs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
 .afmref{border:1px solid var(--rule);border-radius:8px;padding:8px;display:grid;gap:6px;min-width:0}#afmDlg canvas{position:static!important;inset:auto!important;display:block;height:auto!important;max-width:100%}.afmref canvas{width:100%;height:auto;border-radius:6px;background:var(--canvas)}
 .afmref .row input{width:92px}.afmok{color:var(--accent)}.afmbad{color:#c0392b}
@@ -4191,12 +4192,57 @@ const chipUm=(f,p)=>[f.origin_um[0]+p[0]*f.px_um,f.origin_um[1]+p[1]*f.px_um];
 // covers them all.  The run's bundle has the blocks (their 3 reference corners, marked at the scan's start, in 10x
 // stage um) and each chip's chip um -> stage um transform (scans[..].chip_to_stage); the list is made in stage um, the
 // corners its reference points (flakes may be added to refine the fit).
-function afmMountOf(run,scan){const X=Object.values(RUNDATA).find(q=>q&&q.run===run);if(!X||!Array.isArray(X.mounts))return null;
-  const stem=String(scan).startsWith(run+":")?String(scan).slice(run.length+1):String(scan);const q=X.mounts.find(m=>(m.pieces||[]).includes(stem));if(!q)return null;
-  const keys=q.pieces.map(p=>CAT.scans[p]&&CAT.scans[p].chip_to_stage?p:CAT.scans[run+":"+p]&&CAT.scans[run+":"+p].chip_to_stage?run+":"+p:null);
-  return keys.every(Boolean)?{m:q.mount,corners:q.corners||[],pieces:q.pieces,keys}:null}
+function afmMountOf(run,scan){const X=Object.values(RUNDATA).find(q=>q&&q.run===run);
+  const stem=String(scan).startsWith(run+":")?String(scan).slice(run.length+1):String(scan);
+  const keyOf=p=>CAT.scans[p]&&CAT.scans[p].chip_to_stage?p:CAT.scans[run+":"+p]&&CAT.scans[run+":"+p].chip_to_stage?run+":"+p:null;
+  const q=X&&Array.isArray(X.mounts)?X.mounts.find(m=>(m.pieces||[]).includes(stem)):null;
+  if(q){const keys=q.pieces.map(keyOf);return keys.every(Boolean)?{m:q.mount,corners:q.corners||[],pieces:q.pieces,keys}:null}
+  // (2026-12-16) a polygon run (chip_type polygon: areas of one sample, scanned in one stage frame): one list for all of them
+  const R=Object.values(RUNS).find(r=>r&&(r.run===run)),pp=((R&&R.pieces)||[]).filter(x=>x&&x.polygon).map(x=>x.name);
+  if(pp.length<2||!pp.includes(stem))return null;const keys=pp.map(keyOf);
+  return keys.every(Boolean)?{m:"polygons",poly:true,corners:[],pieces:pp,keys}:null}
 const afmApply=(T,c)=>[T[0][0]*c[0]+T[0][1]*c[1]+T[0][2],T[1][0]*c[0]+T[1][1]*c[1]+T[1][2]];
 const afmXY=(f,p)=>{const c=chipUm(f,p);return AFM.mount?afmApply(CAT.scans[f.scan].chip_to_stage,c):c};
+// (2026-12-16) calibration points: AFM.refs holds every point the microscope -> AFM transform is fitted from: a spot
+// clicked on the chip map (spot: its chip `scan`, chip um `cu`), a reference flake (a corner of it) or a block's corner.
+// Only the points with an AFM X and Y count: 1 point: the usual axes (not turned, scale 1), only the shift; 2: the turn
+// too; 3 or more: turn, scale and mirror (afmplan.fit_refs).  A polygon run's list: one calibration for all polygons, or
+// each polygon its own (AFM.perPoly; a point belongs to the polygon it lies on).  Each point typed in suggests the AFM X,
+// Y of the others (afmFitNow: the same fit, here in the 10x stage's frame).
+const afmBlock=()=>!!(AFM.mount&&!AFM.mount.poly),afmPoly=()=>!!(AFM.mount&&AFM.mount.poly);
+const afmEntered=r=>!!(r&&r.afm&&r.afm[0]!==""&&r.afm[0]!=null&&r.afm[1]!==""&&r.afm[1]!=null);
+const afmShort=k=>String(k||"").split(":").pop();
+const AFMOFF10={};   // a chip's 10x stage -> 100x stage offset: the median over its flakes with a 100x picture position
+function afmOff10(key){if(key in AFMOFF10)return AFMOFF10[key];const sc=CAT.scans[key],T=sc&&sc.chip_to_stage;let out=null;
+  if(T){const d=[];for(const f of CAT.flakes){if(f.scan!==key||f.manual)continue;const t=f.terraces[0],q=t&&st100(f,t.c);if(!q)continue;const a=afmApply(T,chipUm(f,t.c));d.push([q[0]-a[0],q[1]-a[1]]);if(d.length>=40)break}
+    if(d.length){const med=a=>a.slice().sort((x,y)=>x-y)[a.length>>1];out=[med(d.map(q=>q[0])),med(d.map(q=>q[1]))]}}
+  return AFMOFF10[key]=out}
+function afmSpot(key,cu){const sc=CAT.scans[key],T=sc&&sc.chip_to_stage,o=T&&afmOff10(key),s10=T?afmApply(T,cu):null;
+  return {spot:true,scan:key,cu:[+cu[0].toFixed(2),+cu[1].toFixed(2)],chip:AFM.mount?s10:cu.slice(),st:s10&&o?[+(s10[0]+o[0]).toFixed(3),+(s10[1]+o[1]).toFixed(3)]:null,afm:["","",""],keep:true}}
+function afmRefGroup(r){if(!r)return null;if(r.spot)return r.scan;const f=FL[r.flake];if(f)return f.scan;if(r.corner!=null){const w=afmStageToChip(r.chip);return w?w.key:null}return null}
+// a point in the frame of the suggestions: the 10x stage (chip -> stage), else the chip picture's um; and that frame's usual axes
+function afmPredPt(r){let key,c;if(r.corner!=null)return {p:r.chip,stage:true};
+  if(r.spot){key=r.scan;c=r.cu}else{const f=FL[r.flake];if(!f)return null;key=f.scan;c=chipUm(f,refPx(r,f))}
+  const T=CAT.scans[key]&&CAT.scans[key].chip_to_stage;return T?{p:afmApply(T,c),stage:true}:{p:c,stage:false}}
+function afmFitPts(P,Q,A0){const n=P.length;if(!n)return null;const mean=a=>[a.reduce((s,q)=>s+q[0],0)/a.length,a.reduce((s,q)=>s+q[1],0)/a.length],
+    ap=(A,p)=>[A[0][0]*p[0]+A[0][1]*p[1],A[1][0]*p[0]+A[1][1]*p[1]];let A;
+  if(n===1)A=A0;
+  else if(n===2){const p=P.map(q=>ap(A0,q)),pm=mean(p),qm=mean(Q);let ss=0,sc=0;p.forEach((q,i)=>{const a=[q[0]-pm[0],q[1]-pm[1]],b=[Q[i][0]-qm[0],Q[i][1]-qm[1]];ss+=a[0]*b[1]-a[1]*b[0];sc+=a[0]*b[0]+a[1]*b[1]});
+    const th=Math.atan2(ss,sc),c=Math.cos(th),s=Math.sin(th);A=[[c*A0[0][0]-s*A0[1][0],c*A0[0][1]-s*A0[1][1]],[s*A0[0][0]+c*A0[1][0],s*A0[0][1]+c*A0[1][1]]]}
+  else{const pm=mean(P),qm=mean(Q);let best=null;for(const m of [1,-1]){let a=0,b=0,d=0;P.forEach((p,i)=>{const x=p[0]-pm[0],y=m*(p[1]-pm[1]),u=Q[i][0]-qm[0],v=Q[i][1]-qm[1];a+=x*u+y*v;b+=x*v-y*u;d+=x*x+y*y});
+      const k=Math.hypot(a,b)/(d||1),th=Math.atan2(b,a),c=k*Math.cos(th),s=k*Math.sin(th),M=[[c,-s*m],[s,c*m]],Mp=ap(M,pm),t=[qm[0]-Mp[0],qm[1]-Mp[1]];
+      const e=P.reduce((z,p,i)=>{const r=ap(M,p);return z+(r[0]+t[0]-Q[i][0])**2+(r[1]+t[1]-Q[i][1])**2},0);if(!best||e<best.e)best={M,e}}A=best.M}
+  const pm=mean(P),qm=mean(Q),Ap=ap(A,pm),t=[qm[0]-Ap[0],qm[1]-Ap[1]],f=p=>{const r=ap(A,p);return [r[0]+t[0],r[1]+t[1]]};
+  const R=[[A[0][0]*A0[0][0]+A[0][1]*A0[1][0],A[0][0]*A0[0][1]+A[0][1]*A0[1][1]],[A[1][0]*A0[0][0]+A[1][1]*A0[1][0],A[1][0]*A0[0][1]+A[1][1]*A0[1][1]]];
+  return {f,n,res:P.map((p,i)=>{const r=f(p);return Math.hypot(r[0]-Q[i][0],r[1]-Q[i][1])}),turn:Math.atan2(R[1][0],R[0][0])*180/Math.PI,scale:Math.sqrt(Math.abs(A[0][0]*A[1][1]-A[0][1]*A[1][0]))}}
+// group ("" = one for all) -> its fit from the points typed in so far (or null)
+function afmFitNow(){const per=afmPoly()&&AFM.perPoly,G={},out={};AFM.refs.forEach(r=>{if(!afmEntered(r))return;const q=afmPredPt(r);if(!q)return;const g=per?afmRefGroup(r)||"":"";(G[g]=G[g]||[]).push({q,r})});
+  for(const g in G){const L=G[g],A0=L.every(x=>x.q.stage)?[[-1,0],[0,1]]:[[1,0],[0,-1]];out[g]=afmFitPts(L.map(x=>x.q.p),L.map(x=>[+x.r.afm[0],+x.r.afm[1]]),A0)}return out}
+function afmGroups(){return afmPoly()&&AFM.perPoly?[...new Set(AFM.sites.map(x=>x.f.scan))].sort():[""]}
+const afmFitWhat=n=>n===1?"shift only (not turned)":n===2?"shift and turn":"shift, turn and scale";
+function afmFitMsg(){const F=afmFitNow(),G=afmGroups(),one=(g,x)=>(g?`<b>${escapeHtml(afmShort(g))}</b>: `:"")+(x?`${x.n} point${x.n===1?"":"s"}: ${afmFitWhat(x.n)}${x.n>1?` · turned ${x.turn.toFixed(2)}°`:""}${x.n>2?` · scale ${x.scale.toFixed(4)}`:""}${x.n>1?` · misfit ${x.res.map(v=>v.toFixed(1)).join(", ")} µm`:""}`:`<span class="afmbad">no point yet</span>`);
+  return G.map(g=>one(g,F[g])).join("<br>")}
+function afmSug(r){if(afmEntered(r))return null;const F=afmFitNow(),g=afmPoly()&&AFM.perPoly?afmRefGroup(r)||"":"",x=F[g],q=x&&afmPredPt(r);return x&&q?x.f(q.p):null}
 // (2026-10-30) a single chip's AFM list is fitted in the 100x stage's own micrometres: a point of a flake's 100x picture
 // is the stage position the picture was taken at (stage_um) plus its offset from the frame's centre through the 100x
 // camera's pixel -> stage matrix (flakeid.hundred._M100 = mm.DEFAULT_M / RATIO_100X): no 10x coordinates and no 10x ->
@@ -4209,7 +4255,7 @@ function st100(f,p){const F=f.frame,s=f.stage_um;if(!F||!F.w||!F.k||!Array.isArr
 function afmStageToChip(st){for(const k of (AFM.mount?AFM.mount.keys:[])){const T=CAT.scans[k].chip_to_stage,det=T[0][0]*T[1][1]-T[0][1]*T[1][0];
     const x=st[0]-T[0][2],y=st[1]-T[1][2],c=[(T[1][1]*x-T[0][1]*y)/det,(-T[1][0]*x+T[0][0]*y)/det],sc=CAT.scans[k],W=sc.w*sc.px_um/sc.scale,H=sc.h*sc.px_um/sc.scale;
     if(c[0]>=-300&&c[1]>=-300&&c[0]<=W+300&&c[1]<=H+300)return {key:k,c}}return null}
-function afmReviewChanged(){if(!$("afmDlg").open||AFM.plan||!AFM.flakes||!AFM.flakes.length||AFM.mount)return;
+function afmReviewChanged(){if(!$("afmDlg").open||AFM.plan||!AFM.flakes||!AFM.flakes.length||afmBlock())return;
   if(afmSig()===AFM.keptSig)return;
   const B=$("afmBody");B.querySelectorAll("[data-afmx]").forEach(inp=>{const r=AFM.refs[+inp.dataset.afmx];if(r)r.afm=["x","y","z"].map(a=>{const q=B.querySelector(`[data-afm${a}="${inp.dataset.afmx}"]`);return q?q.value:""})});
   afmSites();afmPick();afmRender()}
@@ -4247,29 +4293,14 @@ function afmAddRef(){const S=AFM.sites,have=new Set(AFM.refs.filter(r=>r&&r.flak
   const best=P.reduce((b,x)=>far(x)>far(b)?x:b,P[0]),r=afmRefAt(best.f,0);r.added=true;r.keep=true;return r}
 // (2026-11-03r) flakes taken out of / added to the list by hand do not change the 3 reference flakes: they are fixed first
 function afmLockRefs(){AFM.refs.forEach(r=>{if(r)r.keep=true})}
-function afmPickFlakes(){const S=AFM.sites;if(S.length<3){AFM.refs=[];return}
-  // three reference flakes far apart (the largest triangle) among the larger flakes (easy to find on the AFM); flakes
-  // kept (a position entered, or not replaced) stay, rejected ones (Another flake) are not offered again
-  // (2026-11-03r) a reference flake taken out of the list by hand stays a reference flake (it is found on the AFM, only
-  // not scanned): its site from the flake itself
-  const E=afmEdits(),siteOf=id=>S.find(x=>x.f.id===id)||(FL[id]&&E.excl.has(id)?(f=>({f,cc:afmXY(f,afmSite(f).t.c)}))(FL[id]):null);
-  const keep=AFM.refs.filter(r=>r&&(r.keep||E.excl.has(r.flake))).map(r=>siteOf(r.flake)).filter(Boolean).slice(0,3);
-  const pool=S.slice().sort((a,b)=>b.f.d-a.f.d).slice(0,Math.max(12,Math.ceil(S.length*0.4))).filter(x=>!AFM.cand.includes(x.f.id)&&!keep.includes(x)&&!(AFM.addedIds&&AFM.addedIds.has(x.f.id)));
-  const area=(a,b,c)=>Math.abs((b.cc[0]-a.cc[0])*(c.cc[1]-a.cc[1])-(c.cc[0]-a.cc[0])*(b.cc[1]-a.cc[1]));
-  const combos=[],need=3-keep.length;
-  if(need===0)combos.push(keep);
-  else if(need===1)pool.forEach(a=>combos.push([...keep,a]));
-  else if(need===2)pool.forEach((a,i)=>pool.slice(i+1).forEach(b=>combos.push([...keep,a,b])));
-  else pool.forEach((a,i)=>pool.slice(i+1).forEach((b,j)=>pool.slice(i+j+2).forEach(c=>combos.push([a,b,c]))));
-  let best=null;combos.forEach(g=>{const A=area(...g);if(!best||A>best[0])best=[A,g]});if(!best)return;const old=AFM.refs;
-  AFM.refs=best[1].map(x=>old.find(r=>r&&r.flake===x.f.id)||afmRefAt(x.f,0))}
+function afmPickFlakes(){AFM.refs=AFM.refs.filter(r=>r&&(r.corner!=null||r.spot||FL[r.flake]))}   // (2026-12-16: no flakes picked by themselves; the points chosen stay)
 function afmOpen(run,scan,whole){if(!CAT)return;const MT=afmMountOf(run,scan),useM=!!MT&&whole!==false;
   const fl=CAT.flakes.filter(f=>!f.manual&&f.run===run&&(useM?MT.keys.includes(f.scan):(f.scan===scan||f.scan===run+":"+scan)));
   if(!fl.length){status2(`No flakes of ${scan} are loaded.`);return}
-  Object.assign(AFM,{ok3d:null,draft:null,run,scan,key:useM?`${run}:block${MT.m}`:fl[0].scan,flakes:fl,plan:null,refs:[],cand:[],msg:"",imp:null,first:1,lists:[],autoOpen:true,listSel:null,
+  Object.assign(AFM,{ok3d:null,draft:null,run,scan,key:useM?`${run}:${MT.poly?"polygons":"block"+MT.m}`:fl[0].scan,pickSpot:false,perPoly:(()=>{try{return localStorage.getItem("afmPerPoly")==="1"}catch(e){return false}})(),flakes:fl,plan:null,refs:[],cand:[],msg:"",imp:null,first:1,lists:[],autoOpen:true,listSel:null,
     mountAvail:MT,mount:useM?MT:null});if(String(AFM.only).startsWith("list:")||AFM.fellBack)AFM.only="kept";AFM.fellBack=false;
   if(useM)AFM.refs=MT.corners.slice(0,3).map((q,i)=>({corner:i,flake:null,chip:[q[0],q[1]],afm:["","",""],keep:true}));
-  $("afmTitle").textContent=useM?`AFM list: block ${MT.m} (${MT.pieces.length} chips: ${MT.pieces.join(", ")}; ${run})`:`AFM list: chip ${scan} (${run})`;
+  $("afmTitle").textContent=useM&&MT.poly?`AFM list: ${MT.pieces.length} polygons (${MT.pieces.join(", ")}; ${run})`:useM?`AFM list: block ${MT.m} (${MT.pieces.length} chips: ${MT.pieces.join(", ")}; ${run})`:`AFM list: chip ${scan} (${run})`;
   afmSites();afmPick();$("afmDlg").showModal();afmRender();afmLoadPlans();setTimeout(afmTypedRestore,0);   // (after an AFM runs list is set)
   // flake lists to measure (e.g. a contrast calibration set: <data>/afm/lists/): offered under Flakes, the first chosen
   fetch("/api/afm/lists?scan="+encodeURIComponent(AFM.key)).then(r=>r.json()).catch(()=>[]).then(L=>{AFM.lists=Array.isArray(L)?L:[];
@@ -4330,7 +4361,7 @@ function afmPlanRemove(f){const S=afmPlanOut();S.add(f.id);afmPlanOutSet(S);stat
 try{const v=+localStorage.getItem("afmScanUm");if(v>0)AFM.scan_um=v}catch(e){}
 function setScanUm(v){v=+v;if(!(v>0&&v<=200))return false;AFM.scan_um=v;try{localStorage.setItem("afmScanUm",String(v))}catch(e){}
   for(const id of ["afmScan","afmSiteSize"]){const el=$(id);if(el&&el!==document.activeElement&&!el.disabled)el.value=v}return true}
-function afmUsePlan(p){AFM.plan=p;AFM.ok3d=null;if($("afmPlans").querySelector(`option[value="${p.id}"]`))$("afmPlans").value=p.id;AFM.scan_um=p.scan_um||20;AFM.zoff=p.zoff||0;
+function afmUsePlan(p){AFM.plan=p;AFM.ok3d=null;if(p.per_group!=null)AFM.perPoly=!!p.per_group;if($("afmPlans").querySelector(`option[value="${p.id}"]`))$("afmPlans").value=p.id;AFM.scan_um=p.scan_um||20;AFM.zoff=p.zoff||0;
   AFM.refs=afmMarkAdded((p.refs||[]).map(r=>Object.assign({},r,{afm:(r.afm||[]).map(v=>v==null?"":v)})));
   AFM.sites=p.sites.map(s=>{const f=FL[s.flake];return f?{f,t:TR[s.terrace]?TR[s.terrace].t:f.terraces[0],px:s.px,edge:s.edge,chip:s.chip,cc:s.cc||s.chip,st:s.st||st100(f,s.px),n:s.n,afm:s.afm,off:s.off_um||null,base:(d=>[s.px[0]-d[0],s.px[1]-d[1]])(offPx(f,s.off_um||null))}:null}).filter(Boolean);
   AFM.planAll=AFM.sites;{const O=afmPlanOut();if(O.size)AFM.sites=AFM.sites.filter(x=>!O.has(x.f.id))}
@@ -4340,7 +4371,7 @@ function afmUsePlan(p){AFM.plan=p;AFM.ok3d=null;if($("afmPlans").querySelector(`
 // connection) fills them in again, unless the list was made after they were typed.  Key: the chip (or block) + the list
 const afmTypedKey=()=>AFM.key?`${AFM.key}|${AFM.plan?AFM.plan.id:AFM.draft&&AFM.draft.id?AFM.draft.id:"new"}`:null;
 let AFMTYPEDT=null;
-function afmTypedData(){return {at:Date.now(),refs:AFM.refs.filter(Boolean).map(r=>({flake:r.flake??null,corner:r.corner??null,chip:r.chip||null,px:r.px||null,ci:r.ci??null,keep:!!r.keep,...(r.added?{added:true}:{}),afm:(r.afm||[]).slice(0,3).map(v=>v==null?"":String(v))}))}}
+function afmTypedData(){return {at:Date.now(),refs:AFM.refs.filter(Boolean).map(r=>({flake:r.flake??null,corner:r.corner??null,chip:r.chip||null,px:r.px||null,ci:r.ci??null,keep:!!r.keep,...(r.spot?{spot:true,scan:r.scan,cu:r.cu,st:r.st||null}:{}),...(r.added?{added:true}:{}),afm:(r.afm||[]).slice(0,3).map(v=>v==null?"":String(v))}))}}
 function afmTypedSave(){const k=afmTypedKey();if(!k||AFM.plan&&AFM.plan.scanned)return;const d=afmTypedData();
   try{localStorage.setItem("afmTyped:"+k,JSON.stringify(d))}catch(e){}
   const m=$("afmTypedMsg");if(m)m.textContent="Saving…";
@@ -4353,11 +4384,11 @@ async function afmTypedRestore(){const k=afmTypedKey();if(!k)return;const P=AFM.
   if(LOCAL){const r=await fetch("/api/afm/typed?key="+encodeURIComponent(k)).then(r=>r.json()).catch(()=>null),sv=r&&r.data;if(sv&&(!d||(sv.at||0)>(d.at||0)))d=sv}
   if(afmTypedKey()!==k||!$("afmDlg").open||!d||!Array.isArray(d.refs)||!d.refs.length)return;
   const since=AFM.plan?(AFM.plan.updated||0):0;if((d.at||0)<=since)return;   // (the list made since: its own values)
-  if(!d.refs.some(r=>(r.afm||[]).some(v=>v!=="")))return;
-  const id=r=>r.corner!=null?"c"+r.corner:r.flake;if(!d.refs.every(r=>r.corner!=null?Array.isArray(r.chip):!!FL[r.flake]))return;
+  if(!d.refs.some(r=>(r.afm||[]).some(v=>v!==""))&&!d.refs.some(r=>r.spot))return;
+  const id=r=>r.corner!=null?"c"+r.corner:r.spot?"s"+r.cu:r.flake;if(!d.refs.every(r=>r.corner!=null?Array.isArray(r.chip):r.spot?Array.isArray(r.cu):!!FL[r.flake]))return;
   if(JSON.stringify(afmTypedData().refs)===JSON.stringify(d.refs))return;
   AFM.refs=d.refs.map(r=>{const n=Object.assign({},AFM.refs.find(x=>x&&id(x)===id(r))||{},r,{afm:(r.afm||[]).slice(0,3)});const f=FL[n.flake];if(f)n.st=st100(f,refPx(n,f));return n});
-  AFM.msg=`The reference X / Y / Z typed ${new Date(d.at).toLocaleString()} are filled in again (saved as typed).`;afmRender()}
+  AFM.msg=`The calibration points and X / Y / Z of ${new Date(d.at).toLocaleString()} are back (saved as typed).`;afmRender()}
 // (2026-11-03s) the AFM points in 3D before Generate AFM file: the points as the list sends them (AFM X, Y, Z), white
 // dots numbered in scan order, the 3 reference flakes pink (a reference not scanned: "ref k"), dark background; drag to
 // turn, Shift / right drag to move, scroll to zoom; Z stretched (heights are tiny next to X, Y); Confirm, then Generate
@@ -4417,20 +4448,20 @@ function afmOffLabel(x,done){const now=x.f.manual?null:AFMOFF[x.f.id]||null,save
   if(done)return saved?` <span style="color:#ff5fd2" ${T}>· Manual offset ${offTxt(saved)} (as scanned)</span>`:"";
   if(same)return now?` <span style="color:#ff5fd2" ${T}>· Manual offset ${offTxt(now)}</span>`:"";
   return ` <span style="color:#ff5fd2" ${T}>· ${now?`Manual offset ${offTxt(now)}`:"no manual offset"}${AFM.plan?` <span class="sub">(the saved file used ${saved?offTxt(saved):"none"}: Generate AFM file again)</span>`:""}</span>`}
-function afmRender(){const B=$("afmBody");if(!$("afmDlg").open)return;if(AFM.hereKey!==AFM.key)afmHereLoad();const S=AFM.sites,P=AFM.plan;
+function afmRender(){const B=$("afmBody");if(!$("afmDlg").open)return;const S=AFM.sites,P=AFM.plan;
   const nEdge=S.filter(x=>x.edge).length;
   const nP=(AFM.plans||[]).length;
   const done=!!(P&&P.scanned),dis=done?" disabled":"";const OUT=P&&!done?afmPlanOut():new Set(),nOut=OUT.size;   // (2026-11-03h) marked AFM scan complete: flakes and positions fixed
   let h=done?`<div class="afmsec afmdone" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-color:var(--accent)"><span><b class="afmok">✓ AFM scan complete</b> (${escapeHtml(fmtT(P.scanned))}): this list's flakes and positions are fixed as scanned (its points, reference positions, AFM centers and offsets). The AFM images can still be read again.</span><button id="afmUnmark" title="Take the complete mark off: the list can then be changed and made again (its saved points stay until you do)">Remove the complete mark</button></div>`:"";
   h+=!P&&nP?`<div class="afmsec afmok" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>This chip has ${nP} AFM list${nP===1?"":"s"} already (the latest: ${escapeHtml(fmtT(afmLatestPlan().updated))}). To import its AFM images, open it:</span><button id="afmOpenLatest" class="primary">Open the latest list</button><span class="sub">(or choose one at the top right)</span></div>`:"";
   h+=`<div class="afmsec"><h4>1. Scan sites</h4><div class="row"><label class="sub">Flakes <select id="afmOnly"${P?" disabled":""}><option value="kept">kept (screening)</option><option value="groups">groups: kept / stars…</option><option value="undiscarded">not discarded</option><option value="all">all in the catalog</option>${AFM.draft&&AFM.draft.flakes?`<option value="draft">the flakes of ${escapeHtml(AFM.draft.fromName||"the list redone")} (${AFM.draft.flakes.length})</option>`:""}${(AFM.lists||[]).map((L,i)=>`<option value="list:${i}">list: ${escapeHtml(L.name||L.file)} (${(L.flakes||[]).length})</option>`).join("")}</select></label>${AFM.only&&AFM.only.startsWith("list:")&&AFM.lists&&AFM.lists[+AFM.only.slice(5)]&&AFM.lists[+AFM.only.slice(5)].note?`<div class="sub">${escapeHtml(AFM.lists[+AFM.only.slice(5)].note)}</div>`:""}
-    ${AFM.mountAvail?`<label class="sub">List for <select id="afmWhole"${P?" disabled":""}><option value="m"${AFM.mount?" selected":""}>the whole block ${AFM.mountAvail.m} (${AFM.mountAvail.pieces.length} chips)</option><option value="c"${AFM.mount?"":" selected"}>this chip only</option></select></label>`:""}
+    ${AFM.mountAvail?`<label class="sub">List for <select id="afmWhole"${P?" disabled":""}><option value="m"${AFM.mount?" selected":""}>${AFM.mountAvail.poly?`all ${AFM.mountAvail.pieces.length} polygons`:`the whole block ${AFM.mountAvail.m} (${AFM.mountAvail.pieces.length} chips)`}</option><option value="c"${AFM.mount?"":" selected"}>${AFM.mountAvail.poly?`polygon ${escapeHtml(afmShort(AFM.scan))} only`:"this chip only"}</option></select></label>`:""}
     ${AFM.only==="groups"?`<span class="row" title="The list takes every flake in any of the ticked groups"><span class="sub">Flakes in any of:</span>${[["kept","kept"],["1","★"],["2","★★"],["3","★★★"]].map(([g,l])=>`<label class="sub"><input type="checkbox" data-afmgrp="${g}"${AFM.groups.has(g)?" checked":""}${P?" disabled":""}> ${l}</label>`).join("")}</span>`:""}
     ${P?"":`<span class="row afmminus" title="Leave out every flake in any of the ticked groups or in the chosen list (a flake list or another AFM list of this chip), whatever Flakes chose: e.g. Flakes kept, minus ★ (kept but not 1 star); or groups ★ ★★ ★★★, minus kept (starred but not kept). Flakes added by hand stay."><span class="sub"><b>minus</b> any of:</span>${(O=>O.filter(o=>!o.ids).map(o=>`<label class="sub"><input type="checkbox" data-afmminus="${escapeHtml(o.k)}"${AFM.minus.has(o.k)?" checked":""}> ${escapeHtml(o.l)}</label>`).join("")+(O.some(o=>o.ids)?`<label class="sub">list <select id="afmMinusL"><option value="">—</option>${O.filter(o=>o.ids).map(o=>`<option value="${escapeHtml(o.k)}"${AFM.minus.has(o.k)?" selected":""}>${escapeHtml(o.l)} (${o.ids.size})</option>`).join("")}</select></label>`:""))(afmMinusOpts())}${AFM.minus.size?`<span class="sub" id="afmMinusN">${AFM.minusN} flake${AFM.minusN===1?"":"s"} left out</span>`:""}</span>`}
     <label class="sub">scan size <input type="number" id="afmScan" value="${AFM.scan_um}" min="1" step="1" style="width:60px"${dis}> µm</label>
     <label class="sub" title="Added to every Z of the list (AFM units)">Z offset <input type="number" id="afmZoff" value="${AFM.zoff}" step="1" style="width:70px"${dis}></label></div>
     ${S.length?`<div class="row"><button id="afmExport" title="These flakes as a flake list (JSON), saved in the run's folder: the microscope's Remeasure flake coordinates › Custom list reads it (it is also a list: choice here)">Export these ${S.length} flakes (JSON)</button><span class="sub" id="afmExpMsg"></span></div>`:""}
-    ${AFM.fellBack&&!P?`<div class="sub afmbad">No flake of this chip is kept (yet), so the list uses the flakes that are not discarded. Keep flakes in the screening to use only those (the list follows as soon as they are kept).</div>`:""}
+    ${AFM.fellBack&&!P?`<div class="sub afmbad">No flake of ${AFM.mount?(AFM.mount.poly?"these polygons":"this block"):"this chip"} is kept (yet), so the list uses the flakes that are not discarded. Keep flakes in the screening to use only those (the list follows as soon as they are kept).</div>`:""}
     ${P&&AFM.refs.some(r=>r.flake&&FL[r.flake]&&!afmKept(FL[r.flake]))?`<div class="sub afmbad">This saved list uses reference flakes that are not kept (marked below): it was made from more than the kept flakes.</div>`:""}
     ${S.length?`<details id="afmList"${AFM.listOpen?" open":""}><summary class="sub" style="cursor:pointer"><b>Show the ${S.length} flake${S.length===1?"":"s"} in the list</b> (in scan order; Map: on the chip map; 100x or the picture: the 100x view, to move the AFM center or remove the flake)</summary><div class="afmlistwrap"><table class="afmtab"><thead><tr><th>#</th><th></th><th>flake</th>${AFM.mount?"<th>chip</th>":""}<th>thickness</th><th>Ø</th><th>site</th><th>decision</th><th>stars</th><th>reference</th><th></th><th></th></tr></thead><tbody>${S.map((x,i)=>{const d=afmKept(x.f)?"keep":flakeDecision(x.f),ri=AFM.refs.findIndex(r=>r&&r.flake===x.f.id);
       return `<tr data-afmrow="${i}"${AFM.listSel===x.f.id?' class="sel"':""}><td>${nOut?i+1:x.n??i+1}</td><td class="th"><canvas class="afmthumb" data-afmthumb="${i}" width="132" height="88" title="Click: the 100x picture"></canvas></td><td>${x.f.rank!=null?x.f.rank:escapeHtml(x.f.id)}</td>${AFM.mount?`<td>${escapeHtml(String(x.f.scan).split(":").pop())}</td>`:""}<td>${x.t?x.t.t:""} nm</td><td>${x.t?x.t.d:x.f.d} µm</td><td>${x.manual?"AFM center (moved)":x.listed?"from the list file":x.centre?"image center":x.edge?"terrace edge":"terrace centre"}${afmOffLabel(x,!!done)}</td><td><span class="badge ${d==="keep"?"kept":d==="discard"?"disc":"rev"}">${d==="keep"?"kept":d==="discard"?"discarded":"not kept"}</span></td><td><span class="stars">${starsTxt(x.f)}</span></td><td>${ri>=0?`<b>${ri+1}</b>`:""}</td><td><button data-afmmap="${i}">Map</button> <button data-afm100="${i}">100x</button>${afmEdits().add.has(x.f.id)?' <span class="badge" title="Added by hand">added</span>':""}</td><td>${done?"":`<button data-afmdel="${i}" title="Take this flake out of this AFM list (only the list: its decision and stars stay)" aria-label="Remove from the AFM list">🗑</button>`}</td></tr>`}).join("")}</tbody></table></div>
@@ -4443,31 +4474,32 @@ function afmRender(){const B=$("afmBody");if(!$("afmDlg").open)return;if(AFM.her
     h+=`<div class="afmsec"><h4>Manual AFM</h4><div class="row"><button id="afmManFiles" class="primary" title="Each flake of this list with its AFM files: ＋ Add links an AFM file (.spm) to a flake, ✕ takes it off">AFM file assignment</button><span class="sub" title="Flakes of this list with at least one AFM file">${nL} of ${(P.sites||[]).length} flakes with AFM files</span><span class="sub" id="afmManMsg">${escapeHtml(AFM.msg||"")}</span></div></div>`}
   else if(!P&&!done&&S.length)h+=`<div class="afmsec"><div class="row"><button id="afmManual" title="Scan these ${S.length} flakes on the AFM by hand: no reference flakes and no AFM point file; then link each flake's AFM files to it (AFM file assignment)">Manual AFM</button></div></div>`;
   h+=`<div${MAN?" hidden":""}>`;
-  h+=AFM.mount?`<div class="afmsec"><h4>2. Find the block's 3 reference corners on the AFM</h4><div class="sub">The chip corners marked at the start of the scan (the cross in each picture). Put the AFM's crosshair on each and enter the stage X, Y (and Z) as the AFM shows them. To refine the fit, also enter any of the flakes below (at least 3 points in all; every point entered is used).</div>`
-    :`<div class="afmsec"><h4>2. Find these ${AFM.refs.length} flakes on the AFM</h4><div class="sub">Put the AFM's crosshair on the cyan cross in each picture (a sharp corner of the flake: easier to hit accurately than its centre; <b>Another corner</b> if this one is hard to see) and enter the stage X, Y as the AFM shows them (and Z, the focus there: a plane through the three is used). They are far apart, so the transform is accurate across the chip; ＋ Add a reference flake (below them) for more, spread along the chip: the fit uses them all.</div>`;
-  h+=`
-    <canvas id="afmMap" width="1200" height="600" title="Scroll to zoom, drag to move, double-click for the whole chip" style="position:static;inset:auto;width:100%;max-width:900px;height:auto;aspect-ratio:2 / 1;border-radius:6px;background:var(--canvas);cursor:grab;touch-action:none"></canvas>
-    <div class="row" style="margin-top:4px"><button id="afmZout" title="Zoom out">−</button><button id="afmZin" title="Zoom in">+</button><button id="afmZall" title="The whole chip">Whole chip</button><span class="sub">scroll to zoom, drag to move · teal dots: sites, numbered when zoomed in (flake number) · cyan: ${AFM.mount?"the reference corners (squares) and flakes (rings)":`the ${AFM.refs.length} reference points`}</span></div>
-    ${done?"":`<div class="afmhere" style="margin:6px 0 8px;padding:8px 10px;border:1px solid #ffb454;border-radius:8px"><div class="row" style="gap:8px;flex-wrap:wrap"><button id="afmHerePick"${AFM.herePick?' aria-pressed="true" style="background:#ffb454;color:#000"':""} title="Then click the place on the chip map where the AFM's crosshair is now">${AFM.herePick?"Now click on the chip map…":"📍 Where is the AFM now?"}</button><span class="sub" id="afmHereAt"></span><label class="sub">AFM X <input type="number" step="any" id="afmHereX" style="width:110px" value="${escapeHtml(String(AFM.here&&AFM.here.afm?AFM.here.afm[0]:""))}"></label><label class="sub">Y <input type="number" step="any" id="afmHereY" style="width:110px" value="${escapeHtml(String(AFM.here&&AFM.here.afm?AFM.here.afm[1]:""))}"></label><button id="afmHereUse" hidden title="Type each reference's suggested X, Y into its boxes (check each on the AFM and correct it)">Fill in the suggested X, Y</button><button id="afmHereClr"${AFM.here?"":" hidden"} title="Forget this point">Clear</button></div>
-      <div class="sub">To find the references: press <b>📍 Where is the AFM now?</b>, click the place on the chip map where the AFM's crosshair is now (zoom in first: at the whole chip one screen pixel is ≈30 µm), and type the X, Y the AFM shows there. Each reference gets a suggested X, Y (orange, under its boxes), assuming the chip lies on the AFM turned by 0° (the AFM's X runs opposite to the microscope stage's X, its Y the same way, as in the lists made so far). A guide only: each 1° the chip is really turned moves a flake 10 mm from the 📍 point by ≈175 µm, so search around the suggestion (nearer flakes are closer to it).</div></div>`}
-    <div class="afmrefs">${AFM.refs.map((r,i)=>{const f=FL[r.flake];if(r.corner!=null){const w=afmStageToChip(r.chip),sc=w&&CAT.scans[w.key];
-        const where=w?`${w.c[1]<sc.h*sc.px_um/sc.scale/2?"top":"bottom"}-${w.c[0]<sc.w*sc.px_um/sc.scale/2?"left":"right"} corner of chip ${escapeHtml(String(w.key).split(":").pop())} (as in its overview)`:"";
-        return `<div class="afmref"><b>${i+1}. reference corner ${r.corner+1} · ${where}</b><span class="sub">stage ${r.chip[0].toFixed(0)}, ${r.chip[1].toFixed(0)} µm (10x)</span>
-      <canvas data-afmctx="${i}" width="480" height="300"></canvas>
-      <div class="row"><label class="sub">X <input type="number" step="any" data-afmx="${i}" value="${escapeHtml(String(r.afm[0]??""))}"></label><label class="sub">Y <input type="number" step="any" data-afmy="${i}" value="${escapeHtml(String(r.afm[1]??""))}"></label><label class="sub">Z <input type="number" step="any" data-afmz="${i}" value="${escapeHtml(String(r.afm[2]??""))}"></label></div>${done?"":`<div class="sub afmsug" data-afmsug="${i}" style="color:#ffb454"></div>`}</div>`}
+  // (2026-12-16) 2. calibration: points on the map (📍) or reference flakes, each with the AFM X, Y (Z) typed there
+  const xyz=(i,r)=>`<div class="row"><label class="sub">X <input type="number" step="any" data-afmx="${i}" value="${escapeHtml(String(r.afm[0]??""))}"></label><label class="sub">Y <input type="number" step="any" data-afmy="${i}" value="${escapeHtml(String(r.afm[1]??""))}"></label><label class="sub">Z <input type="number" step="any" data-afmz="${i}" value="${escapeHtml(String(r.afm[2]??""))}"></label></div>${done?"":`<div class="sub afmsug" data-afmsug="${i}" style="color:#ffb454"></div>`}`;
+  const SPOT_T="Put the AFM's crosshair on a spot you can recognise on the chip map (a chip corner, a flake, a scratch), zoom in on the map and click that spot, then type the AFM's X, Y (and Z) there. 1 point: only the shift (the chip taken as not turned); 2 points far apart: the turn too; 3 or more: also the scale, and a check of the fit (misfit). Each point typed in suggests the AFM X, Y of the other points (orange).";
+  h+=`<div class="afmsec"><h4>2. Calibrate: microscope → AFM</h4>
+    ${done?"":`<div class="row afmcal"><button id="afmSpotAdd"${AFM.pickSpot?' aria-pressed="true" style="background:#ffb454;color:#000"':""} title="${escapeHtml(SPOT_T)}">${AFM.pickSpot?"Click the spot on the map…":"📍 Add a point on the map"}</button>${P?"":`<button id="afmRefAdd" title="A flake as a calibration point: the larger flake farthest from the points so far, with its 100x picture and a cross on a sharp corner (more precise than a spot on the map)">＋ Reference flake</button>`}${afmPoly()?`<label class="sub" title="One calibration for all polygons (they were scanned in one stage frame: a point anywhere counts for all), or each polygon its own (its points only: if the sample moved between them, or for the best accuracy in each)">Calibration <select id="afmPerPoly"${P?" disabled":""}><option value="0"${AFM.perPoly?"":" selected"}>one for all polygons</option><option value="1"${AFM.perPoly?" selected":""}>each polygon</option></select></label>`:""}</div>`}
+    <div class="sub" id="afmFitMsg">${afmFitMsg()}</div>
+    <canvas id="afmMap" width="1200" height="600" title="Scroll to zoom, drag to move, double-click for the whole chip" style="position:static;inset:auto;width:100%;max-width:900px;height:auto;aspect-ratio:2 / 1;border-radius:6px;background:var(--canvas);cursor:${AFM.pickSpot?"crosshair":"grab"};touch-action:none"></canvas>
+    <div class="row" style="margin-top:4px"><button id="afmZout" title="Zoom out">−</button><button id="afmZin" title="Zoom in">+</button><button id="afmZall" title="The whole chip">Whole chip</button><span class="sub">teal: sites · cyan: calibration points</span></div>
+    <div class="afmrefs">${AFM.refs.map((r,i)=>{const f=FL[r.flake],ok=afmEntered(r)?" afmrefok":"";
+      if(r.spot)return `<div class="afmref${ok}"><b>${i+1}. point on the map${afmPoly()?" · "+escapeHtml(afmShort(r.scan)):""}</b><canvas data-afmctx="${i}" width="480" height="240"></canvas>${xyz(i,r)}${P?"":`<div class="row"><button data-afmrefdel="${i}" title="Not a calibration point any more">Remove</button></div>`}</div>`;
+      if(r.corner!=null){const w=afmStageToChip(r.chip),sc=w&&CAT.scans[w.key];
+        const where=w?`${w.c[1]<sc.h*sc.px_um/sc.scale/2?"top":"bottom"}-${w.c[0]<sc.w*sc.px_um/sc.scale/2?"left":"right"} corner of chip ${escapeHtml(afmShort(w.key))}`:"";
+        return `<div class="afmref${ok}"><b>${i+1}. block corner ${r.corner+1} · ${where}</b><span class="sub">stage ${r.chip[0].toFixed(0)}, ${r.chip[1].toFixed(0)} µm (10x)</span>
+      <canvas data-afmctx="${i}" width="480" height="300"></canvas>${xyz(i,r)}</div>`}
       const fd=f?(afmKept(f)?"keep":flakeDecision(f)):null;
-      return `<div class="afmref"><b>${i+1}. ${AFM.mount?"(optional) ":""}${r.added?"added ":""}flake ${f&&f.rank!=null?f.rank:escapeHtml(r.flake)} · ${f?(f.terraces[0].t+" nm · Ø "+f.d+" µm"):""}${AFM.mount&&f?" · chip "+escapeHtml(String(f.scan).split(":").pop()):""} ${f?`<span class="badge ${fd==="keep"?"kept":fd==="discard"?"disc":"rev"}">${fd==="keep"?"kept":fd==="discard"?"discarded":"not kept"}</span>`:""}${f&&!AFM.sites.some(x=>x.f===f)?` <span class="sub" data-afmrefout title="Taken out of the list to scan: still a reference flake (find it on the AFM and type its X, Y, Z), only not scanned">· reference only, not scanned</span>`:""}</b>
+      return `<div class="afmref${ok}"><b>${i+1}. flake ${f&&f.rank!=null?f.rank:escapeHtml(r.flake)} · ${f?(f.terraces[0].t+" nm · Ø "+f.d+" µm"):""}${AFM.mount&&f?" · "+escapeHtml(afmShort(f.scan)):""} ${f?`<span class="badge ${fd==="keep"?"kept":fd==="discard"?"disc":"rev"}">${fd==="keep"?"kept":fd==="discard"?"discarded":"not kept"}</span>`:""}${f&&!AFM.sites.some(x=>x.f===f)?` <span class="sub" data-afmrefout title="Taken out of the list to scan: still a calibration point, only not scanned">· not scanned</span>`:""}</b>
       ${P&&f&&!r.px?`<div class="sub afmbad">This saved list was made before the corners: its reference point is the flake's center. Make a new list (+ New list) to use a corner.</div>`:""}
-      <canvas data-afmref="${i}" width="480" height="300"></canvas><canvas data-afmctx="${i}" width="480" height="240"></canvas>
-      <div class="row"><label class="sub">X <input type="number" step="any" data-afmx="${i}" value="${escapeHtml(String(r.afm[0]??""))}"></label><label class="sub">Y <input type="number" step="any" data-afmy="${i}" value="${escapeHtml(String(r.afm[1]??""))}"></label><label class="sub">Z <input type="number" step="any" data-afmz="${i}" value="${escapeHtml(String(r.afm[2]??""))}"></label></div>${done?"":`<div class="sub afmsug" data-afmsug="${i}" style="color:#ffb454"></div>`}
-      ${P?"":`<div class="row"><button data-afmcorner="${i}" title="Another sharp corner of this flake for the crosshair (the X, Y, Z typed for this flake are cleared)"${f&&flakeCorners(f).length>1?"":" disabled"}>Another corner</button><button data-afmother="${i}" title="Not findable or not suitable: another flake">Another flake</button>${r.added?`<button data-afmrefdel="${i}" title="Not a reference flake any more (its X, Y, Z are dropped)">Remove</button>`:""}</div>`}</div>`}).join("")}</div>
-    ${P?"":`<div class="row"><button id="afmRefAdd" title="One more reference flake: the larger flake farthest from the references so far. Find it on the AFM and type its X, Y, Z; the fit uses every reference (more, spread along the chip: a better fit)">＋ Add a reference flake</button><span class="sub">${AFM.refs.filter(r=>r&&r.corner==null).length} reference flake${AFM.refs.filter(r=>r&&r.corner==null).length===1?"":"s"}${AFM.refs.some(r=>r&&r.added)?` (${AFM.refs.filter(r=>r&&r.added).length} added)`:""}</span></div>`}
+      <canvas data-afmref="${i}" width="480" height="300"></canvas><canvas data-afmctx="${i}" width="480" height="240"></canvas>${xyz(i,r)}
+      ${P?"":`<div class="row"><button data-afmcorner="${i}" title="Another sharp corner of this flake for the crosshair (the X, Y, Z typed for this flake are cleared)"${f&&flakeCorners(f).length>1?"":" disabled"}>Another corner</button><button data-afmother="${i}" title="Not findable or not suitable: another flake">Another flake</button><button data-afmrefdel="${i}" title="Not a calibration point any more">Remove</button></div>`}</div>`}).join("")}</div>
     ${!done&&AFM.refs.length?`<div class="sub" id="afmTypedMsg" title="The X, Y, Z typed here are saved as you type (in this browser at once, in the library a moment later): after a lost connection or a reload they are filled in again">The X / Y / Z are saved as you type.</div>`:""}
     ${!P&&AFM.lastTip?`<label class="sub"><input type="checkbox" id="afmUseTip"${AFM.useTip?" checked":""}> take off the last measured tip offset (X ${afmNum(AFM.lastTip.offset[0])}, Y ${afmNum(AFM.lastTip.offset[1])}, ${escapeHtml(fmtT(AFM.lastTip.at))}): only if the same AFM and tip</label>`:""}
     ${P&&!done&&AFM.sites.some(x=>{const w=AFMOFF[x.f.id]||null,o=x.off||null;return JSON.stringify(w)!==JSON.stringify(o)})?`<div class="sub" style="color:#ff5fd2">${AFM.sites.filter(x=>JSON.stringify(AFMOFF[x.f.id]||null)!==JSON.stringify(x.off||null)).length} flake(s) have a changed manual offset (pink cross) since this file was made: Generate AFM file again to use them.</div>`:""}
-    <div class="row"${done?" hidden":""}>${AFM.ok3d?`<button id="afmMake" class="primary"${dis} title="Make the AFM point list from these positions and save it (.pgm and .csv, named with the time) in the run's afm_pgm folder (the points were confirmed in 3D)">Generate AFM file</button> <button id="afm3dAgain" title="The 3D view of the points again">3D view…</button>`:`<button id="afmMake" class="primary"${dis} title="First the points to measure in a 3D window (white: the points, numbered in scan order; pink: the 3 reference flakes); Confirm there, then Generate AFM file">Check the points in 3D…</button>`}<span class="sub" id="afmMsg">${escapeHtml(AFM.msg||"")}</span></div></div>`;
-  if(P&&!MAN){const T=P.transform;const ok=T.rms_um==null||T.rms_um<5;
-    h+=`<div class="afmsec"><h4>3. The AFM list</h4><div class="sub ${ok?"afmok":"afmbad"}">Microscope → AFM (${P.frame==="100x stage um"?"from the 100x pictures' stage positions":P.frame==="10x stage um"||P.mount?"in the 10x stage's frame (the block's corners)":"in the chip picture's µm: a list made before 2026-10-30, or a flake without a 100x position"}): scale ${T.scale}, turned ${T.rotation_deg}°${T.mirror?", mirrored":""}; the reference flakes fit to ${T.ref_residual_um.map(v=>v.toFixed(1)).join(", ")} µm${ok?"":" — large: check the positions entered (a flake mixed up?)"}. Z: ${escapeHtml(T.z)}.</div>
+    <div class="row"${done?" hidden":""}>${AFM.ok3d?`<button id="afmMake" class="primary"${dis} title="Make the AFM point list from these positions and save it (.pgm and .csv, named with the time) in the run's afm_pgm folder (the points were confirmed in 3D)">Generate AFM file</button> <button id="afm3dAgain" title="The 3D view of the points again">3D view…</button>`:`<button id="afmMake" class="primary"${dis} title="First the points to measure in a 3D window (white: the points, numbered in scan order; pink: the calibration points); Confirm there, then Generate AFM file">Check the points in 3D…</button>`}<span class="sub" id="afmMsg">${escapeHtml(AFM.msg||"")}</span></div></div>`;
+  if(P&&!MAN){const T=P.transform,TT=P.transforms?Object.entries(P.transforms):[["",T]],bad=x=>x.rms_um!=null&&x.rms_um>=5,ok=!TT.some(([,x])=>bad(x));
+    const tline=(g,x)=>`${g?`<b>${escapeHtml(afmShort(g))}</b>: `:""}${x.fit?`${escapeHtml(x.fit)}; turned ${x.turn_deg}° from the usual axes`:`scale ${x.scale}, turned ${x.rotation_deg}°${x.mirror?", mirrored":""}`}${x.n_refs>1||!x.fit?`; misfit ${x.ref_residual_um.map(v=>v.toFixed(1)).join(", ")} µm`:""}${bad(x)?" — large: check the X, Y typed (a point mixed up?)":""}. Z: ${escapeHtml(x.z)}.`;
+    h+=`<div class="afmsec"><h4>3. The AFM list</h4><div class="sub ${ok?"afmok":"afmbad"}" title="${P.frame==="100x stage um"?"Fitted in the 100x pictures' stage positions":P.frame==="10x stage um"?"Fitted in the 10x stage's frame":"Fitted in the chip picture's µm: a list made before 2026-10-30, or a flake without a 100x position"}">${TT.map(([g,x])=>tline(g,x)).join("<br>")}</div>
       <div class="row"><button id="afmSave" title="A copy of the point list (.pgm) and its table (.csv) in a folder you choose (the window opens in the run's afm_pgm folder), named with the time saved (…_afm_sites_YYYYMMDD_HHMMSS.pgm)">Save the list to a folder…</button><span class="sub">${P.sites.length} points${P.saved_to?` · saved: <code>${escapeHtml(P.saved_to)}</code>`:""} · a copy is kept: <code>${escapeHtml(P.folder+"/"+P.pgm)}</code></span></div>
       <div class="sub">Load it in the AFM (NanoScope: Programmed move), scan the points in order (${AFM.scan_um} µm), then import the images here.</div>
       ${P.tip&&P.tip.offset?`<div class="sub afmok">Tip offset taken off every point: the scans landed X ${afmNum(P.tip.offset[0])}, Y ${afmNum(P.tip.offset[1])} (AFM units) from where they should${P.tip.site?` (measured at point ${P.tip.site})`:" (from an earlier list)"}. Save the list to the AFM again${P.tip.site?` and go on from point ${P.tip.site+1}`:""}. ${done?"":`<button id="afmTipOff">Remove the tip offset</button>`}</div>`:""}</div>`;
@@ -4479,14 +4511,14 @@ function afmRender(){const B=$("afmBody");if(!$("afmDlg").open)return;if(AFM.her
         <span class="sub">${escapeHtml(r.file)} · ${r.scan_um} µm · noise ${r.noise_nm} nm${r.levels.length>1?` · other levels ${r.levels.slice(1).map(q=>q.step_nm).join(", ")} nm`:""}</span>
         <label class="sub">belongs to point <input type="number" min="0" value="${s.n}" data-afmmove="${s.n}" style="width:52px" title="0 removes it"></label></div>`}).join("")}</div>${afmTipHtml(P)}`:`<div class="sub">None imported yet.</div>`}</div>`}
   h+=`</div>`;
-  B.innerHTML=h;afmHereWire();
+  B.innerHTML=h;afmCalibWire();
   if($("afmManual"))$("afmManual").onclick=()=>afmManualMake();
   if($("afmManFiles"))$("afmManFiles").onclick=()=>afmManualFiles(P);
   $("afmOnly").value=AFM.only;$("afmOnly").onchange=e=>{AFM.only=e.target.value;AFM.fellBack=false;afmSites();afmPick();afmRender()};
   if($("afmWhole"))$("afmWhole").onchange=e=>{const dr=AFM.draft,only=AFM.only;afmOpen(AFM.run,AFM.scan,e.target.value==="m");if(dr){AFM.draft=dr;AFM.autoOpen=false;if(only==="draft")AFM.only="draft";afmSites();afmPick();afmRender()}};   // (an AFM runs draft stays that draft)
   $("afmScan").onchange=e=>{if(!setScanUm(e.target.value))AFM.scan_um=20};$("afmZoff").onchange=e=>{AFM.zoff=+e.target.value||0};
   const keepIn=()=>B.querySelectorAll("[data-afmx]").forEach(inp=>{const i=+inp.dataset.afmx;const r=AFM.refs[i];r.afm=[B.querySelector(`[data-afmx="${i}"]`).value,B.querySelector(`[data-afmy="${i}"]`).value,B.querySelector(`[data-afmz="${i}"]`).value];if(r.afm.some(v=>v!==""))r.keep=true});
-  B.querySelectorAll("[data-afmx],[data-afmy],[data-afmz]").forEach(inp=>{inp.onchange=inp.oninput=()=>{keepIn();afmTypedSave();if(AFM.ok3d){AFM.ok3d=null;const m=$("afmMake");if(m){m.textContent="Check the points in 3D…";m.title="The values changed: check the points in 3D again, then Generate AFM file"}const a=$("afm3dAgain");if(a)a.remove()}};if(done)inp.disabled=true});   // (2026-11-03q: saved as typed)
+  B.querySelectorAll("[data-afmx],[data-afmy],[data-afmz]").forEach(inp=>{inp.onchange=inp.oninput=()=>{keepIn();afmTypedSave();afmCalibUpdate();afmMapDraw();if(AFM.ok3d){AFM.ok3d=null;const m=$("afmMake");if(m){m.textContent="Check the points in 3D…";m.title="The values changed: check the points in 3D again, then Generate AFM file"}const a=$("afm3dAgain");if(a)a.remove()}};if(done)inp.disabled=true});   // (2026-11-03q: saved as typed)
   if($("afmUnmark"))$("afmUnmark").onclick=()=>afmUnmark(P);
   if($("afmList"))$("afmList").ontoggle=e=>{AFM.listOpen=e.target.open};
   if($("afmExport"))$("afmExport").onclick=()=>afmExport();
@@ -4511,32 +4543,30 @@ function afmRender(){const B=$("afmBody");if(!$("afmDlg").open)return;if(AFM.her
   B.querySelectorAll("[data-afm100]").forEach(b=>b.onclick=()=>{const x=AFM.sites[+b.dataset.afm100];if(x&&x.f.frame)afmView(+b.dataset.afm100);else status2("No 100x picture of this flake is loaded.")});
   B.querySelectorAll("[data-afmcorner]").forEach(b=>b.onclick=()=>{keepIn();const i=+b.dataset.afmcorner,r=AFM.refs[i],f=r&&FL[r.flake];if(!f)return;
     const n=flakeCorners(f).length;if(n<2)return;const nr=afmRefAt(f,((r.ci||0)+1)%n);nr.keep=r.keep;AFM.refs[i]=nr;afmRender()});
-  if($("afmRefAdd"))$("afmRefAdd").onclick=()=>{keepIn();const r=afmAddRef();if(!r){AFM.msg="No other flake of the list is left to add as a reference.";afmRender();return}
+  if($("afmRefAdd"))$("afmRefAdd").onclick=()=>{keepIn();const r=afmAddRef();if(!r){AFM.msg="No other flake of the list is left to add.";afmRender();return}
     AFM.refs.push(r);AFM.ok3d=null;AFM.msg="";afmRender();afmTypedSave();const c=B.querySelector(`[data-afmx="${AFM.refs.length-1}"]`);if(c)c.closest(".afmref").scrollIntoView({block:"nearest"})};
-  B.querySelectorAll("[data-afmrefdel]").forEach(b=>b.onclick=()=>{keepIn();const i=+b.dataset.afmrefdel;if(!AFM.refs[i]||!AFM.refs[i].added)return;AFM.refs.splice(i,1);AFM.ok3d=null;afmRender();afmTypedSave()});
-  B.querySelectorAll("[data-afmother]").forEach(b=>b.onclick=()=>{keepIn();const i=+b.dataset.afmother;
-    if(AFM.refs[i]&&AFM.refs[i].added){AFM.cand.push(AFM.refs[i].flake);const was=AFM.refs.splice(i,1)[0],n=afmAddRef();AFM.refs.splice(i,0,n||was);if(!n)AFM.msg="No other flake of the list is left to add as a reference.";AFM.ok3d=null;afmRender();afmTypedSave();return}
-    AFM.cand.push(AFM.refs[i].flake);AFM.refs[i].keep=false;
-    AFM.refs.forEach((r,j)=>{if(j!==i)r.keep=true});AFM.refs.splice(i,1,null);AFM.refs=AFM.refs.filter(Boolean);afmPick();AFM.refs.forEach(r=>{if(!r.afm.some(v=>v!==""))r.keep=false});afmRender()});
+  B.querySelectorAll("[data-afmrefdel]").forEach(b=>b.onclick=()=>{keepIn();const i=+b.dataset.afmrefdel;if(!AFM.refs[i]||AFM.refs[i].corner!=null)return;AFM.refs.splice(i,1);AFM.ok3d=null;afmRender();afmTypedSave()});
+  B.querySelectorAll("[data-afmother]").forEach(b=>b.onclick=()=>{keepIn();const i=+b.dataset.afmother,r=AFM.refs[i];if(!r||!r.flake)return;
+    AFM.cand.push(r.flake);const n=afmAddRef();if(n)AFM.refs[i]=n;else AFM.msg="No other flake of the list is left.";AFM.ok3d=null;afmRender();afmTypedSave()});
   if($("afm3dAgain"))$("afm3dAgain").onclick=()=>{AFM.again3d=true;$("afmMake").click()};
   $("afmMake").onclick=async()=>{keepIn();const again3d=!!AFM.again3d;AFM.again3d=false;
-    if(AFM.plan&&AFM.plan.scanned){AFM.msg=`${AFM.plan.name||"This list"} is marked AFM scan complete: it keeps its flakes and positions as scanned. Remove the complete mark to change it, or Redo… in Library › AFM runs for a new list.`;afmRender();return}const miss=AFM.refs.filter(r=>r.afm[0]===""||r.afm[1]==="").length;
-    if(AFM.mount){const n=AFM.refs.length-miss;if(n<3){AFM.msg=`Enter the AFM X and Y of at least 3 reference points (the corners; flakes to refine): ${n} so far.`;afmRender();return}}
-    else if(miss){AFM.msg=`Enter the AFM X and Y of all ${AFM.refs.length} reference flakes (${miss} missing${AFM.refs.some(r=>r.added)?"; Remove an added one you cannot find":""}).`;afmRender();return}
+    if(AFM.plan&&AFM.plan.scanned){AFM.msg=`${AFM.plan.name||"This list"} is marked AFM scan complete: it keeps its flakes and positions as scanned. Remove the complete mark to change it, or Redo… in Library › AFM runs for a new list.`;afmRender();return}const ent=AFM.refs.filter(afmEntered);
+    if(!ent.length){AFM.msg="No calibration point yet: 📍 Add a point on the map (or ＋ Reference flake) and type the AFM's X and Y there.";afmRender();return}
+    if(afmPoly()&&AFM.perPoly){const need=afmGroups().filter(g=>!ent.some(r=>afmRefGroup(r)===g));if(need.length){AFM.msg=`Each polygon its own calibration: ${need.map(afmShort).join(", ")} ${need.length===1?"has":"have"} no point with an AFM X and Y yet (or choose one calibration for all polygons).`;afmRender();return}}
     AFM.msg="Fitting…";afmRender();
     // (a single chip: fitted in 100x stage um when every reference and point has it; its picture -> stage rotation
     // c2s for the tip offset, as a block's)
     // (a list made again: each site follows its flake's AFM offset as it is now; the offset it was made with is off)
     AFM.sites.forEach(x=>{const w=x.f.manual?null:AFMOFF[x.f.id]||null,a=offPx(x.f,x.off||null),b=offPx(x.f,w);
       if(Math.hypot(b[0]-a[0],b[1]-a[1])>=0.01){x.px=[+(x.px[0]+b[0]-a[0]).toFixed(1),+(x.px[1]+b[1]-a[1]).toFixed(1)];x.chip=afmXY(x.f,x.px);x.st=st100(x.f,x.px)}x.off=w});
-    const s100=!AFM.mount&&AFM.refs.every(r=>Array.isArray(r.st))&&AFM.sites.every(x=>Array.isArray(x.st));
+    const s100=!afmBlock()&&ent.every(r=>Array.isArray(r.st))&&AFM.sites.every(x=>Array.isArray(x.st));
     const R100=[[M100[0][0]/M100N,M100[0][1]/M100N],[M100[1][0]/M100N,M100[1][1]/M100N]];
     const body={id:AFM.plan?AFM.plan.id:AFM.draft?AFM.draft.id:null,name:AFM.plan?undefined:AFM.draft?AFM.draft.name:undefined,scan:AFM.key,run:AFM.run,by:(LOCAL&&LOCAL.user)||null,scan_um:AFM.scan_um,zoff:AFM.zoff,
-      frame:AFM.mount?"10x stage um":s100?"100x stage um":"chip um",
-      refs:AFM.refs.map(r=>({flake:r.flake,corner:r.corner,chip:r.chip,st:r.st||null,px:r.px||null,ci:r.ci??null,...(r.added?{added:true}:{}),afm:r.afm.map(v=>v===""?null:+v)})),
-      sites:AFM.sites.map((x,i)=>({n:i+1,flake:x.f.id,terrace:x.t.id,chip:x.chip,cc:x.cc,st:x.st||null,px:x.px,edge:x.edge,t_nm:x.t.t,off_um:x.off||null,
-        ...(AFM.mount?{scan:x.f.scan,c2s:CAT.scans[x.f.scan].chip_to_stage.map(r=>r.slice(0,2))}:s100?{c2s:R100}:{})})),
-      ...(AFM.mount?{mount:{m:AFM.mount.m,pieces:AFM.mount.pieces,frame:"10x stage um"}}:{})};
+      frame:s100?"100x stage um":AFM.mount?"10x stage um":"chip um",per_group:!!(afmPoly()&&AFM.perPoly),
+      refs:AFM.refs.map(r=>({flake:r.flake??null,corner:r.corner??null,chip:r.chip,st:r.st||null,px:r.px||null,ci:r.ci??null,...(r.spot?{spot:true,scan:r.scan,cu:r.cu}:{}),group:afmRefGroup(r),...(r.added?{added:true}:{}),afm:r.afm.map(v=>v===""?null:+v)})),
+      sites:AFM.sites.map((x,i)=>({n:i+1,flake:x.f.id,terrace:x.t.id,chip:x.chip,cc:x.cc,st:x.st||null,px:x.px,edge:x.edge,t_nm:x.t.t,off_um:x.off||null,group:x.f.scan,
+        ...(AFM.mount?{scan:x.f.scan,c2s:s100?R100:CAT.scans[x.f.scan].chip_to_stage.map(r=>r.slice(0,2))}:s100?{c2s:R100}:{})})),
+      ...(AFM.mount?{mount:{m:AFM.mount.m,pieces:AFM.mount.pieces,frame:s100?"100x stage um":"10x stage um",...(AFM.mount.poly?{poly:true}:{})}}:{})};
     if(!AFM.plan&&AFM.lastTip&&$("afmUseTip")&&$("afmUseTip").checked)body.tip={offset:AFM.lastTip.offset,orient:AFM.lastTip.orient,site:0,how:"last list"};
     // (2026-11-03s) first the points in 3D (computed, nothing written), Confirm there; then Generate AFM file, made
     // only if nothing changed since (else the 3D check again)
@@ -4633,6 +4663,11 @@ function afmTipWire(P){const T=AFM.tip;
 function afmMapK(cv,im){return Math.min(cv.width/im.width,cv.height/im.height)}
 function afmMapClamp(){const im=AFM._mapIm,V=AFM.mapV;if(!im||!V)return;V.z=Math.max(1,Math.min(60,V.z));
   V.cx=Math.max(0,Math.min(im.width,V.cx));V.cy=Math.max(0,Math.min(im.height,V.cy))}   // (the view's centre stays on the chip)
+// a calibration point on the map: a block corner a square, a spot a cross, a flake a ring; cyan, filled-in ones solid
+function afmMarkPt(g,q,r,i,rf){const ok=afmEntered(rf);g.strokeStyle="#000";g.lineWidth=5;g.beginPath();
+  if(rf.corner!=null)g.rect(q[0]-r-8,q[1]-r-8,2*r+16,2*r+16);else if(rf.spot){g.moveTo(q[0]-16,q[1]);g.lineTo(q[0]+16,q[1]);g.moveTo(q[0],q[1]-16);g.lineTo(q[0],q[1]+16)}else g.arc(q[0],q[1],r+10,0,7);
+  g.stroke();g.strokeStyle="#00f0ff";g.lineWidth=ok?3:2;g.setLineDash(ok?[]:[5,4]);g.stroke();g.setLineDash([]);
+  g.font="bold 20px sans-serif";g.fillStyle="#000";g.fillText(String(i+1),q[0]+r+13,q[1]-r-9);g.fillStyle="#00f0ff";g.fillText(String(i+1),q[0]+r+12,q[1]-r-10)}
 function afmMapDraw(){if(AFM.mount&&AFM._mapIm&&AFM._mapIm.mount)return afmMapDrawMount();const cv=$("afmMap"),im=AFM._mapIm,sc=CAT.scans[AFM.key],V=AFM.mapV;if(!cv||!im||!sc||!V)return;afmMapClamp();
   const g=cv.getContext("2d"),k=afmMapK(cv,im)*V.z,M=oriM(k),X0=cv.width/2,Y0=cv.height/2;   // (turned by the view rotation, mirrored: CHIPORI)
   const T=(ix,iy)=>{const u=ix-V.cx,v=iy-V.cy;return [X0+M[0]*u+M[1]*v,Y0+M[2]*u+M[3]*v]};
@@ -4643,9 +4678,7 @@ function afmMapDraw(){if(AFM.mount&&AFM._mapIm&&AFM._mapIm.mount)return afmMapDr
   if(V.z>=3){g.font="bold 15px sans-serif";g.textBaseline="middle";AFM.sites.forEach(x=>{const q=toPx(x.f,x.px);if(q[0]<-20||q[1]<-20||q[0]>cv.width+20||q[1]>cv.height+20)return;
     const t=String(x.f.rank!=null?x.f.rank:"");g.lineWidth=3;g.strokeStyle="#000";g.strokeText(t,q[0]+r+3,q[1]);g.fillStyle="#e8fffb";g.fillText(t,q[0]+r+3,q[1])});g.textBaseline="alphabetic"}
   {const x=AFM.listSel&&AFM.sites.find(y=>y.f.id===AFM.listSel);if(x){const q=toPx(x.f,x.px);g.strokeStyle="#ff4d6d";g.lineWidth=3;g.beginPath();g.arc(q[0],q[1],r+16,0,7);g.stroke()}}
-  AFM.refs.forEach((rf,i)=>{const f=FL[rf.flake];if(!f)return;const q=toPx(f,refPx(rf,f));g.strokeStyle="#00f0ff";g.lineWidth=3;g.beginPath();g.arc(q[0],q[1],r+10,0,7);g.stroke();
-    g.font="bold 20px sans-serif";g.fillStyle="#000";g.fillText(String(i+1),q[0]+r+13,q[1]-r-9);g.fillStyle="#00f0ff";g.fillText(String(i+1),q[0]+r+12,q[1]-r-10)});
-  afmHereDraw(g,T);
+  AFM.refs.forEach((rf,i)=>{const f=FL[rf.flake];let q;if(rf.spot)q=T(rf.cu[0]*sc.scale/sc.px_um,rf.cu[1]*sc.scale/sc.px_um);else if(f)q=toPx(f,refPx(rf,f));else return;afmMarkPt(g,q,r,i,rf)});
   // scale bar: chip-picture pixels per µm = sc.scale / sc.px_um
   const pxum=sc.scale/sc.px_um*k,nice=[10,20,50,100,200,500,1000,2000,5000];let L=nice.find(v=>v*pxum>=cv.width*0.12)||5000;const w=L*pxum,x0=cv.width-w-24,y0=cv.height-22;
   g.fillStyle="rgba(0,0,0,.55)";g.fillRect(x0-10,y0-26,w+20,36);g.fillStyle="#fff";g.fillRect(x0,y0,w,4);g.font="14px sans-serif";g.textAlign="center";g.fillText(L>=1000?(L/1000)+" mm":L+" µm",x0+w/2,y0-8);g.textAlign="start"}
@@ -4717,56 +4750,37 @@ function afmMapFocus(x){const im=AFM._mapIm,V=AFM.mapV,cv=$("afmMap");if(!im||!V
 function afmMapZoom(f,mx,my){const cv=$("afmMap"),im=AFM._mapIm,V=AFM.mapV;if(!cv||!im||!V)return;if(mx==null){mx=cv.width/2;my=cv.height/2}
   const d0=oriInv(oriM(afmMapK(cv,im)*V.z),mx-cv.width/2,my-cv.height/2),ix=V.cx+d0[0],iy=V.cy+d0[1];V.z=Math.max(1,Math.min(60,V.z*f));
   const d1=oriInv(oriM(afmMapK(cv,im)*V.z),mx-cv.width/2,my-cv.height/2);V.cx=ix-d1[0];V.cy=iy-d1[1];afmMapDraw()}
-// (2026-11-04c) "Where is the AFM now?": a point clicked on the chip map (AFM.here.m: map units; a chip: its overview's
-// pixels, a block: stage um from the map's corner) and the AFM X, Y there; every reference's X, Y suggested from it,
-// with no turn: in the microscope stage's frame (the chip's chip_to_stage) the AFM's X = −stage X, Y = +stage Y (as the
-// BN_15 lists' fits: mirrored, ~2° turned); without a stage frame, in the chip picture's µm, X = +x, Y = −y (the same).
-// Kept per chip in this browser (localStorage afmHere:<chip>).
-function afmHereLoad(){try{const o=JSON.parse(localStorage.getItem("afmHere:"+AFM.key)||"null");AFM.here=o&&Array.isArray(o.m)?o:null}catch(e){AFM.here=null}AFM.hereKey=AFM.key}
-function afmHereSave(){try{AFM.here?localStorage.setItem("afmHere:"+AFM.key,JSON.stringify(AFM.here)):localStorage.removeItem("afmHere:"+AFM.key)}catch(e){}}
-function afmHereFrame(m){   // map units -> {s: the point in the suggestion's frame, sx, sy: the AFM's sign per axis}
-  if(AFM.mount){const im=AFM._mapIm;if(!im||!im.b0)return null;return {s:[m[0]+im.b0[0],m[1]+im.b0[1]],sx:-1,sy:1}}
-  const sc=CAT.scans[AFM.key];if(!sc)return null;const c=[m[0]*sc.px_um/sc.scale,m[1]*sc.px_um/sc.scale];
-  return sc.chip_to_stage?{s:afmApply(sc.chip_to_stage,c),sx:-1,sy:1}:{s:c,sx:1,sy:-1}}
-function afmHereRefPt(r){   // a reference's point in the same frame
-  if(AFM.mount){if(r.corner!=null)return r.chip;const f=FL[r.flake];return f?afmXY(f,refPx(r,f)):r.chip}
-  const f=FL[r.flake],sc=CAT.scans[AFM.key];if(!f||!sc)return null;const c=chipUm(f,refPx(r,f));return sc.chip_to_stage?afmApply(sc.chip_to_stage,c):c}
-function afmHereSug(r){const H=AFM.here;if(!H||!H.m||!H.afm||H.afm[0]===""||H.afm[1]===""||H.afm[0]==null||H.afm[1]==null)return null;
-  const F=afmHereFrame(H.m),p=afmHereRefPt(r);if(!F||!p)return null;return [+H.afm[0]+F.sx*(p[0]-F.s[0]),+H.afm[1]+F.sy*(p[1]-F.s[1])]}
-function afmHereSet(m){if(AFM.hereKey!==AFM.key)afmHereLoad();AFM.here=Object.assign(AFM.here||{},{m:[+m[0].toFixed(2),+m[1].toFixed(2)]});AFM.here.afm=AFM.here.afm||["",""];
-  AFM.herePick=false;afmHereSave();const b=$("afmHerePick");if(b){b.textContent="📍 Where is the AFM now?";b.removeAttribute("aria-pressed");b.style.background="";b.style.color=""}
-  const cv=$("afmMap");if(cv)cv.style.cursor="grab";const c=$("afmHereClr");if(c)c.hidden=false;afmMapDraw();afmHereUpdate();const x=$("afmHereX");if(x&&x.value==="")x.focus()}
-function afmHereDraw(g,T){const H=AFM.here;if(!H||!H.m||AFM.hereKey!==AFM.key)return;const q=T(H.m[0],H.m[1]);
-  g.strokeStyle="#000";g.lineWidth=5;g.beginPath();g.moveTo(q[0]-16,q[1]);g.lineTo(q[0]+16,q[1]);g.moveTo(q[0],q[1]-16);g.lineTo(q[0],q[1]+16);g.stroke();
-  g.strokeStyle="#ffb454";g.lineWidth=2.5;g.stroke();g.beginPath();g.arc(q[0],q[1],9,0,7);g.stroke();
-  g.font="bold 15px sans-serif";g.lineWidth=3;g.strokeStyle="#000";g.strokeText("AFM now",q[0]+12,q[1]+20);g.fillStyle="#ffb454";g.fillText("AFM now",q[0]+12,q[1]+20)}
-const afmHereNum=v=>(Math.round(v*10)/10).toString();
-function afmHereUpdate(){const H=AFM.here,at=$("afmHereAt");let n=0;
-  if(at)at.textContent=H&&H.m?"point on the map ✓ (orange cross)":"";
-  document.querySelectorAll("[data-afmsug]").forEach(el=>{const i=+el.dataset.afmsug,r=AFM.refs[i],q=r&&afmHereSug(r);
-    if(!q){el.innerHTML=H&&H.m?`<span class="sub">type the AFM X, Y of the 📍 point for a suggestion</span>`:"";return}n++;
-    el.innerHTML=`Suggested from the 📍 point: X <b>${afmHereNum(q[0])}</b>, Y <b>${afmHereNum(q[1])}</b> <button data-afmsuguse="${i}" title="Type these into X and Y (Z unchanged)">Use</button>`;
-    el.querySelector("button").onclick=()=>afmHereFill([i])});
-  const u=$("afmHereUse");if(u)u.hidden=!n}
-function afmHereFill(list){list.forEach(i=>{const r=AFM.refs[i],q=r&&afmHereSug(r);if(!q)return;
-    [["x",q[0]],["y",q[1]]].forEach(([a,v])=>{const inp=document.querySelector(`[data-afm${a}="${i}"]`);if(inp){inp.value=afmHereNum(v);inp.dispatchEvent(new Event("input",{bubbles:true}))}})});
-  status2(list.length>1?"The suggested X, Y typed in: check each reference on the AFM and correct it.":"Suggested X, Y typed in: check it on the AFM and correct it.")}
-function afmHereWire(){if(AFM.hereKey!==AFM.key)afmHereLoad();const b=$("afmHerePick");if(!b)return;
-  b.onclick=()=>{AFM.herePick=!AFM.herePick;b.textContent=AFM.herePick?"Now click on the chip map…":"📍 Where is the AFM now?";if(AFM.herePick){b.setAttribute("aria-pressed","true");b.style.background="#ffb454";b.style.color="#000"}else{b.removeAttribute("aria-pressed");b.style.background="";b.style.color=""}
-    const cv=$("afmMap");if(cv){cv.style.cursor=AFM.herePick?"crosshair":"grab";if(AFM.herePick)cv.scrollIntoView({block:"nearest",behavior:"smooth"})}};
-  [["afmHereX",0],["afmHereY",1]].forEach(([id,k])=>{const inp=$(id);if(inp)inp.oninput=()=>{AFM.here=AFM.here||{m:null};AFM.here.afm=AFM.here.afm||["",""];AFM.here.afm[k]=inp.value;if(AFM.here.m)afmHereSave();afmHereUpdate()}});
-  $("afmHereUse").onclick=()=>afmHereFill(AFM.refs.map((_,i)=>i));
-  $("afmHereClr").onclick=()=>{AFM.here=null;afmHereSave();AFM.herePick=false;afmRender();afmMapDraw()};
-  if(AFM.here&&!AFM.here.m)AFM.here=null;afmHereUpdate()}
+// (2026-12-16) the calibration points' suggestions (orange: where the fit so far puts a point not typed in yet), the
+// fit line, 📍 Add a point on the map (then a click on the map: a spot, its X, Y, Z typed in its card)
+const afmNumS=v=>(Math.round(v*10)/10).toString();
+function afmCalibUpdate(){const m=$("afmFitMsg");if(m)m.innerHTML=afmFitMsg();
+  document.querySelectorAll("[data-afmsug]").forEach(el=>{const i=+el.dataset.afmsug,r=AFM.refs[i],q=r&&afmSug(r);
+    if(!q){el.innerHTML="";return}
+    el.innerHTML=`Suggested: X <b>${afmNumS(q[0])}</b>, Y <b>${afmNumS(q[1])}</b> <button data-afmsuguse="${i}" title="Type these into X and Y (Z unchanged): then put the AFM there and correct them to the spot">Use</button>`;
+    el.querySelector("button").onclick=()=>{[["x",q[0]],["y",q[1]]].forEach(([a,v])=>{const inp=document.querySelector(`[data-afm${a}="${i}"]`);if(inp){inp.value=afmNumS(v);inp.dispatchEvent(new Event("input",{bubbles:true}))}})}});
+  document.querySelectorAll(".afmref").forEach(el=>{const inp=el.querySelector("[data-afmx]");if(inp)el.classList.toggle("afmrefok",afmEntered(AFM.refs[+inp.dataset.afmx]))})}
+function afmPickMode(on){AFM.pickSpot=on;const b=$("afmSpotAdd"),cv=$("afmMap");
+  if(b){b.textContent=on?"Click the spot on the map…":"📍 Add a point on the map";if(on){b.setAttribute("aria-pressed","true");b.style.background="#ffb454";b.style.color="#000"}else{b.removeAttribute("aria-pressed");b.style.background="";b.style.color=""}}
+  if(cv){cv.style.cursor=on?"crosshair":"grab";if(on)cv.scrollIntoView({block:"nearest",behavior:"smooth"})}}
+function afmCalibWire(){const b=$("afmSpotAdd");if(b)b.onclick=()=>afmPickMode(!AFM.pickSpot);
+  const pp=$("afmPerPoly");if(pp)pp.onchange=()=>{AFM.perPoly=pp.value==="1";try{localStorage.setItem("afmPerPoly",AFM.perPoly?"1":"0")}catch(e){}AFM.ok3d=null;afmCalibUpdate()};
+  afmCalibUpdate()}
+// a click on the map (map units) -> a spot on the chip there
+function afmSpotAt(m){let key,cu;
+  if(AFM.mount){const im=AFM._mapIm;if(!im||!im.b0)return;const w=afmStageToChip([m[0]+im.b0[0],m[1]+im.b0[1]]);if(!w){status2("Click on a chip.");return}key=w.key;cu=w.c}
+  else{const sc=CAT.scans[AFM.key];if(!sc)return;key=AFM.key;cu=[m[0]*sc.px_um/sc.scale,m[1]*sc.px_um/sc.scale]}
+  const B=$("afmBody");B.querySelectorAll("[data-afmx]").forEach(inp=>{const r=AFM.refs[+inp.dataset.afmx];if(r)r.afm=["x","y","z"].map(a=>{const q=B.querySelector(`[data-afm${a}="${inp.dataset.afmx}"]`);return q?q.value:""})});
+  AFM.refs.push(afmSpot(key,cu));AFM.pickSpot=false;AFM.ok3d=null;AFM.msg="";afmRender();afmTypedSave();
+  const i=AFM.refs.length-1,x=document.querySelector(`[data-afmx="${i}"]`);if(x){x.closest(".afmref").scrollIntoView({block:"nearest"});x.focus()}}
 function afmMapWire(){const cv=$("afmMap");if(!cv||cv._wired)return;cv._wired=true;
   const pos=e=>{const b=cv.getBoundingClientRect();return [(e.clientX-b.left)*cv.width/b.width,(e.clientY-b.top)*cv.height/b.height]};
   cv.addEventListener("wheel",e=>{e.preventDefault();const p=pos(e);afmMapZoom(Math.exp(-e.deltaY*(e.deltaMode===1?0.05:0.0018)),p[0],p[1])},{passive:false});
   let drag=null,down=null;cv.addEventListener("pointerdown",e=>{drag=pos(e);down=drag.slice();cv.setPointerCapture(e.pointerId);cv.style.cursor="grabbing";e.preventDefault()});
   cv.addEventListener("pointermove",e=>{if(!drag)return;const p=pos(e),V=AFM.mapV,d=oriInv(oriM(afmMapK(cv,AFM._mapIm)*V.z),p[0]-drag[0],p[1]-drag[1]);V.cx-=d[0];V.cy-=d[1];drag=p;afmMapDraw()});
-  const up=e=>{drag=null;cv.style.cursor=AFM.herePick?"crosshair":"grab";
-    // (2026-11-04c) "Where is the AFM now?": a click (not a drag) on the map places the AFM's point
-    if(e.type==="pointerup"&&AFM.herePick&&down){const p=pos(e);if(Math.hypot(p[0]-down[0],p[1]-down[1])<6){const V=AFM.mapV,d=oriInv(oriM(afmMapK(cv,AFM._mapIm)*V.z),p[0]-cv.width/2,p[1]-cv.height/2);
-      afmHereSet([V.cx+d[0],V.cy+d[1]])}}down=null};cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
+  const up=e=>{drag=null;cv.style.cursor=AFM.pickSpot?"crosshair":"grab";
+    // (2026-12-16) 📍 Add a point on the map: a click (not a drag) on the map places the calibration point
+    if(e.type==="pointerup"&&AFM.pickSpot&&down){const p=pos(e);if(Math.hypot(p[0]-down[0],p[1]-down[1])<6){const V=AFM.mapV,d=oriInv(oriM(afmMapK(cv,AFM._mapIm)*V.z),p[0]-cv.width/2,p[1]-cv.height/2);
+      afmSpotAt([V.cx+d[0],V.cy+d[1]])}}down=null};cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
   cv.addEventListener("dragstart",e=>e.preventDefault());
   cv.addEventListener("dblclick",e=>{const V=AFM.mapV,im=AFM._mapIm;V.z=1;V.cx=im.width/2;V.cy=im.height/2;afmMapDraw()});
   const b=(id,fn)=>{const el=$(id);if(el)el.onclick=fn};b("afmZin",()=>afmMapZoom(1.6));b("afmZout",()=>afmMapZoom(1/1.6));
@@ -4781,10 +4795,7 @@ function afmMapDrawMount(){const cv=$("afmMap"),im=AFM._mapIm,V=AFM.mapV;if(!cv|
     g.setTransform(s*(M[0]*T[0][0]+M[1]*T[1][0]),s*(M[2]*T[0][0]+M[3]*T[1][0]),s*(M[0]*T[0][1]+M[1]*T[1][1]),s*(M[2]*T[0][1]+M[3]*T[1][1]),o[0],o[1]);g.drawImage(I,0,0);g.setTransform(1,0,0,1,0,0)});
   g.fillStyle="#4fc3b8";g.strokeStyle="#000";g.lineWidth=1;AFM.sites.forEach(x=>{const q=toPx(x.chip);g.beginPath();g.arc(q[0],q[1],r,0,7);g.fill();if(V.z>=2)g.stroke()});
   {const x=AFM.listSel&&AFM.sites.find(y=>y.f.id===AFM.listSel);if(x){const q=toPx(x.chip);g.strokeStyle="#ff4d6d";g.lineWidth=3;g.beginPath();g.arc(q[0],q[1],r+16,0,7);g.stroke()}}
-  AFM.refs.forEach((rf,i)=>{const f=FL[rf.flake];const q=toPx(rf.corner!=null?rf.chip:f?afmXY(f,refPx(rf,f)):rf.chip);
-    g.strokeStyle="#00f0ff";g.lineWidth=3;g.beginPath();if(rf.corner!=null){g.rect(q[0]-r-8,q[1]-r-8,2*r+16,2*r+16)}else g.arc(q[0],q[1],r+10,0,7);g.stroke();
-    g.font="bold 20px sans-serif";g.fillStyle="#000";g.fillText(String(i+1),q[0]+r+13,q[1]-r-9);g.fillStyle="#00f0ff";g.fillText(String(i+1),q[0]+r+12,q[1]-r-10)});
-  afmHereDraw(g,(a,b)=>toPx([a+im.b0[0],b+im.b0[1]]));
+  AFM.refs.forEach((rf,i)=>{const f=FL[rf.flake];const at=rf.corner!=null||rf.spot?rf.chip:f?afmXY(f,refPx(rf,f)):null;if(!at)return;afmMarkPt(g,toPx(at),r,i,rf)});
   const nice=[10,20,50,100,200,500,1000,2000,5000,10000];let L=nice.find(v=>v*k>=cv.width*0.12)||10000;const w=L*k,x0=cv.width-w-24,y0=cv.height-22;
   g.fillStyle="rgba(0,0,0,.55)";g.fillRect(x0-10,y0-26,w+20,36);g.fillStyle="#fff";g.fillRect(x0,y0,w,4);g.font="14px sans-serif";g.textAlign="center";g.fillText(L>=1000?(L/1000)+" mm":L+" µm",x0+w/2,y0-8);g.textAlign="start"}
 // a reference's surroundings: the chip overview `im` (scan sc) around a point in chip um, a ring at the point
@@ -4792,7 +4803,7 @@ function afmMapDrawMount(){const cv=$("afmMap"),im=AFM._mapIm,V=AFM.mapV;if(!cv|
 // to zoom at the mouse, drag to move, double-click: back to 1.2 mm across) and turned / mirrored as the chip picture.
 // Each reference's view is kept across the page's redraws (AFM.ctxV).
 function afmCtx(c,im,sc,pt,label){afmCtxSet(c,im,sc,[pt[0]*sc.scale/sc.px_um,pt[1]*sc.scale/sc.px_um],label||"","cross")}
-function afmCtxSet(c,im,sc,ip,label,mark){const r=AFM.refs[+c.dataset.afmctx]||{},key=r.flake||("corner"+r.corner);AFM.ctxV=AFM.ctxV||{};
+function afmCtxSet(c,im,sc,ip,label,mark){const r=AFM.refs[+c.dataset.afmctx]||{},key=r.spot?"spot"+r.cu:r.flake||("corner"+r.corner);AFM.ctxV=AFM.ctxV||{};
   const V=AFM.ctxV[key]||(AFM.ctxV[key]={z:1,pan:[0,0]});c._ctx={im,sc,ip,label,mark,V};c.title="Scroll to zoom, drag to move, double-click for 1.2 mm across";c.style.cursor="grab";c.style.touchAction="none";afmCtxDraw(c);afmCtxWire(c)}
 function afmCtxM(c){const C=c._ctx;return oriM(c.width/(1200/C.sc.px_um*C.sc.scale)*C.V.z)}
 function afmCtxDraw(c){const C=c._ctx;if(!C)return;const g=c.getContext("2d"),V=C.V,M=afmCtxM(c),cx=C.ip[0]+V.pan[0],cy=C.ip[1]+V.pan[1],X0=c.width/2,Y0=c.height/2;
@@ -4819,15 +4830,16 @@ function afmDrawMount(){const M=AFM.mount,ims={};let left=M.keys.length;
     afmMapDraw();afmMapWire();
     AFM.refs.forEach((r,i)=>{const c=document.querySelector(`[data-afmctx="${i}"]`);if(!c)return;
       if(r.corner!=null){const w=afmStageToChip(r.chip);if(w&&ims[w.key])afmCtx(c,ims[w.key],CAT.scans[w.key],w.c,"the corner (cross) · ");return}
+      if(r.spot){if(ims[r.scan])afmCtx(c,ims[r.scan],CAT.scans[r.scan],r.cu,"the point (cross) · ");return}
       const f=FL[r.flake];if(!f||!ims[f.scan])return;afmCtx(c,ims[f.scan],CAT.scans[f.scan],chipUm(f,refPx(r,f)))});
     afmDrawRefPics()};
   M.keys.forEach(k=>{const im=new Image();im.onload=()=>{ims[k]=im;if(--left===0)go()};im.onerror=()=>{if(--left===0)go()};im.src=CAT.scans[k].file})}
 // the chip with the sites (dots) and the three reference flakes (numbered); each reference: its picture with the cross,
 // and the chip around it (to find it from the chip's edges and neighbours)
-function afmDraw(){const S=AFM.sites;if(!S.length)return;if(AFM.mount)return afmDrawMount();const sc=CAT.scans[AFM.key];if(!sc)return;const im=new Image();
+function afmDraw(){const S=AFM.sites;if(!S.length&&!AFM.refs.length)return;if(AFM.mount)return afmDrawMount();const sc=CAT.scans[AFM.key];if(!sc)return;const im=new Image();
   im.onload=()=>{AFM._mapIm=im;if(!AFM.mapV||AFM.mapV.key!==AFM.key||AFM.mapV.src!==sc.file)AFM.mapV={key:AFM.key,src:sc.file,z:1,cx:im.width/2,cy:im.height/2};
     afmMapDraw();afmMapWire();
-    AFM.refs.forEach((r,i)=>{const f=FL[r.flake],c=document.querySelector(`[data-afmctx="${i}"]`);if(!f||!c)return;const t=f.terraces.find(x=>!x.user)||f.terraces[0];
+    AFM.refs.forEach((r,i)=>{const f=FL[r.flake],c=document.querySelector(`[data-afmctx="${i}"]`);if(c&&r.spot){afmCtx(c,im,sc,r.cu,"the point (cross) · ");return}if(!f||!c)return;const t=f.terraces.find(x=>!x.user)||f.terraces[0];
       const q=refPx(r,f);afmCtxSet(c,im,sc,[(f.origin_px[0]+q[0])*sc.scale,(f.origin_px[1]+q[1])*sc.scale],"","ring")})};
   im.src=sc.file;afmDrawRefPics()}
 // the flake's 100x picture (natural colours: img_look, else img; a file or a part of an older bundle's sheet) -> {im, sx,
@@ -4880,7 +4892,7 @@ async function afmManualMake(){const S=AFM.sites||[];if(!S.length){AFM.msg="No f
     if(Math.hypot(b[0]-a[0],b[1]-a[1])>=0.01){x.px=[+(x.px[0]+b[0]-a[0]).toFixed(1),+(x.px[1]+b[1]-a[1]).toFixed(1)];x.chip=afmXY(x.f,x.px);x.st=st100(x.f,x.px)}x.off=w});
   const body={manual:true,id:AFM.plan?AFM.plan.id:AFM.draft?AFM.draft.id:null,name:AFM.plan?undefined:AFM.draft?AFM.draft.name:undefined,scan:AFM.key,run:AFM.run,by:(LOCAL&&LOCAL.user)||null,scan_um:AFM.scan_um,
     sites:S.map((x,i)=>({n:i+1,flake:x.f.id,terrace:x.t.id,chip:x.chip,cc:x.cc,st:x.st||null,px:x.px,edge:x.edge,t_nm:x.t.t,off_um:x.off||null,...(AFM.mount?{scan:x.f.scan}:{})})),
-    ...(AFM.mount?{mount:{m:AFM.mount.m,pieces:AFM.mount.pieces,frame:"10x stage um"}}:{})};
+    ...(AFM.mount?{mount:{m:AFM.mount.m,pieces:AFM.mount.pieces,frame:"10x stage um",...(AFM.mount.poly?{poly:true}:{})}}:{})};
   AFM.msg="Saving…";afmRender();
   const r=await afmPost("/api/afm/plan",body);if(r.error){AFM.msg="Not saved: "+r.error;afmRender();return}
   AFM.msg="";AFM.draft=null;afmUsePlan(r);await afmLoadPlans();afmLoadAll();if($("afmRunsDlg").open)afmRunsLoad();
@@ -4896,7 +4908,7 @@ const AFM_DONE_TXT=()=>`${AFM.plan.name||"This list"} is marked AFM scan complet
 // a new list offering its flakes, with its reference flakes' AFM positions.  A scanned list keeps the AFM centers and
 // offsets it was made with: the 100x window, stepping through it, shows those (read-only), not the flakes' current ones.
 const AFMR={run:null,title:"",scans:[],plans:[],msg:"",busy:{},chip:null};
-const afmChipOf=p=>p.mount?`block ${p.mount.m} (${(p.mount.pieces||[]).join(", ")})`:String(p.scan||"").split(":").pop();
+const afmChipOf=p=>p.mount?(p.mount.poly?`polygons (${(p.mount.pieces||[]).join(", ")})`:`block ${p.mount.m} (${(p.mount.pieces||[]).join(", ")})`):String(p.scan||"").split(":").pop();
 async function afmRunsOpen(run,title,scans){if(AFMR.run!==run)AFMR.chip=null;Object.assign(AFMR,{run,title,scans:scans||[],msg:""});
   $("afmRunsTitle").textContent=`AFM runs: ${title}`;if(!$("afmRunsDlg").open)$("afmRunsDlg").showModal();afmRunsRender();await afmRunsLoad()}
 async function afmRunsLoad(){const r=await fetch("/api/afm/plans?drafts=1").then(x=>x.json()).catch(()=>[]);afmDoneLoad(true);

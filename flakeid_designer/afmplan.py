@@ -2,7 +2,8 @@
 taken there, imported and analysed.
 
 Plan: the page sends the scan sites (one per flake: a point on its target terrace's edge to the bare substrate, so the
-scan has the step to measure) and three reference flakes, in the chip's own micrometres (the designer's chip map:
+scan has the step to measure) and the calibration points (2026-12-16: any number from 1: spots clicked on the chip map,
+reference flakes, a block's corners; fit_refs), in the chip's own micrometres (the designer's chip map:
 origin_um + cut-out pixel x px_um), with the AFM stage X, Y (and Z) the user read at each reference flake.
 Since 2026-10-30 a single chip's list is fitted in the 100x stage's own micrometres (frame "100x stage um": each point's
 st = the stage position its flake's 100x picture was taken at + its offset from the frame's centre through the 100x
@@ -52,38 +53,30 @@ def make_plan(b, out_dir):
     (each site with its picture -> stage rotation c2s, for the tip offset)."""
     if b.get("manual"):
         return make_manual_plan(b, out_dir)
-    from flakeid.targets import fit_transform
     refs = [r for r in b.get("refs") or [] if r.get("afm") and r["afm"][0] not in (None, "") and r["afm"][1] not in (None, "")]
-    if len(refs) < 3:
-        raise ValueError(f"the AFM X and Y of 3 reference points (flakes or a block's corners) are needed (have {len(refs)})")
-    key = "st" if b.get("frame") == "100x stage um" else "chip"
+    frame = b.get("frame") or ("10x stage um" if b.get("mount") else "chip um")
+    key = "st" if frame == "100x stage um" else "chip"
     if key == "st" and not all(q.get("st") for q in list(refs) + list(b.get("sites") or [])):
         raise ValueError("a point has no 100x stage position: make the list again")
-    src = np.array([r[key] for r in refs], float)
-    dst = np.array([[float(r["afm"][0]), float(r["afm"][1])] for r in refs], float)
-    if np.linalg.matrix_rank(np.c_[src - src.mean(0)]) < 2 or np.linalg.matrix_rank(np.c_[dst - dst.mean(0)]) < 2:
-        raise ValueError("the reference points (or the AFM positions entered) lie on one line: choose others")
-    A, t, rms = fit_transform(src, dst)
-    scale = float(np.sqrt(abs(np.linalg.det(A))))
-    mirror = bool(np.linalg.det(A) < 0)
-    rot = float(np.degrees(np.arctan2(A[1, 0], A[0, 0])))
-    pred = src @ A.T + t
-    res = [float(np.hypot(*(p - d))) for p, d in zip(pred, dst)]
-    zp = [(float(r["afm"][0]), float(r["afm"][1]), float(r["afm"][2])) for r in refs if len(r["afm"]) > 2 and r["afm"][2] not in (None, "")]
-    if len(zp) >= 3:
-        Z = np.array(zp)
-        c, *_ = np.linalg.lstsq(np.c_[Z[:, :2], np.ones(len(Z))], Z[:, 2], rcond=None)
-        zf, zhow = (lambda x, y: float(c[0] * x + c[1] * y + c[2])), f"a plane through the {len(zp)} references"     # noqa: E731
-    elif zp:
-        z0 = float(np.mean([p[2] for p in zp]))
-        zf, zhow = (lambda x, y: z0), f"{len(zp)} reference(s): one value"                                   # noqa: E731
-    else:
-        zf, zhow = None, "none entered (the list has no Z: the AFM keeps its own)"
+    if not refs:
+        raise ValueError("no calibration point with an AFM X and Y")
+    # (2026-12-16) per_group: each polygon (a site's / reference's "group") fitted from its own reference flakes
+    groups = sorted({str(q.get("group") or "") for q in b.get("sites") or []}) if b.get("per_group") else [""]
+    fits = {}
+    for g in groups:
+        rg = [r for r in refs if not b.get("per_group") or str(r.get("group") or "") == g]
+        if not rg:
+            raise ValueError(f"polygon {g}: no reference flake with an AFM X and Y")
+        fits[g] = fit_refs(rg, key, frame)
     zoff = float(b.get("zoff") or 0.0)
     sites = []
     for s in b.get("sites") or []:
-        x, y = A @ np.array(s[key], float) + t
-        sites.append(dict(s, afm=[round(float(x), 2), round(float(y), 2)] + ([round(zf(x, y) + zoff, 2)] if zf else [])))
+        F = fits[str(s.get("group") or "") if b.get("per_group") else ""]
+        x, y = F["A"] @ np.array(s[key], float) + F["t"]
+        sites.append(dict(s, afm=[round(float(x), 2), round(float(y), 2)] + ([round(F["zf"](x, y) + zoff, 2)] if F["zf"] else [])))
+    tfs = {g: F["tf"] for g, F in fits.items()}
+    F0 = fits[groups[0]]
+    A, t, tf0 = F0["A"], F0["t"], F0["tf"]
     pid = b.get("id") or plan_id(b.get("scan") or "chip")
     d = Path(out_dir) / pid
     stem = re.sub(r"[^A-Za-z0-9_-]+", "_", str(b.get("scan") or "chip"))
@@ -96,14 +89,14 @@ def make_plan(b, out_dir):
     for s in sites:
         s["afm0"] = list(s["afm"])                           # (where the crosshair goes; afm: with the tip offset taken off)
     _offset_sites(sites, tip)
-    tf = dict(scale=round(scale, 6), rotation_deg=round(rot, 3), mirror=mirror, rms_um=None if rms is None else round(float(rms), 3),
-              ref_residual_um=[round(v, 3) for v in res], z=zhow)
+    tf = dict(tf0)
     if b.get("preview"):
         # (2026-11-03s) the points as the list would send them (the 3D check before Generate AFM file): nothing written
         return dict(preview=True, sites=[dict(n=s.get("n"), flake=s.get("flake"), afm=s["afm"]) for s in sites],
                     refs=[dict(flake=r.get("flake"), corner=r.get("corner"), afm=[float(v) for v in r["afm"][:2]]
                                + ([float(r["afm"][2])] if len(r["afm"]) > 2 and r["afm"][2] not in (None, "") else [])) for r in refs],
-                    has_z=zf is not None, zoff=zoff, tip=(tip or {}).get("offset"), transform=tf)
+                    has_z=any(F["zf"] is not None for F in fits.values()), zoff=zoff, tip=(tip or {}).get("offset"), transform=tf,
+                    **({"transforms": tfs} if b.get("per_group") else {}))
     d.mkdir(parents=True, exist_ok=True)
     pgm = write_lists(d, stem, sites)
     # (2026-11-03e, Library › AFM runs: a list made from a draft keeps its name, where it was redone from and its scan
@@ -113,13 +106,73 @@ def make_plan(b, out_dir):
         keep["name"] = str(b["name"])[:80]
     plan = dict(id=pid, scan=b.get("scan"), run=b.get("run"), by=b.get("by"), created=old.get("created") or int(datetime.datetime.now().timestamp() * 1000),
                 updated=int(datetime.datetime.now().timestamp() * 1000), scan_um=float(b.get("scan_um") or 20.0), zoff=zoff,
-                frame="10x stage um" if b.get("mount") else ("100x stage um" if key == "st" else "chip um"),
+                frame=frame, nref=b.get("nref"), per_group=bool(b.get("per_group")),
                 refs=b.get("refs"), sites=sites, results=old.get("results") or {}, tip=tip, mount=b.get("mount") or old.get("mount"),
-                transform=dict(A=A.round(8).tolist(), t=t.round(4).tolist(), scale=round(scale, 6), rotation_deg=round(rot, 3), mirror=mirror,
-                               rms_um=None if rms is None else round(float(rms), 3), ref_residual_um=[round(v, 3) for v in res], z=zhow),
+                transform=dict(A=A.round(8).tolist(), t=t.round(4).tolist(), **tf0),
+                **({"transforms": {g: dict(A=F["A"].round(8).tolist(), t=F["t"].round(4).tolist(), **F["tf"]) for g, F in fits.items()}}
+                   if b.get("per_group") else {}),
                 pgm=pgm.name, csv=f"{stem}_afm_sites.csv", folder=str(d), **keep)
     (d / "plan.json").write_text(json.dumps(plan, indent=1), encoding="utf-8")
     return plan
+
+
+# (2026-12-16) the AFM's axes with the chip not turned, as in every list fitted from 3 references so far (scale 1.000,
+# mirrored, turned ~180 deg in the stage's frame): the AFM's X runs opposite to the microscope stage's X, its Y the same
+# way; in the chip picture's um (y down) the other way round.  1 reference: these axes, only the shift fitted; 2: the turn
+# too (scale 1)
+NOMINAL = {"chip um": np.array([[1.0, 0.0], [0.0, -1.0]])}
+NOMINAL_STAGE = np.array([[-1.0, 0.0], [0.0, 1.0]])
+
+
+def fit_refs(refs, key, frame):
+    """The microscope -> AFM transform from the references (a dict: A, t, zf, tf).  3 or more: a similarity (flakeid.targets
+    .fit_transform, a mirror image found); 2: a turn and a shift with the usual axes (NOMINAL), scale 1; 1: the usual axes,
+    only the shift.  Z: a plane through 3 or more, else their mean, else none."""
+    src = np.array([r[key] for r in refs], float)
+    dst = np.array([[float(r["afm"][0]), float(r["afm"][1])] for r in refs], float)
+    A0 = NOMINAL.get(frame, NOMINAL_STAGE)
+    n = len(refs)
+    if n >= 3:
+        from flakeid.targets import fit_transform
+        if np.linalg.matrix_rank(np.c_[src - src.mean(0)]) < 2 or np.linalg.matrix_rank(np.c_[dst - dst.mean(0)]) < 2:
+            raise ValueError("the reference points (or the AFM positions entered) lie on one line: choose others")
+        A, t, rms = fit_transform(src, dst)
+        how = f"{n} references: turn, scale and mirror fitted"
+    elif n == 2:
+        p, q = src @ A0.T, dst
+        if np.hypot(*(p[1] - p[0])) < 1.0 or np.hypot(*(q[1] - q[0])) < 1.0:
+            raise ValueError("the 2 reference points (or the AFM positions entered) are at the same place: choose others")
+        pc, qc = p - p.mean(0), q - q.mean(0)
+        th = np.arctan2((pc[:, 0] * qc[:, 1] - pc[:, 1] * qc[:, 0]).sum(), (pc * qc).sum())
+        R = np.array([[np.cos(th), -np.sin(th)], [np.sin(th), np.cos(th)]])
+        A = R @ A0
+        t = q.mean(0) - A @ src.mean(0)
+        rms = None
+        how = "2 references: turn fitted, scale 1"
+    else:
+        A = A0.copy()
+        t = dst[0] - A @ src[0]
+        rms = None
+        how = "1 reference: not turned, scale 1"
+    scale = float(np.sqrt(abs(np.linalg.det(A))))
+    mirror = bool(np.linalg.det(A) < 0)
+    rot = float(np.degrees(np.arctan2(A[1, 0], A[0, 0])))
+    Ar = A @ np.linalg.inv(A0)                         # (the turn from the usual axes)
+    rel = float(np.degrees(np.arctan2(Ar[1, 0], Ar[0, 0])))
+    res = [float(np.hypot(*(pp - d))) for pp, d in zip(src @ A.T + t, dst)]
+    zp = [(float(r["afm"][0]), float(r["afm"][1]), float(r["afm"][2])) for r in refs if len(r["afm"]) > 2 and r["afm"][2] not in (None, "")]
+    if len(zp) >= 3:
+        Z = np.array(zp)
+        c, *_ = np.linalg.lstsq(np.c_[Z[:, :2], np.ones(len(Z))], Z[:, 2], rcond=None)
+        zf, zhow = (lambda x, y: float(c[0] * x + c[1] * y + c[2])), f"a plane through the {len(zp)} references"     # noqa: E731
+    elif zp:
+        z0 = float(np.mean([pp[2] for pp in zp]))
+        zf, zhow = (lambda x, y: z0), f"{len(zp)} reference(s): one value"                                   # noqa: E731
+    else:
+        zf, zhow = None, "none entered (the list has no Z: the AFM keeps its own)"
+    tf = dict(scale=round(scale, 6), rotation_deg=round(rot, 3), turn_deg=round(rel, 3), mirror=mirror, n_refs=n, fit=how,
+              rms_um=None if rms is None else round(float(rms), 3), ref_residual_um=[round(v, 3) for v in res], z=zhow)
+    return dict(A=A, t=t, zf=zf, tf=tf)
 
 
 def make_manual_plan(b, out_dir):

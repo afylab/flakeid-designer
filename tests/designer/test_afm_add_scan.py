@@ -77,4 +77,4 @@ def test_page_buttons():
     assert 'afmPost("/api/afm/addscan",body)' in HTML
     # Manual AFM only while a list is set up (a made list keeps its fit and point file); a manual list: no fit section
     assert 'else if(!P&&!done&&S.length)h+=`<div class="afmsec"><div class="row"><button id="afmManual"' in HTML
-    assert "if(P&&!MAN){const T=P.transform;" in HTML and 'if(P&&$("afmSave")){' in HTML
+    assert "if(P&&!MAN){const T=P.transform," in HTML and 'if(P&&$("afmSave")){' in HTML

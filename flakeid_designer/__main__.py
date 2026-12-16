@@ -680,7 +680,8 @@ def run_pieces(run_dir):
     run card's top left): [{name, material, oxide_nm}], [] when unreadable."""
     try:
         j = json.loads((Path(run_dir) / (Path(run_dir).name + ".json")).read_text(encoding="utf-8"))
-        return [dict(name=p.get("name"), material=p.get("material"), oxide_nm=p.get("oxide_nm"))
+        return [dict(name=p.get("name"), material=p.get("material"), oxide_nm=p.get("oxide_nm"),
+                     **({"polygon": True} if p.get("polygon") else {}))      # (2026-12-16: a polygon run's areas: one AFM list)
                 for p in (j.get("pieces") or []) if isinstance(p, dict)]
     except (OSError, ValueError, AttributeError):
         return []
