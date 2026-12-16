@@ -23,7 +23,6 @@ def test_builds_carry_their_pieces(tmp_path):
     assert {x["run"]: x["pieces"] for x in b.status()}["no_json_run"] == []
 
 
-def test_page_draws_builds_as_cards():
-    assert 'class="runrow runcard buildcard ${runKind(R,"cls")}"' in HTML
+def test_page_draws_rhombohedral_bars():
     assert '.runcard.mat-rh .runbar{background:#5c3859 url("data:image/svg+xml' in HTML
     assert 'kinds[0]==="Rhombohedral"?"mat-rh"' in HTML

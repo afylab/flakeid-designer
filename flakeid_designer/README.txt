@@ -49,14 +49,15 @@ Use
   The runs list (Select directory -> Runs in this directory...) shows for each run whether it was screened: "not
   screened", "partly screened" with how many of its flakes have a keep / discard decision, or "screened" (all of them),
   counted from everyone's decisions in the library.
-  A new run's designer files are built by the designer itself, on your computer, not on the microscope PC: when the
-  scan program has finished copying a run to the share (it writes copy_done.json last), the designer finds the run,
-  builds its designer/ folder in the background (a banner says "Building designer files ..."; a few minutes per run)
-  and the run then appears.  A re-imaged run is rebuilt the same way.  Whoever opens the designer first builds it, for
-  everyone (a lock file designer/.building keeps two computers from building the same run).  Older runs without a
-  designer folder are listed as "not built" with a Build button.  A build that fails leaves designer/build_failed.txt in the run's
-  folder on the share (who, which computer, the error): send it if a run does not appear.  The browser version needs numpy, scipy,
-  opencv-python and scikit-image (pip install numpy scipy opencv-python scikit-image); the apps include them.
+  A new run's designer files are built on the microscope PC: each time the scan program finishes a copy to the share
+  (copy_done.json, written last) it runs this designer there in the background,
+      <the designer's Python> <its flakeid_designer folder> --build <run folder> [--full] [--workers N]
+  which builds the run's designer/ folder (only what is new when a chip was added; it waits while another computer
+  builds the run) and exits.  The run then appears here; a designer builds nothing by itself.  The scan program finds
+  the designer through ~/.flakeid_designer_where.json (written by every designer started on that PC; else the setting
+  designer_dir): keep the designer there up to date (Update...).  The same command builds a run by hand (a run copied
+  before 2026-12-16, or a build that failed).  A failed build leaves designer/build_failed.txt in the run's folder on
+  the share (who, which computer, the error); the build's whole output is in <local_root>/designer_builds on the PC.
   Kept flakes' pictures: the flakes in the Library's "kept" list (a terrace kept; not picked-up ones) have all their
   100x pictures copied into the run's folder on the share, <run>/kept/, one subfolder per kind, one version of a picture
   per folder: raw, raw_avg (frame average), raw_tiff (if still there), natural, natural_avg, color_8percent (+-8 %

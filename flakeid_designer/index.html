@@ -366,8 +366,6 @@ body[data-view="stack"] [data-in]:not([data-in~="stack"]),body[data-view="finali
 #library>section{min-height:0;display:flex;flex-direction:column;overflow:hidden}
 #library .dlg{max-height:none;height:100%;min-height:0}
 #library #dclose,#library #runClose{display:none}
-#buildBanner{display:flex;gap:8px;align-items:center;padding:6px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--panel);font-size:12.5px}
-#buildBanner[hidden]{display:none}
 #offBanner{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:6px 10px;border:1px solid var(--warn);border-radius:8px;background:var(--panel);font-size:12.5px}
 #offBanner[hidden]{display:none}#offBanner.on{border-color:var(--err)}
 #offLib{padding:8px 10px;border:1px solid var(--warn);border-radius:8px;margin:0 0 8px;font-size:12.5px}#offLib[hidden]{display:none}
@@ -507,7 +505,6 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
       <div id="legacyBanner" hidden role="status"></div>
       <div id="verBanner" hidden role="alert"></div>
       <div id="stackBanner" hidden role="status"></div>
-      <div id="buildBanner" hidden role="status"></div>
       <div id="offBanner" hidden role="status"></div>
     </div>
   </header>
@@ -997,7 +994,7 @@ const LOCAL=window.FLAKEID_LOCAL||null;
 // (2026-12-15b) this page's version: the designer's VERSION (__main__.py) it was released with.  After Update… the page
 // is read from the new files, but a designer that was not closed and opened again still runs the old program: newer
 // buttons then get "Make sure Z drive is connected" (an unknown request, e.g. Take image).  Said at once instead.
-const PAGE_VERSION="2026-12-15b";
+const PAGE_VERSION="2026-12-16a";
 function verCheck(){const v=LOCAL&&LOCAL.version,b=$("verBanner");if(!b)return;const old=!!v&&String(v)<PAGE_VERSION;b.hidden=!old;
   if(old){b.textContent="Updated: close the designer and open it again";b.title=`This page is ${PAGE_VERSION}; the designer program behind it is still ${v} (not restarted after Update…). Newer buttons, e.g. Take image, do not work until it is opened again.`}}
 // offline (portable version, offline.py): the drive not reachable, the stacks kept on this computer (OFFST: their state)
@@ -5518,48 +5515,26 @@ if(LOCAL){$("tChat").textContent="Design with Claude";
 // ------------------------------------------------------------------ scan results (runs added from the page)
 const TYPES={webp:"image/webp",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",json:"application/json"};
 let armed=null,lastFiles=null;
-// runs' designer files, built on this computer from the runs on the share (the scan program leaves that to the designer)
-let BUILDS=[];const SLOWSEEN=new Set();
-const BUILD_LABEL={queued:["waiting to build","rev"],building:["building…","rev"],done:["built","kept"],failed:["build failed","disc"],
-  elsewhere:["another computer is building it",""],unbuilt:["not built",""],slow:["share slow from here","rev"],off:["not built here",""]};
+// (2026-12-16a) runs' designer files are built on the microscope PC (the scan program runs the designer's --build after
+// each copy to the share): no builds list here.  A Rebuild started from a run's More… shows its progress on its button.
+let BUILDS=[];
 async function pollBuilds(){if(!LOCAL)return;const r=await fetch("/api/builds").then(r=>r.json()).catch(()=>null);if(!Array.isArray(r))return;
-  const wasActive=BUILDS.some(b=>b.state==="building"||b.state==="queued"),done=r.filter(b=>b.state==="done"&&!(BUILDS.find(x=>x.dir===b.dir&&x.state==="done")));
-  BUILDS=r.filter(b=>inLib(b.dir));renderBuilds();const active=BUILDS.filter(b=>b.state==="building"||b.state==="queued");
-  const slow=BUILDS.filter(b=>b.state==="slow"&&!SLOWSEEN.has(b.dir));
-  const el=$("buildBanner");el.hidden=!active.length&&!slow.length;if(active.length){const b=active.find(x=>x.state==="building")||active[0];
-    el.innerHTML=`<span class="badge rev">building</span><span style="flex:1;min-width:0">Designer files of <b>${escapeHtml(b.run)}</b>${active.length>1?` · ${active.length-1} more waiting`:""}${buildBar(b)}</span>`}
-  else if(slow.length){const b=slow[0];
-    // (asked, not built: building the designer files over a slow connection takes long; a lab computer does it in minutes)
-    el.innerHTML=`<span class="badge rev" style="white-space:nowrap">new run</span><span><b>${escapeHtml(b.run)}</b>: ${escapeHtml(b.msg||"")}${slow.length>1?` (${slow.length-1} more run${slow.length>2?"s":""} too)`:""}</span><span style="display:flex;gap:6px;white-space:nowrap;flex:none"><button data-slowskip="${escapeHtml(b.dir)}" title="Hide this message (the run is still built here if no other computer has done it by then)">Hide</button></span>`;
-    el.querySelector("[data-slowskip]").onclick=()=>{SLOWSEEN.add(b.dir);pollBuilds()}}
-  if(done.length&&wasActive&&typeof localDb_!=="undefined")localDb_.poll("runs");
-  clearTimeout(pollBuilds.t);pollBuilds.t=setTimeout(pollBuilds,active.length||$("runDlg").open?3000:20000)}
-// a build's progress (make_designer_bundle prints it; the designer adds the time left): bar, percent, step, time left
-const fmtMin=s=>s==null?"":s<90?"under 2 min left":`about ${Math.round(s/60)} min left`;
-function buildBar(b){if(b.state!=="building")return "";const f=b.frac==null?null:Math.max(0,Math.min(1,b.frac));
-  return `<span style="display:flex;align-items:center;gap:8px;margin-top:4px"><progress max="1" ${f==null?"":`value="${f}"`} style="flex:1;min-width:120px;height:10px"></progress><span class="sub" style="white-space:nowrap;font-variant-numeric:tabular-nums">${f==null?"starting":Math.round(f*100)+" %"}${b.eta_s!=null?" · "+fmtMin(b.eta_s):""}</span></span><span class="sub" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(b.msg||"")}</span>`}
-const BUILDERR_OPEN=new Set();   // (failed builds whose full error is shown: kept open across the 3 s refresh)
-// (2026-11-05a) runs hidden from this list (Hide; this computer, this library): in a closed "Hidden (n)" with Show
-let HIDEB=new Set(),HIDEBOPEN=false;
+  const was=BUILDS,act=b=>b&&(b.state==="building"||b.state==="queued");BUILDS=r;
+  r.forEach(b=>{const o=was.find(x=>x.dir===b.dir);if(!act(o)||act(b))return;
+    if(b.state==="done"){status2(`${b.run}: rebuilt`);if(typeof localDb_!=="undefined")localDb_.poll("runs")}
+    else status2(`${b.run}: ${b.state==="failed"?"not rebuilt: ":""}${b.msg||b.state}`)});
+  renderBuilds();clearTimeout(pollBuilds.t);if(r.some(act))pollBuilds.t=setTimeout(pollBuilds,3000)}
+function renderBuilds(){document.querySelectorAll("[data-rebuild]").forEach(x=>{const b=BUILDS.find(q=>q.dir===x.dataset.rebuild);
+  const sm=x.closest(".runmore")&&x.closest(".runmore").querySelector("summary");   // (the menu is closed: its More… shows it)
+  if(b&&(b.state==="building"||b.state==="queued")){const t="Rebuilding…"+(b.frac!=null?" "+Math.round(b.frac*100)+" %":"");
+    if(!x.dataset.busy)x.dataset.title0=x.title;x.disabled=true;x.dataset.busy="1";x.textContent=t;x.title=b.msg||"";
+    if(sm){sm.textContent=t;sm.title=b.msg||""}}
+  else if(x.dataset.busy){x.dataset.busy="";x.disabled=false;x.textContent="Rebuild";x.title=x.dataset.title0||x.title;
+    if(sm){sm.textContent="More…";sm.title="Less used: reset screenings, kept folder, coordinates, rebuild"}}})}
+// (2026-11-05a) runs hidden from the list (Hide; this computer, this library)
+let HIDEB=new Set();
 function hideBLoad(){try{HIDEB=new Set(JSON.parse(lsGet("hiddenBuilds")||"[]"))}catch(e){HIDEB=new Set()}}
-function hideBSet(dir,on){if(on)HIDEB.add(dir);else HIDEB.delete(dir);lsSet("hiddenBuilds",JSON.stringify([...HIDEB]));renderBuilds()}
-function renderBuilds(){const el=$("buildList");if(!el)return;const now=Date.now()/1000;hideBLoad();
-  const all=BUILDS.filter(b=>b.state!=="done"||now-b.t<900),isH=b=>HIDEB.has(b.dir)&&b.state!=="building",show=all.filter(b=>!isH(b)),hid=all.filter(isH);
-  const here="";   // (2026-11-27i: runs always build by themselves; the "build on this computer" setting is gone)
-  // (2026-11-19) a build as a run card: the coloured bar (person, run, material) on the left, its progress on the right
-  const row=b=>{const L=BUILD_LABEL[b.state]||[b.state,""],R={path:b.dir,pieces:b.pieces||[]},who=runPerson(b.dir),mat=runKind(R,"mat");
-    return `<div class="runrow runcard buildcard ${runKind(R,"cls")}"><div class="runbar" title="${escapeHtml(b.run+"\n"+b.dir)}">${who?`<span class="rbwho">${escapeHtml(who)}</span>`:""}<span class="rbname">${escapeHtml(b.run).replace("_","_<wbr>")}</span>${mat?`<span class="rbmat">${escapeHtml(mat)}</span>`:"<span></span>"}</div><div class="runmain"><div style="min-width:0"><div class="bchead"><span class="badge ${L[1]}">${L[0]}</span>${b.started?`<span class="rundate" title="Started ${escapeHtml(fmtStarted(b.started))}">${escapeHtml(fmtDay(b.started))}</span>`:""}</div><div class="sub mid">${runKind(R,"ox")?runKind(R,"ox")+" · ":""}<span title="${escapeHtml(b.dir)}">${escapeHtml(runParents(b.dir))}</span></div>${b.state==="building"?buildBar(b):`<div class="sub">${escapeHtml(b.msg||"")}</div>`}${b.state==="failed"&&(b.detail||b.log)?`<details class="builderr"${BUILDERR_OPEN.has(b.dir)?" open":""} data-errdir="${escapeHtml(b.dir)}"><summary class="sub" style="cursor:pointer">Show full error</summary>${b.detail?`<pre style="max-height:320px;overflow:auto;white-space:pre-wrap;font:11.5px/1.35 var(--mono,ui-monospace,monospace);background:#16191d;color:#e8e8e8;border:1px solid #444;border-radius:6px;padding:8px;margin:6px 0">${escapeHtml(b.detail)}</pre><button data-copyerr="${escapeHtml(b.dir)}">Copy error</button> `:""}${b.log?`<span class="sub">whole build output: <code>${escapeHtml(b.log)}</code></span>`:""}</details>`:""}</div>`
-      +`<span style="display:flex;gap:6px">`
-      +(b.state==="building"?"":isH(b)?`<button data-bunhide="${escapeHtml(b.dir)}">Show</button>`:`<button data-bhide="${escapeHtml(b.dir)}">Hide</button>`)+addedBtn(b.dir)+`</span></div></div>`};
-  el.innerHTML=here+(show.length?`<div class="sub" style="margin:2px 0 6px">Designer files built on this computer from the runs' results on the share:</div>`:"")+show.map(row).join("")
-    +(hid.length?`<details class="archrow" id="hidBuilds"${HIDEBOPEN?" open":""}><summary>Hidden (${hid.length})</summary>${hid.map(row).join("")}</details>`:"");
-  const hd=$("hidBuilds");if(hd)hd.ontoggle=()=>{HIDEBOPEN=hd.open};
-  el.querySelectorAll("[data-bhide]").forEach(x=>x.onclick=e=>{e.preventDefault();hideBSet(x.dataset.bhide,true)});
-  el.querySelectorAll("[data-bunhide]").forEach(x=>x.onclick=e=>{e.preventDefault();hideBSet(x.dataset.bunhide,false)});wireAdded(el);
-  el.querySelectorAll("details[data-errdir]").forEach(x=>x.ontoggle=()=>{if(x.open)BUILDERR_OPEN.add(x.dataset.errdir);else BUILDERR_OPEN.delete(x.dataset.errdir)});
-  el.querySelectorAll("[data-copyerr]").forEach(x=>x.onclick=async e=>{e.preventDefault();const b=BUILDS.find(q=>q.dir===x.dataset.copyerr);if(!b)return;
-    try{await navigator.clipboard.writeText(b.detail||"");x.textContent="Copied"}catch(err){const pre=x.parentElement.querySelector("pre");if(pre){const r=document.createRange();r.selectNodeContents(pre);const sl=getSelection();sl.removeAllRanges();sl.addRange(r)}x.textContent="Selected: press ⌘C / Ctrl+C"}});
-}
+function hideBSet(dir,on){if(on)HIDEB.add(dir);else HIDEB.delete(dir);lsSet("hiddenBuilds",JSON.stringify([...HIDEB]))}
 // (2026-11-04g) the run list: only the runs inside the library's folder (Directory at the top), by name with their
 // three parent folders and when they were started; a Recent runs tab (runs opened lately, in any library)
 // (these three in every library: localStorage without the library in the key)
@@ -5700,13 +5675,13 @@ function renderRunsLocal(){const L=$("runList");$("runPick").hidden=true;
   hideBLoad();const isHid=k=>false;   // (2026-11-05l: the run's Hide is now Remove run; runs hidden before are listed again)
   const all=Object.keys(RUNS).filter(k=>inLib(RUNS[k].path)).sort((a,b)=>sk(b)<sk(a)?-1:sk(b)>sk(a)?1:0),ids=runFilt(all.filter(k=>!isArch(k)&&!isHid(k)),sk),hidR=all.filter(k=>!isArch(k)&&isHid(k)),arch=all.filter(k=>isArch(k)&&runMatch(k));
   afmDoneLoad();
-  L.innerHTML=`<div id="buildList"></div>`+(all.some(k=>!isArch(k))?`<div class="runlisthead">${runFiltHtml(all.filter(k=>!isArch(k)))}</div>`:"")+(ids.length?"":RFQ||RF.mat||RF.who||RF.date?`<div class="empty">No runs match</div>`:hidR.length?`<div class="empty">Every run is hidden: Hidden below.</div>`:arch.length?`<div class="empty">Every run is archived: Archived runs below.</div>`:addedMode()?"":`<div class="empty">No runs found yet. Add your own scan results folder (for example &lt;share&gt;/&lt;your name&gt;/scanresults); add a shared flakes folder as well if you use one.</div>`)+ids.map(id=>{const R=RUNS[id];const X=RUNDATA[id];
+  L.innerHTML=(all.some(k=>!isArch(k))?`<div class="runlisthead">${runFiltHtml(all.filter(k=>!isArch(k)))}</div>`:"")+(ids.length?"":RFQ||RF.mat||RF.who||RF.date?`<div class="empty">No runs match</div>`:hidR.length?`<div class="empty">Every run is hidden: Hidden below.</div>`:arch.length?`<div class="empty">Every run is archived: Archived runs below.</div>`:addedMode()?"":`<div class="empty">No runs found yet. Add your own scan results folder (for example &lt;share&gt;/&lt;your name&gt;/scanresults); add a shared flakes folder as well if you use one.</div>`)+ids.map(id=>{const R=RUNS[id];const X=RUNDATA[id];
     const st=X&&X.error?` · <span style="color:var(--err)">could not be loaded</span>`:X&&X._loading?" · loading…":"";
     return `<label class="runrow runcard ${runKind(R,"cls")}${runOn(id)?" on":""}" style="cursor:pointer" for="runcb-${escapeHtml(id)}"><div class="runbar" title="${escapeHtml((R.title||id)+(R.path?"\n"+R.path:""))}">${runPerson(R.path)?`<span class="rbwho">${escapeHtml(runPerson(R.path))}</span>`:""}<span class="rbname">${escapeHtml(R.title||id).replace("_","_<wbr>")}</span>${runKind(R,"mat")?`<span class="rbmat">${escapeHtml(runKind(R,"mat"))}</span>`:""}</div><div class="runmain"><div class="runhead"><div style="min-width:0"><div class="runtop"><span class="runcnt" data-runcnt="${escapeHtml(id)}">${runCountsInner(id)}</span></div><div class="sub mid">${runKind(R,"ox")?runKind(R,"ox")+" · ":""}<span title="${escapeHtml(R.path||"")}">${escapeHtml(runParents(R.path))}</span>${st}</div></div><div class="runright">${R.started?`<span class="rundate" title="Started ${escapeHtml(fmtStarted(R.started))}">${escapeHtml(fmtDay(R.started))}</span>`:""}<span class="runkept" data-runkept="${escapeHtml(id)}">${runKeptInner(id)}</span></div></div>
       <span class="row">${runOn(id)&&X&&!X._loading&&!X.error&&(R.scans||[]).length?`<button data-afmruns="${escapeHtml(R.run||id)}" title="This run's AFM scan lists: make a list (＋), open it to choose its flakes and make the AFM point list, mark its AFM scan complete (its folder of AFM images), redo a scan with other flakes; each list keeps the AFM positions and offsets it was scanned with">AFM runs…</button>`:""}${runOn(id)&&X&&!X._loading&&!X.error?`<button data-scrrun="${escapeHtml(R.run||id)}">Screen</button>`+(LOCAL?(R.scans||[]).map(sc=>`<button data-scrafm="${escapeHtml(R.run||id)}|${escapeHtml(sc)}" title="Screen this chip's flakes on their AFM images: choose the folder with the .spm files, see the 100x picture alone or next to the AFM image; K / D: AFM screened kept / discarded, U: used">Screen AFM scans${(R.scans||[]).length>1?" "+escapeHtml(sc):""}</button>`).join(""):""):""}${runOn(id)&&X&&!X._loading&&!X.error?(R.scans||[]).map(sc=>`<button data-cmaprun="${escapeHtml(R.run||id)}|${escapeHtml(sc)}" title="This chip's 10x scan with the flakes shown (red dots, numbered); scroll to zoom, Flake # to find one">Chip map${(R.scans||[]).length>1?" "+escapeHtml(sc):""}</button>`).join(""):""}${(R.scans||[]).map(sc=>`<button data-viewer="${escapeHtml(R.run||id)}|${escapeHtml(sc)}" title="Open the chip's own page (index.html, as the scan program made it) in a new tab: its 10x scan and the table of all its flakes">Table${(R.scans||[]).length>1?" "+escapeHtml(sc):""} ↗</button>`).join("")}${LOCAL?`<details class="runmore"><summary title="Less used: reset screenings, kept folder, coordinates, rebuild">More…</summary><div class="runmenu">${runOn(id)&&X&&!X._loading&&!X.error&&LOCAL?`<button data-revreset="${escapeHtml(R.run||id)}" title="Clear every keep / discard decision of this run (stars and picked-up flakes stay), for everyone in this library; the kept folder follows. Asks once more.">Reset screening</button>`:""}${runOn(id)&&X&&!X._loading&&!X.error&&LOCAL?`<button data-afmreset="${escapeHtml(R.run||id)}" title="Clear every AFM screened kept / discarded decision of this run, for everyone in this library (the 100x screening's decisions, stars, used flakes and AFM offsets stay). Asks once more.">Reset AFM screening</button>`:""}${runOn(id)&&X&&!X._loading&&!X.error&&LOCAL?`<button data-keptsync="${escapeHtml(R.run||id)}" title="Copy the kept flakes' 100x pictures into the run's kept folder and remove those of flakes no longer kept (it also happens by itself after each decision)">Update kept folder</button>`:""}${runOn(id)&&X&&!X._loading&&!X.error&&LOCAL?`<button data-coords="${escapeHtml(R.run||id)}" title="Put back coordinates saved before a remeasure (the run's old_coords folder). The coordinates replaced are saved too, so this can be undone.">Restore coordinates…</button>`:""}${LOCAL&&R.path?`<button data-rebuild="${escapeHtml(R.path)}" data-rebuildrun="${escapeHtml(R.title||R.run||id)}" title="Build this run's designer files again on this computer, all of them (the chip picture, every flake's pictures and outlines), from the run's results. Decisions, stars, AFM lists and designs stay. Takes a few minutes; asks once more.">Rebuild</button>`:""}${addedBtn(R.path)}</div></details>`:""}<button data-arch="${escapeHtml(id)}" title="Archive: out of the run list, the flake list and screening, for everyone in this library (nothing on disk changes; Unarchive brings it back)">Archive</button></span></div><span class="runchk"><input type="checkbox" class="runchkbox" id="runcb-${escapeHtml(id)}" data-run="${escapeHtml(id)}" ${runOn(id)?"checked":""} title="Show this run's flakes (in the flake list, chip maps and screening)" aria-label="Show ${escapeHtml(R.title||id)}"></span></label>`}).join("")+hidRunsHtml(hidR)+archHtml(arch);
   // (2026-11-18d) More…: the card is a label (a click ticks the run), so the menu opens by script
   L.querySelectorAll(".runmore>summary").forEach(sm=>sm.onclick=e=>{e.preventDefault();e.stopPropagation();const d=sm.parentElement,o=!d.open;L.querySelectorAll(".runmore[open]").forEach(x=>x.open=false);d.open=o});
-  L.querySelectorAll(".runmenu button").forEach(b=>b.addEventListener("click",()=>{const d=b.closest(".runmore");if(d)d.open=false}));requestAnimationFrame(runSepSync);
+  L.querySelectorAll(".runmenu button").forEach(b=>b.addEventListener("click",()=>setTimeout(()=>{const d=b.closest(".runmore");if(d&&!/Click again$/.test(b.textContent))d.open=false})));requestAnimationFrame(runSepSync);
   L.querySelectorAll("[data-scrrun]").forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();const r=b.dataset.scrrun;markSeen([r]);noteRecent(r);$("runDlg").close();startScreen(runFlakes(r),b.closest(".runrow").querySelector("b").textContent)});
   L.querySelectorAll("[data-viewer]").forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();const [r,sc]=b.dataset.viewer.split("|");noteRecent(r);
     window.open(`/viewer/${encodeURIComponent(r)}/${encodeURIComponent(sc)}/`,"_blank","noopener")});
@@ -5745,10 +5720,10 @@ function renderRunsLocal(){const L=$("runList");$("runPick").hidden=true;
   // Rebuild (2026-10-29): the whole build again on this computer (POST /api/build full), e.g. a chip picture built wrong
   L.querySelectorAll("[data-rebuild]").forEach(b=>b.onclick=async e=>{e.preventDefault();e.stopPropagation();
     if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Rebuild all? Click again";setTimeout(()=>{if(b.isConnected){b.dataset.sure="";b.textContent="Rebuild"}},6000);return}
-    b.disabled=true;b.textContent="Rebuilding…";
+    b.dataset.sure="";b.disabled=true;b.textContent="Rebuilding…";
     const r=await fetch("/api/build",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({dir:b.dataset.rebuild,full:true})}).then(x=>x.json()).catch(err=>({error:String(err)}));
     if(r.error){b.disabled=false;b.dataset.sure="";b.textContent="Rebuild";status2("Not rebuilt: "+r.error);return}
-    status2(`${b.dataset.rebuildrun}: rebuilding on this computer (progress in the builds list; the run reloads when it is done).`);pollBuilds()});
+    status2(`${b.dataset.rebuildrun}: rebuilding on this computer`);pollBuilds()});
   L.querySelectorAll("[data-coords]").forEach(b=>b.onclick=async e=>{e.preventDefault();e.stopPropagation();const run=b.dataset.coords;
     b.disabled=true;const r=await fetch("/api/coords?run="+encodeURIComponent(run)).then(x=>x.json()).catch(err=>({error:String(err),points:[]}));b.disabled=false;
     if(r.error){status2("Saved coordinates not read: "+r.error);return}
