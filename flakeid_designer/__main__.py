@@ -96,7 +96,7 @@ for _r in (HERE.parent, HERE / "builder"):         # (2026-11-05y) `python flake
 # decode byte 0xba" (2026-11-20, third_2poly_run_1).  The files this program reads itself name their encoding.
 os.environ.setdefault("PYTHONUTF8", "1")
 APP = "flakeid-designer"
-VERSION = "2026-12-16a"
+VERSION = "2026-12-16b"
 CONFIG = Path.home() / ".flakeid_designer.json"
 LOG = Path.home() / ".flakeid_designer_log.txt"
 DEFAULT_PORT = 8765
@@ -2756,10 +2756,39 @@ class Builder:
         self.queue, self.state, self.thread, self.store = [], {}, None, None
         self.started = {}                               # run folder -> run_started (read once)
 
+    WAIT_PC_S = 1200                                 # a copy's build left this long to the microscope PC, then done here
+
     def consider(self, store, todo, unbuilt):
-        """(2026-12-16a) A run walk ended.  Runs are built on the microscope PC (the scan program runs the designer's
-        --build as it copies a run to the share): a designer builds nothing by itself any more, only Library › Rebuild."""
+        """A run walk ended: todo, the runs whose copy is newer than their designer files; unbuilt, older runs without
+        designer files nor copy mark.  The microscope PC builds a run as it copies it (2026-12-16a: the scan program runs
+        the designer's --build); a run it has not built WAIT_PC_S after its copy (a scan program from before that, or a
+        PC without the designer: 2026-12-16b, BN20_23 never appeared) is built here, an older run without copy mark at
+        once.  A run another computer is building (its lock) is left to it."""
         self.store = store
+        now = time.time()
+        for d in list(todo) + list(unbuilt):
+            k = str(d)
+            st = self.state.get(k, {})
+            if st.get("state") in ("queued", "building") or (st.get("state") == "failed" and now - st.get("t", 0) < 3600):
+                continue
+            lock = Path(d) / "designer" / ".building"
+            try:
+                if lock.is_file() and now - lock.stat().st_mtime < self.LOCK_STALE_S:
+                    try:
+                        who = json.loads(lock.read_text(encoding="utf-8") or "{}").get("by")
+                    except (OSError, ValueError, AttributeError):
+                        who = None
+                    self._set(d, state="elsewhere", msg=f"being built by {who or 'another computer'}")
+                    continue
+                mark = Path(d) / "copy_done.json"
+                age = now - mark.stat().st_mtime if mark.is_file() else None
+            except OSError:
+                continue
+            if age is not None and age < self.WAIT_PC_S:
+                self._set(d, state="waiting", msg="being built by the microscope PC (here from "
+                          + time.strftime("%H:%M", time.localtime(now - age + self.WAIT_PC_S)) + " if it has not)")
+                continue
+            self.want(d)
 
     def want(self, d, full=False):
         """Queue a build of run folder d (Library › Rebuild).  full: build it all again (the chip picture and every
