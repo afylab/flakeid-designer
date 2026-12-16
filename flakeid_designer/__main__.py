@@ -96,7 +96,7 @@ for _r in (HERE.parent, HERE / "builder"):         # (2026-11-05y) `python flake
 # decode byte 0xba" (2026-11-20, third_2poly_run_1).  The files this program reads itself name their encoding.
 os.environ.setdefault("PYTHONUTF8", "1")
 APP = "flakeid-designer"
-VERSION = "2026-12-16b"
+VERSION = "2026-12-16c"
 CONFIG = Path.home() / ".flakeid_designer.json"
 LOG = Path.home() / ".flakeid_designer_log.txt"
 DEFAULT_PORT = 8765
@@ -680,7 +680,8 @@ def run_pieces(run_dir):
     run card's top left): [{name, material, oxide_nm}], [] when unreadable."""
     try:
         j = json.loads((Path(run_dir) / (Path(run_dir).name + ".json")).read_text(encoding="utf-8"))
-        return [dict(name=p.get("name"), material=p.get("material"), oxide_nm=p.get("oxide_nm"))
+        return [dict(name=p.get("name"), material=p.get("material"), oxide_nm=p.get("oxide_nm"),
+                     **({"polygon": True} if p.get("polygon") else {}))      # (2026-12-16: a polygon run's areas: one AFM list)
                 for p in (j.get("pieces") or []) if isinstance(p, dict)]
     except (OSError, ValueError, AttributeError):
         return []
