@@ -313,7 +313,7 @@ dialog::backdrop{background:rgba(10,14,16,.5)}
 .afmref.afmrefok{border-color:#00b8c4}
 .afmrefs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
 .afmref{border:1px solid var(--rule);border-radius:8px;padding:8px;display:grid;gap:6px;min-width:0}#afmDlg canvas{position:static!important;inset:auto!important;display:block;height:auto!important;max-width:100%}.afmref canvas{width:100%;height:auto;border-radius:6px;background:var(--canvas)}
-.afmref .row input{width:92px}.afmok{color:var(--accent)}.afmbad{color:#c0392b}
+.afmref .row input{width:92px}.afmref .row input[data-afmx],.afmref .row input[data-afmy]{width:118px}.afmok{color:var(--accent)}.afmbad{color:#c0392b}
 .afmres{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}.afmres .it{border:1px solid var(--rule);border-radius:8px;padding:6px;font-size:12px;display:grid;gap:4px}
 .afmres img{width:100%;border-radius:4px;image-rendering:pixelated}
 #imgAfm{display:grid;gap:4px;font-size:12px}#imgAfm img{width:100%;border-radius:6px;image-rendering:pixelated}
@@ -996,7 +996,7 @@ const LOCAL=window.FLAKEID_LOCAL||null;
 // (2026-12-15b) this page's version: the designer's VERSION (__main__.py) it was released with.  After Update… the page
 // is read from the new files, but a designer that was not closed and opened again still runs the old program: newer
 // buttons then get "Make sure Z drive is connected" (an unknown request, e.g. Take image).  Said at once instead.
-const PAGE_VERSION="2026-12-16b";
+const PAGE_VERSION="2026-12-16c";
 function verCheck(){const v=LOCAL&&LOCAL.version,b=$("verBanner");if(!b)return;const old=!!v&&String(v)<PAGE_VERSION;b.hidden=!old;
   if(old){b.textContent="Updated: close the designer and open it again";b.title=`This page is ${PAGE_VERSION}; the designer program behind it is still ${v} (not restarted after Update…). Newer buttons, e.g. Take image, do not work until it is opened again.`}}
 // offline (portable version, offline.py): the drive not reachable, the stacks kept on this computer (OFFST: their state)
@@ -4462,7 +4462,7 @@ function afmRender(){const B=$("afmBody");if(!$("afmDlg").open)return;const S=AF
     <label class="sub">scan size <input type="number" id="afmScan" value="${AFM.scan_um}" min="1" step="1" style="width:60px"${dis}> µm</label>
     <label class="sub" title="Added to every Z of the list (AFM units)">Z offset <input type="number" id="afmZoff" value="${AFM.zoff}" step="1" style="width:70px"${dis}></label></div>
     ${S.length?`<div class="row"><button id="afmExport" title="These flakes as a flake list (JSON), saved in the run's folder: the microscope's Remeasure flake coordinates › Custom list reads it (it is also a list: choice here)">Export these ${S.length} flakes (JSON)</button><span class="sub" id="afmExpMsg"></span></div>`:""}
-    ${AFM.fellBack&&!P?`<div class="sub afmbad">No flake of ${AFM.mount?(AFM.mount.poly?"these polygons":"this block"):"this chip"} is kept (yet), so the list uses the flakes that are not discarded. Keep flakes in the screening to use only those (the list follows as soon as they are kept).</div>`:""}
+    ${AFM.fellBack&&!P?`<div class="sub afmbad">No flake of ${AFM.mount?(AFM.mount.poly?"these polygons":"this block"):"this chip"} is kept (yet), so the list uses the flakes that are not discarded.${afmKeptElsewhere()} Keep flakes in the screening to use only those (the list follows as soon as they are kept).</div>`:""}
     ${P&&AFM.refs.some(r=>r.flake&&FL[r.flake]&&!afmKept(FL[r.flake]))?`<div class="sub afmbad">This saved list uses reference flakes that are not kept (marked below): it was made from more than the kept flakes.</div>`:""}
     ${S.length?`<details id="afmList"${AFM.listOpen?" open":""}><summary class="sub" style="cursor:pointer"><b>Show the ${S.length} flake${S.length===1?"":"s"} in the list</b> (in scan order; Map: on the chip map; 100x or the picture: the 100x view, to move the AFM center or remove the flake)</summary><div class="afmlistwrap"><table class="afmtab"><thead><tr><th>#</th><th></th><th>flake</th>${AFM.mount?"<th>chip</th>":""}<th>thickness</th><th>Ø</th><th>site</th><th>decision</th><th>stars</th><th>reference</th><th></th><th></th></tr></thead><tbody>${S.map((x,i)=>{const d=afmKept(x.f)?"keep":flakeDecision(x.f),ri=AFM.refs.findIndex(r=>r&&r.flake===x.f.id);
       return `<tr data-afmrow="${i}"${AFM.listSel===x.f.id?' class="sel"':""}><td>${nOut?i+1:x.n??i+1}</td><td class="th"><canvas class="afmthumb" data-afmthumb="${i}" width="132" height="88" title="Click: the 100x picture"></canvas></td><td>${x.f.rank!=null?x.f.rank:escapeHtml(x.f.id)}</td>${AFM.mount?`<td>${escapeHtml(String(x.f.scan).split(":").pop())}</td>`:""}<td>${x.t?x.t.t:""} nm</td><td>${x.t?x.t.d:x.f.d} µm</td><td>${x.manual?"AFM center (moved)":x.listed?"from the list file":x.centre?"image center":x.edge?"terrace edge":"terrace centre"}${afmOffLabel(x,!!done)}</td><td><span class="badge ${d==="keep"?"kept":d==="discard"?"disc":"rev"}">${d==="keep"?"kept":d==="discard"?"discarded":"not kept"}</span></td><td><span class="stars">${starsTxt(x.f)}</span></td><td>${ri>=0?`<b>${ri+1}</b>`:""}</td><td><button data-afmmap="${i}">Map</button> <button data-afm100="${i}">100x</button>${afmEdits().add.has(x.f.id)?' <span class="badge" title="Added by hand">added</span>':""}</td><td>${done?"":`<button data-afmdel="${i}" title="Take this flake out of this AFM list (only the list: its decision and stars stay)" aria-label="Remove from the AFM list">🗑</button>`}</td></tr>`}).join("")}</tbody></table></div>
@@ -4909,7 +4909,13 @@ const AFM_DONE_TXT=()=>`${AFM.plan.name||"This list"} is marked AFM scan complet
 // a new list offering its flakes, with its reference flakes' AFM positions.  A scanned list keeps the AFM centers and
 // offsets it was made with: the 100x window, stepping through it, shows those (read-only), not the flakes' current ones.
 const AFMR={run:null,title:"",scans:[],plans:[],msg:"",busy:{},chip:null};
-const afmChipOf=p=>p.mount?(p.mount.poly?`polygons (${(p.mount.pieces||[]).join(", ")})`:`block ${p.mount.m} (${(p.mount.pieces||[]).join(", ")})`):String(p.scan||"").split(":").pop();
+// (2026-12-16) a polygon run: a new list covers all its polygons (one of them only: chosen in the list's window)
+// a polygon with nothing kept, the list for it only: where the run's kept flakes are (2026-12-16)
+function afmKeptElsewhere(){const M=AFM.mountAvail;if(AFM.mount||!M||!M.poly)return"";
+  const n={};CAT.flakes.forEach(f=>{if(f.run===AFM.run&&M.keys.includes(f.scan)&&f.scan!==AFM.key&&afmKept(f))n[f.scan]=(n[f.scan]||0)+1});
+  const t=Object.entries(n).map(([k,v])=>`${afmShort(k)}: ${v}`);return t.length?` Kept: ${escapeHtml(t.join(", "))} — List for all ${M.pieces.length} polygons.`:""}
+function afmPolyRun(run){try{const c=(AFMR.scans||[])[0];const m=CAT&&c?afmMountOf(run,c):null;return m&&m.poly?m:null}catch(e){return null}}
+const afmChipOf=p=>!p.mount&&p.draft&&afmPolyRun(p.run||AFMR.run)?`polygons (${afmPolyRun(p.run||AFMR.run).pieces.join(", ")})`:p.mount?(p.mount.poly?`polygons (${(p.mount.pieces||[]).join(", ")})`:`block ${p.mount.m} (${(p.mount.pieces||[]).join(", ")})`):String(p.scan||"").split(":").pop();
 async function afmRunsOpen(run,title,scans){if(AFMR.run!==run)AFMR.chip=null;Object.assign(AFMR,{run,title,scans:scans||[],msg:""});
   $("afmRunsTitle").textContent=`AFM runs: ${title}`;if(!$("afmRunsDlg").open)$("afmRunsDlg").showModal();afmRunsRender();await afmRunsLoad()}
 async function afmRunsLoad(){const r=await fetch("/api/afm/plans?drafts=1").then(x=>x.json()).catch(()=>[]);afmDoneLoad(true);
@@ -4919,7 +4925,7 @@ function afmRunsRender(){const B=$("afmRunsBody");if(!$("afmRunsDlg").open)retur
   if(!AFMR.chip||!chips.includes(AFMR.chip))AFMR.chip=chips[0]||null;
   const nm=p=>p.name||"List "+(P.indexOf(p)+1),ae=document.activeElement,keep=ae&&ae.dataset&&ae.dataset.aname?[ae.dataset.aname,ae.value,ae.selectionStart,ae.selectionEnd]:null;
   B.innerHTML=`<div class="row" style="gap:10px;align-items:center"><button id="afmRunsAdd" class="primary" title="A new AFM scan list for this run, named List n (rename it in the table); open it to choose its flakes and make its AFM point list">＋ New AFM list</button>
-    ${chips.length>1?`<label class="sub">for chip <select id="afmRunsChip">${chips.map(c=>`<option${c===AFMR.chip?" selected":""}>${escapeHtml(c)}</option>`).join("")}</select></label>`:""}
+    ${chips.length>1&&!afmPolyRun(AFMR.run)?`<label class="sub">for chip <select id="afmRunsChip">${chips.map(c=>`<option${c===AFMR.chip?" selected":""}>${escapeHtml(c)}</option>`).join("")}</select></label>`:""}
     <span class="sub" id="afmRunsMsg">${escapeHtml(AFMR.msg||"")}</span></div>
     ${P.length?`<table id="afmRunsTab"><thead><tr><th>#</th><th>Name</th><th>Chip</th><th>Points</th><th>Made</th><th>AFM scan</th><th>AFM images</th><th></th></tr></thead><tbody>${P.map((p,i)=>{
       const n=(p.sites||[]).length,ni=Object.keys(p.results||{}).length,fr=p.from&&byId[p.from],busy=AFMR.busy[p.id],fo=p.scanned_folder||p.afm_folder||"";
