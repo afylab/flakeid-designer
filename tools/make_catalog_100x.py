@@ -499,6 +499,18 @@ def main(argv=None):
     _write(out, flakes, cutouts, scans, thumbs, a.left_out)
 
 
+RHOMBO_MIN_OXIDE_NM = 200.0     # (flakeid.rhombo.MIN_OXIDE_NM: graphite on thicker oxide is screened for rhombohedral)
+
+
+def rhombo(material, oxide_nm):
+    """(2026-12-15) A rhombohedral piece (graphite on >= 200 nm oxide, as flakeid.rhombo.applies): its flakes are never
+    screened out here or automatically discarded in the designer (the user's choice)."""
+    try:
+        return str(material or "").lower() in ("graphite", "graphene") and float(oxide_nm) >= RHOMBO_MIN_OXIDE_NM
+    except (TypeError, ValueError):
+        return False
+
+
 def want_max(flakes):
     """Terrace a of a flake thicker at 100x than the wanted range (t_over, set above): 100x score 0, tier reject (the
     designer: automatically discarded); the screening's own score kept in p_keep_screen.  Returns how many."""
@@ -675,7 +687,7 @@ def _pieces(a, out, flakes, cutouts, scans, thumbs, screens, stage):
             if seed.get("fits") is False:
                 # a flake is there but its terrace does not fit the 10x one: the screen may have judged the wrong thing
                 scr.update(tier="review", keep=True)
-            if not a.no_screen and (scr.get("keep") is False or (scr.get("keep") is None and scr.get("tier") == "reject")):
+            if not a.no_screen and not rhombo(mat, ox) and (scr.get("keep") is False or (scr.get("keep") is None and scr.get("tier") == "reject")):
                 # the screening model (fitted on the user's 100x labels) judges this flake not worth keeping (tier
                 # "reject" with keep true: the graphite pick model's screen-out, kept in the designer as screened out)
                 skipped["screened out (debris, terraces, wrinkles, size)"] = skipped.get("screened out (debris, terraces, wrinkles, size)", 0) + 1
