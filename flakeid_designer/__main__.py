@@ -96,7 +96,7 @@ for _r in (HERE.parent, HERE / "builder"):         # (2026-11-05y) `python flake
 # decode byte 0xba" (2026-11-20, third_2poly_run_1).  The files this program reads itself name their encoding.
 os.environ.setdefault("PYTHONUTF8", "1")
 APP = "flakeid-designer"
-VERSION = "2026-12-15b"
+VERSION = "2026-12-16a"
 CONFIG = Path.home() / ".flakeid_designer.json"
 LOG = Path.home() / ".flakeid_designer_log.txt"
 DEFAULT_PORT = 8765
@@ -2713,7 +2713,7 @@ class StackConflict(Exception):
 
 
 def build_here():
-    """Does this computer build runs' designer files by itself?  Always (2026-11-27i: the files are the same whichever
+    """Can this computer build runs' designer files (Library › Rebuild)?  Always (2026-11-27i: the files are the same whichever
     computer builds them; the Build buttons and the "build here" setting are gone).  Before: setting "build_here",
     off by default in the Stacker version (a build froze its window on Windows, 2026-10-20, when the builder's
     libraries were still imported into the designer's own process; builds run in their own process since)."""
@@ -2757,50 +2757,19 @@ class Builder:
         self.started = {}                               # run folder -> run_started (read once)
 
     def consider(self, store, todo, unbuilt):
+        """(2026-12-16a) A run walk ended.  Runs are built on the microscope PC (the scan program runs the designer's
+        --build as it copies a run to the share): a designer builds nothing by itself any more, only Library › Rebuild."""
         self.store = store
-        with self.lock:
-            # (2026-11-05k) runs not in this walk any more (removed from the list, or seen in an older walk of a folder)
-            # leave the list unless a build of theirs is queued, running or just ended
-            keep = {str(d) for d in list(todo) + list(unbuilt)}
-            listed = {str(Path(r)) for r in store.added} if store is not None and store.added is not None else None
-            for k in [k for k, v in self.state.items()
-                      if (v.get("state") in ("unbuilt", "off") and k not in keep)
-                      or (listed is not None and k not in listed and v.get("state") not in ("queued", "building"))]:
-                del self.state[k]
-            for d in unbuilt:
-                k = str(d)
-                if k not in self.state:
-                    self.state[k] = dict(run=d.name, dir=k, state="unbuilt", msg="an older run without designer files", t=time.time())
-        if not build_here():
-            with self.lock:
-                for d in todo:
-                    k = str(d)
-                    if self.state.get(k, {}).get("state") not in ("queued", "building", "done"):
-                        self.state[k] = dict(run=d.name, dir=k, state="off", t=time.time(),
-                                             msg="not built here: building new runs is off on this computer")
-            return
-        # (2026-11-27) the older runs without designer files (copied before the scan program's copy mark) are built by
-        # themselves too: the files are the same whichever computer builds them (before: a Build button)
-        for d in list(todo) + list(unbuilt):
-            self.want(d, auto=True)
 
-    SLOW_WAIT_S = 900                                # a run the share is slow for: left this long to a faster computer
-
-    def want(self, d, auto=False, full=False):
-        """Queue a build of run folder d.  full: build it all again (Library › Rebuild: the chip picture and every flake),
-        not only what is new (make_designer_bundle --update), whatever the run's copy asks for."""
+    def want(self, d, full=False):
+        """Queue a build of run folder d (Library › Rebuild).  full: build it all again (the chip picture and every
+        flake), not only what is new (make_designer_bundle --update), whatever the run's copy asks for."""
         k = str(d)
         with self.lock:
-            st = self.state.get(k, {})
-            if st.get("state") in ("queued", "building") or (auto and st.get("state") == "failed" and time.time() - st.get("t", 0) < 3600):
-                return
-            # (2026-11-27) slow from here: built here anyway once no other computer has done it in SLOW_WAIT_S (before:
-            # only when asked, "Build here anyway")
-            slow_ok = not auto or (st.get("state") == "slow" and time.time() - st.get("since", st.get("t", 0)) >= self.SLOW_WAIT_S)
-            if auto and st.get("state") == "slow" and not slow_ok:
+            if self.state.get(k, {}).get("state") in ("queued", "building"):
                 return
             self.state[k] = dict(run=Path(d).name, dir=k, state="queued", msg="waiting", t=time.time())
-            self.queue.append((Path(d), auto, full, slow_ok))
+            self.queue.append((Path(d), full))
             if self.thread is None or not self.thread.is_alive():
                 self.thread = threading.Thread(target=self._loop, daemon=True, name="designer builds")
                 self.thread.start()
@@ -2821,59 +2790,30 @@ class Builder:
             b["pieces"] = pc[b["dir"]]
         return out
 
+    echo = False                                     # (--build: each step printed, for the scan program's log)
+
     def _set(self, d, **kw):
         with self.lock:
-            self.state.setdefault(str(d), dict(run=Path(d).name, dir=str(d))).update(kw, t=time.time())
+            st = self.state.setdefault(str(d), dict(run=Path(d).name, dir=str(d)))
+            old = (st.get("state"), st.get("msg"))
+            st.update(kw, t=time.time())
+            new = (st.get("state"), st.get("msg"))
+        if self.echo and new != old and new[1]:
+            fr = st.get("frac")
+            print(f"{time.strftime('%H:%M:%S')} {Path(d).name}: {new[0]}: {new[1]}"
+                  + (f" ({round(fr * 100)} %)" if new[0] == "building" and fr else ""), flush=True)
 
     def _loop(self):
         while True:
             with self.lock:
                 if not self.queue:
                     return
-                d, auto, full, slow_ok = self.queue.pop(0)
+                d, full = self.queue.pop(0)
             try:
-                if auto and not slow_ok:                  # (started by itself: a faster computer first, SLOW_WAIT_S)
-                    slow = self.too_slow(d)
-                    if slow:
-                        self._set(d, state="slow", msg=slow, since=time.time())
-                        continue
                 self._build(d, full=full)
             except Exception as e:
                 self._set(d, state="failed", msg=f"{type(e).__name__}: {e}")
                 sys.stderr.write(f"{time.strftime('%H:%M:%S')} designer build of {d} failed: {e}\n")
-
-    SLOW_MIN = 10.0                                  # an automatic build expected to take longer than this is asked first
-
-    def too_slow(self, d):
-        """Would building this run here take long because the share is slow from this computer (Wi-Fi, VPN: 2026-10-20,
-        ~0.3 MB/s, an hour+ for an hBN run)?  A few of its 100x pictures are read and timed (with the time per file:
-        the build reads hundreds); the build reads all of them and writes about half as much back.  -> a message
-        (too slow) or None."""
-        try:
-            pics = []
-            for piece in sorted(q for q in Path(d).iterdir() if q.is_dir()):
-                h = piece / "100x"
-                if h.is_dir():
-                    pics += [q for q in h.iterdir() if q.suffix.lower() in (".jpg", ".jpeg", ".png")]
-            if not pics:
-                return None
-            sample, nbytes, t0 = pics[:: max(1, len(pics) // 3)][:3], 0, time.time()
-            for q in sample:
-                with open(q, "rb") as fh:
-                    while True:
-                        b = fh.read(1 << 20)
-                        if not b:
-                            break
-                        nbytes += len(b)
-            dt = max(time.time() - t0, 1e-3)
-            per_file, rate = dt / len(sample), nbytes / dt
-            est = len(pics) * per_file * 1.5 + 30.0           # (reading every picture, writing about half back, the rest)
-        except OSError:
-            return None
-        if est <= self.SLOW_MIN * 60:
-            return None
-        return (f"the share is slow from this computer ({rate / 2**20:.1f} MB/s, about {est / 60:.0f} min to build here): left "
-                f"{self.SLOW_WAIT_S // 60} min to a computer on the lab network (minutes there), then built here")
 
     @staticmethod
     def can_update(d, ddir):
@@ -3136,6 +3076,76 @@ def install_build(tmp, ddir):
 
 BUILDER = Builder()
 atexit.register(BUILDER.stop_all)                      # (a closing designer ends its builds)
+
+
+def up_to_date(d):
+    """The run's designer files were built from its last copy: run.json's "source" is copy_done.json's "time" (a copy
+    written while a build was running is newer than that build, even though its files were written after it), and
+    bundle.json is newer than copy_done.json.  No copy mark: built at all."""
+    b, mark = Path(d) / "designer" / "bundle.json", Path(d) / "copy_done.json"
+    try:
+        if not b.is_file():
+            return False
+        if not mark.is_file():
+            return True
+        src = json.loads((Path(d) / "designer" / "run.json").read_text(encoding="utf-8")).get("source")
+        return bool(src) and src == json.loads(mark.read_text(encoding="utf-8")).get("time") \
+            and b.stat().st_mtime >= mark.stat().st_mtime
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def build_cli(dirs, full=False, workers=None, wait_h=6.0):
+    """(2026-12-16a) python <designer folder> --build <run folder> ...: the runs' designer files built in this process's
+    console, as the scan program does on the microscope PC after each copy to the share.  A run another computer is
+    building is waited for (its lock, up to wait_h hours), then built if its copy is still newer than its files.
+    -> exit code: 0 built or up to date, 1 a build failed."""
+    BUILDER.echo = True
+    if workers:
+        BUILDER.BUILD_WORKERS = max(1, int(workers))
+    rc = 0
+    for d in dirs:
+        d = Path(d)
+        if not (d / "copy_done.json").is_file() and not looks_like_run(d) and not (d / "designer" / "bundle.json").is_file():
+            print(f"{d}: not a scan run's folder (no copy_done.json, no chip folders)", flush=True)
+            rc = 1
+            continue
+        t_end = time.time() + wait_h * 3600
+        while True:
+            if not full and up_to_date(d):
+                print(f"{time.strftime('%H:%M:%S')} {d.name}: designer files up to date", flush=True)
+                break
+            try:
+                BUILDER._build(d, full=full)
+            except Exception as e:
+                print(f"{time.strftime('%H:%M:%S')} {d.name}: build failed: {type(e).__name__}: {e}", flush=True)
+                rc = 1
+                break
+            if BUILDER.state.get(str(d), {}).get("state") != "elsewhere":
+                break
+            if time.time() > t_end:
+                print(f"{time.strftime('%H:%M:%S')} {d.name}: still being built elsewhere after {wait_h:g} h: not built here", flush=True)
+                rc = 1
+                break
+            time.sleep(30)
+            full = False                                 # (built by the other computer meanwhile: only what is new)
+    return rc
+
+
+WHERE = Path.home() / ".flakeid_designer_where.json"
+
+
+def note_where():
+    """(2026-12-16a) ~/.flakeid_designer_where.json: how to run this designer (its Python and folder, or the app), for
+    the scan program on the same PC, which runs `<cmd> --build <run folder>` after each copy to the share."""
+    cmd = [sys.executable] if getattr(sys, "frozen", False) else [child_python(), str(HERE)]
+    doc = dict(cmd=cmd, folder=str(HERE), version=VERSION, written=time.strftime("%Y-%m-%d %H:%M:%S"))
+    try:
+        old = json.loads(WHERE.read_text(encoding="utf-8")) if WHERE.is_file() else {}
+        if {k: old.get(k) for k in ("cmd", "version")} != {k: doc[k] for k in ("cmd", "version")}:
+            WHERE.write_text(json.dumps(doc, indent=1), encoding="utf-8")
+    except (OSError, ValueError):
+        pass
 
 
 # ---------------------------------------------------------------- the live camera's scale from a chip's alignment marks
@@ -5981,9 +5991,16 @@ def main(argv=None):
     ap.add_argument("--port", type=int, default=None)
     ap.add_argument("--no-browser", action="store_true")
     ap.add_argument("--install-shortcut", action="store_true")
+    ap.add_argument("--build", nargs="+", metavar="RUN_FOLDER", help="build these runs' designer files here and exit (the "
+                    "scan program runs this after each copy to the share)")
+    ap.add_argument("--full", action="store_true", help="with --build: build it all again, not only what is new")
+    ap.add_argument("--workers", type=int, default=None, help="with --build: worker processes (default: half the cores, at most 4)")
     ap.add_argument("--offline", action="store_true", help="act as if the share were not reachable: only the stacks kept "
                     "on this computer (tests; also FLAKEID_DESIGNER_OFFLINE=1)")
     a = ap.parse_args(argv)
+    note_where()
+    if a.build:
+        return build_cli(a.build, full=a.full, workers=a.workers)
     if argv is None:
         native_mac()
     if a.install_shortcut:
