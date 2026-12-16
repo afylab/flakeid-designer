@@ -96,7 +96,7 @@ for _r in (HERE.parent, HERE / "builder"):         # (2026-11-05y) `python flake
 # decode byte 0xba" (2026-11-20, third_2poly_run_1).  The files this program reads itself name their encoding.
 os.environ.setdefault("PYTHONUTF8", "1")
 APP = "flakeid-designer"
-VERSION = "2026-12-16c"
+VERSION = "2026-12-16d"
 CONFIG = Path.home() / ".flakeid_designer.json"
 LOG = Path.home() / ".flakeid_designer_log.txt"
 DEFAULT_PORT = 8765
@@ -2756,6 +2756,7 @@ class Builder:
         self.procs = set()                              # (build processes running: ended when the designer closes)
         self.queue, self.state, self.thread, self.store = [], {}, None, None
         self.started = {}                               # run folder -> run_started (read once)
+        self.remote = {}                                # run folder -> (its lock's count n, when n last changed here)
 
     WAIT_PC_S = 1200                                 # a copy's build left this long to the microscope PC, then done here
 
@@ -2772,14 +2773,8 @@ class Builder:
             st = self.state.get(k, {})
             if st.get("state") in ("queued", "building") or (st.get("state") == "failed" and now - st.get("t", 0) < 3600):
                 continue
-            lock = Path(d) / "designer" / ".building"
             try:
-                if lock.is_file() and now - lock.stat().st_mtime < self.LOCK_STALE_S:
-                    try:
-                        who = json.loads(lock.read_text(encoding="utf-8") or "{}").get("by")
-                    except (OSError, ValueError, AttributeError):
-                        who = None
-                    self._set(d, state="elsewhere", msg=f"being built by {who or 'another computer'}")
+                if self._show_remote(d):
                     continue
                 mark = Path(d) / "copy_done.json"
                 age = now - mark.stat().st_mtime if mark.is_file() else None
@@ -2790,6 +2785,64 @@ class Builder:
                           + time.strftime("%H:%M", time.localtime(now - age + self.WAIT_PC_S)) + " if it has not)")
                 continue
             self.want(d)
+
+    PROG_S = 2                                       # a build's progress written into its lock this often
+
+    def remote_info(self, d):
+        """Another computer's build of run folder d: its lock's contents (by, frac, step, eta_s; 2026-12-16d: the
+        microscope PC's progress) while it is live, else None.  Live: renewed within LOCK_STALE_S by the lock's time, or
+        by its count n changing (seen by this computer's clock: a PC whose clock is wrong, 2005 on one microscope PC,
+        gives its lock a time years old)."""
+        lock = Path(d) / "designer" / ".building"
+        k, now = str(d), time.time()
+        try:
+            if not lock.is_file():
+                self.remote.pop(k, None)
+                return None
+            age = now - lock.stat().st_mtime
+            info = json.loads(lock.read_text(encoding="utf-8") or "{}")
+            if not isinstance(info, dict):
+                info = {}
+        except ValueError:                               # (being written: as last read)
+            info, age = {}, 0
+        except OSError:
+            return None
+        n = info.get("n")
+        last = self.remote.get(k)
+        if last is None or (n is not None and n != last[0]):
+            last = self.remote[k] = (n, now)
+        if not (abs(age) < self.LOCK_STALE_S or now - last[1] < self.LOCK_STALE_S):
+            return None
+        return info
+
+    def _show_remote(self, d):
+        """d is being built by another computer: shown as such, with its progress.  -> True if so."""
+        info = self.remote_info(d)
+        if info is None:
+            return False
+        who = "the microscope PC" if info.get("scan_pc") else (info.get("by") or info.get("host") or "another computer")
+        self._set(d, state="elsewhere", msg=f"being built by {who}",
+                  frac=info.get("frac"), eta_s=info.get("eta_s"), step=info.get("step"))
+        return True
+
+    def _poll_remote(self):
+        """(each /api/builds) the runs waiting for, or being built by, another computer: read again every PROG_S."""
+        now = time.time()
+        if now - getattr(self, "_polled", 0) < self.PROG_S:
+            return
+        self._polled = now
+        with self.lock:
+            ks = [k for k, v in self.state.items() if v.get("state") in ("elsewhere", "waiting")]
+        for k in ks:
+            if self._show_remote(k):
+                continue
+            was = self.state.get(k, {}).get("state")
+            built = (Path(k) / "designer" / "bundle.json").is_file() and (was == "elsewhere" or up_to_date(Path(k)))
+            if was == "elsewhere" or built:
+                self._set(k, state="done" if built else "waiting", msg="built on another computer" if built else "its build there stopped: built here at the next check",
+                          frac=None, eta_s=None, step=None)
+                if built and self.store is not None and hasattr(self.store, "refresh_runs"):
+                    self.store.refresh_runs(wait=0)      # (a walk now: the run appears)
 
     def want(self, d, full=False):
         """Queue a build of run folder d (Library › Rebuild).  full: build it all again (the chip picture and every
@@ -2805,6 +2858,10 @@ class Builder:
                 self.thread.start()
 
     def status(self):
+        try:
+            self._poll_remote()
+        except Exception as e:                           # (never fails the page's poll)
+            sys.stderr.write(f"progress of other builds: {e}\n")
         with self.lock:
             out = sorted((dict(v) for v in self.state.values()), key=lambda x: (x["state"] != "building", x["state"] != "queued", -x["t"]))
         for b in out:                                    # (when each run was started: the Library shows it, 2026-11-04g)
@@ -2867,7 +2924,8 @@ class Builder:
         computer that stopped mid-build) is taken over; one from an older designer (no renewal) after LOCK_H hours."""
         import platform
         import uuid
-        me = json.dumps(dict(by=by_name(), host=platform.node(), since=time.strftime("%Y-%m-%d %H:%M:%S"), beat=self.LOCK_BEAT_S))
+        me = json.dumps(dict(by=by_name(), host=platform.node(), since=time.strftime("%Y-%m-%d %H:%M:%S"), beat=self.LOCK_BEAT_S,
+                             **({"scan_pc": True} if self.echo else {})))   # (--build: the scan program's, 2026-12-16d)
         for attempt in (0, 1):
             try:
                 fd = os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666)
@@ -2896,13 +2954,30 @@ class Builder:
             return None
         return "another computer"
 
-    def _beat(self, lock, stop):
-        """Renew the lock's time while building (others see a live build)."""
-        while not stop.wait(self.LOCK_BEAT_S):
+    def _beat(self, lock, stop, d=None):
+        """Renew the lock while building (others see a live build): every PROG_S its contents again, with the build's
+        progress and a count n (2026-12-16d: the other designers show the microscope PC's %)."""
+        try:
+            base = json.loads(lock.read_text(encoding="utf-8") or "{}")
+        except (OSError, ValueError):
+            base = {}
+        n, last = 0, time.time()
+        while not stop.wait(self.PROG_S):
+            n += 1
+            st = dict(self.state.get(str(d), {})) if d is not None else {}
+            info = dict(base, n=n, frac=st.get("frac"), step=st.get("msg"), eta_s=st.get("eta_s"))
             try:
-                os.utime(lock, None)
+                with open(lock, "r+", encoding="utf-8") as fh:      # (r+: not made again if taken over meanwhile)
+                    fh.write(json.dumps(info) + " " * 40)
+                    fh.truncate()
+                last = time.time()
             except OSError:
-                pass
+                if time.time() - last >= self.LOCK_BEAT_S:
+                    try:
+                        os.utime(lock, None)
+                        last = time.time()
+                    except OSError:
+                        pass
 
     BUILD_WORKERS = max(1, min(4, (os.cpu_count() or 2) // 2))
 
@@ -2991,7 +3066,7 @@ class Builder:
             self._set(d, state="elsewhere", msg=f"being built by {who}")
             return
         stop = threading.Event()
-        threading.Thread(target=self._beat, args=(lock, stop), daemon=True).start()
+        threading.Thread(target=self._beat, args=(lock, stop, d), daemon=True).start()
         buf = io.StringIO()
         try:
             self._set(d, state="building", msg="reading the run's results", frac=0.0, eta_s=None, detail=None, log=None)
