@@ -399,6 +399,7 @@ label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 .runcard.runrow,#libRuns .runcard.runrow{grid-template-columns:auto minmax(0,1fr) auto}
 .runcard.buildcard.runrow,#libRuns .runcard.buildcard.runrow,.runcard.reccard.runrow,#libRuns .runcard.reccard.runrow{grid-template-columns:auto minmax(0,1fr);background:var(--cardon);margin-bottom:8px}
 #runRecent .runcard.reccard.runrow{margin-bottom:6px}
+.buildbar{flex-basis:100%;height:5px;border-radius:3px;background:var(--rule);margin-top:5px;overflow:hidden}.buildbar i{display:block;height:100%;background:var(--accent)}
 .buildrow{padding:6px 10px;margin-bottom:6px;border:1px solid var(--rule);border-radius:8px;background:var(--panel);font-size:12.5px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .bchead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .runbar{width:106px;box-sizing:border-box;padding:10px 6px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;gap:3px;background:#6b7a7e;color:#fff;border-radius:8px 0 0 8px;font:600 13px var(--sans);line-height:1.25}
@@ -996,7 +997,7 @@ const LOCAL=window.FLAKEID_LOCAL||null;
 // (2026-12-15b) this page's version: the designer's VERSION (__main__.py) it was released with.  After Update… the page
 // is read from the new files, but a designer that was not closed and opened again still runs the old program: newer
 // buttons then get "Make sure Z drive is connected" (an unknown request, e.g. Take image).  Said at once instead.
-const PAGE_VERSION="2026-12-16c";
+const PAGE_VERSION="2026-12-16d";
 function verCheck(){const v=LOCAL&&LOCAL.version,b=$("verBanner");if(!b)return;const old=!!v&&String(v)<PAGE_VERSION;b.hidden=!old;
   if(old){b.textContent="Updated: close the designer and open it again";b.title=`This page is ${PAGE_VERSION}; the designer program behind it is still ${v} (not restarted after Update…). Newer buttons, e.g. Take image, do not work until it is opened again.`}}
 // offline (portable version, offline.py): the drive not reachable, the stacks kept on this computer (OFFST: their state)
@@ -5538,15 +5539,16 @@ let armed=null,lastFiles=null;
 // each copy to the share): no builds list here.  A Rebuild started from a run's More… shows its progress on its button.
 let BUILDS=[];
 async function pollBuilds(){if(!LOCAL)return;const r=await fetch("/api/builds").then(r=>r.json()).catch(()=>null);if(!Array.isArray(r))return;
-  const was=BUILDS,act=b=>b&&(b.state==="building"||b.state==="queued");BUILDS=r;
-  r.forEach(b=>{const o=was.find(x=>x.dir===b.dir);if(!act(o)||act(b))return;
+  const was=BUILDS,act=b=>b&&(b.state==="building"||b.state==="queued"||b.state==="elsewhere"),act2=b=>act(b)||(b&&b.state==="waiting");BUILDS=r;
+  r.forEach(b=>{const o=was.find(x=>x.dir===b.dir);if(!act2(o)||act2(b))return;
     if(b.state==="done"){status2(`${b.run}: designer files ready`);if(typeof localDb_!=="undefined")localDb_.poll("runs")}
     else if(b.state==="failed")status2(`${b.run}: not built: ${b.msg||""}`)});
-  renderBuilds();clearTimeout(pollBuilds.t);pollBuilds.t=setTimeout(pollBuilds,r.some(act)?3000:20000)}
+  renderBuilds();clearTimeout(pollBuilds.t);pollBuilds.t=setTimeout(pollBuilds,r.some(act)?3000:r.some(b=>b.state==="waiting")?4000:20000)}
 // (2026-12-16b) a run without its designer files yet (just added, or the microscope PC has not built it): a row each
 const BUILDTXT={queued:"waiting to build here",building:"building here",waiting:"",elsewhere:"",failed:"not built"};
 function renderBuildList(){const el=$("buildList");if(!el)return;const L=BUILDS.filter(b=>b.state in BUILDTXT&&inLib(b.dir)&&!Object.values(RUNS).some(R=>normP(R.path)===normP(b.dir)&&R.bundle));
-  el.innerHTML=L.map(b=>`<div class="buildrow" title="${escapeHtml(b.dir)}"><b>${escapeHtml(b.run)}</b> <span class="badge ${b.state==="failed"?"disc":"rev"}">${b.state==="failed"?"not built":"designer files"}</span> <span class="sub">${escapeHtml([BUILDTXT[b.state],b.state==="building"&&b.frac!=null?Math.round(b.frac*100)+" %":"",b.msg||""].filter(Boolean).join(" · "))}</span></div>`).join("")}
+  const go=b=>(b.state==="building"||b.state==="elsewhere")&&b.frac!=null,eta=s=>s==null?"":s<90?"<1 min left":`~${Math.round(s/60)} min left`;
+  el.innerHTML=L.map(b=>`<div class="buildrow" title="${escapeHtml(b.dir)}"><b>${escapeHtml(b.run)}</b> <span class="badge ${b.state==="failed"?"disc":"rev"}">${b.state==="failed"?"not built":"designer files"}</span> <span class="sub">${escapeHtml([BUILDTXT[b.state],b.state==="elsewhere"?b.msg:"",go(b)?Math.round(b.frac*100)+" %":"",go(b)?eta(b.eta_s):"",b.state==="elsewhere"?b.step||"":b.msg||""].filter(Boolean).join(" · "))}</span>${go(b)?`<div class="buildbar"><i style="width:${Math.round(b.frac*100)}%"></i></div>`:""}</div>`).join("")}
 function renderBuilds(){renderBuildList();document.querySelectorAll("[data-rebuild]").forEach(x=>{const b=BUILDS.find(q=>q.dir===x.dataset.rebuild);
   const sm=x.closest(".runmore")&&x.closest(".runmore").querySelector("summary");   // (the menu is closed: its More… shows it)
   if(b&&(b.state==="building"||b.state==="queued")){const t="Rebuilding…"+(b.frac!=null?" "+Math.round(b.frac*100)+" %":"");

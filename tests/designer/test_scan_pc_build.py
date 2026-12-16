@@ -119,3 +119,58 @@ def test_page_builds_rows():
         assert gone not in HTML
     assert 'L.innerHTML=`<div id="buildList"></div>`' in HTML and "function renderBuildList()" in HTML
     assert "data-rebuild=" in HTML and 'const t="Rebuilding…"' in HTML and 'sm.textContent=t' in HTML
+
+
+def test_microscope_pc_progress(tmp_path, monkeypatch):
+    # (2026-12-16d) the building computer writes its % into the run's lock every PROG_S; other designers show it, even
+    # when that computer's clock is wrong (2005 on one microscope PC: the lock's time 21 years old)
+    monkeypatch.setattr(D.Builder, "PROG_S", 0.05)
+    d = run_dir(tmp_path, "r")
+    (d / "designer").mkdir()
+    lock = d / "designer" / ".building"
+    pc = D.Builder()
+    assert pc.take_lock(lock) is None
+    pc._set(d, state="building", msg="recal_1: flake 3 of 10", frac=0.42, eta_s=300)
+    import threading
+    stop = threading.Event()
+    th = threading.Thread(target=pc._beat, args=(lock, stop, d), daemon=True)
+    th.start()
+    time.sleep(0.3)
+    info = json.loads(lock.read_text())
+    assert info["frac"] == 0.42 and info["step"] == "recal_1: flake 3 of 10" and info["n"] >= 2 and info["by"]
+    old = time.mktime((2005, 1, 5, 12, 0, 0, 0, 0, -1))
+    os.utime(lock, (old, old))                           # (the wrong clock)
+    other = D.Builder()
+    other.state[str(d)] = dict(run="r", dir=str(d), state="waiting", t=time.time())
+    other._polled = 0
+    b = {x["dir"]: x for x in other.status()}[str(d)]
+    assert b["state"] == "elsewhere" and b["frac"] == 0.42 and b["step"].startswith("recal_1") and "being built by" in b["msg"]
+    # still live as long as its count changes, though its time says 2005
+    pc._set(d, frac=0.9)
+    time.sleep(0.3)
+    os.utime(lock, (old, old))
+    monkeypatch.setattr(D.Builder, "LOCK_STALE_S", 0.5)
+    time.sleep(0.6)
+    other._polled = 0
+    assert {x["dir"]: x for x in other.status()}[str(d)]["frac"] == 0.9
+    # the count stops (that computer stopped): no longer shown as building
+    stop.set()
+    th.join()
+    os.utime(lock, (old, old))
+    other._polled = 0
+    other.status()
+    time.sleep(0.6)
+    other._polled = 0
+    st = {x["dir"]: x for x in other.status()}[str(d)]
+    assert st["state"] == "waiting"
+    # done: the lock gone, the designer files there
+    lock.unlink()
+    (d / "designer" / "bundle.json").write_text("{}")
+    other.state[str(d)]["state"] = "elsewhere"
+    other._polled = 0
+    assert {x["dir"]: x for x in other.status()}[str(d)]["state"] == "done"
+
+
+def test_page_shows_remote_progress():
+    assert 'b.state==="elsewhere"?b.step' in HTML and 'class="buildbar"' in HTML
+    assert "act2=b=>act(b)||(b&&b.state===\"waiting\")" in HTML
