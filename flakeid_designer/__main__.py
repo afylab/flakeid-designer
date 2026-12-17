@@ -96,7 +96,7 @@ for _r in (HERE.parent, HERE / "builder"):         # (2026-11-05y) `python flake
 # decode byte 0xba" (2026-11-20, third_2poly_run_1).  The files this program reads itself name their encoding.
 os.environ.setdefault("PYTHONUTF8", "1")
 APP = "flakeid-designer"
-VERSION = "2026-12-16i"
+VERSION = "2026-12-16j"
 CONFIG = Path.home() / ".flakeid_designer.json"
 LOG = Path.home() / ".flakeid_designer_log.txt"
 DEFAULT_PORT = 8765
@@ -5189,6 +5189,10 @@ class Handler(BaseHTTPRequestHandler):
                     with self.server.store.lock:              # (the plan file: one writer at a time)
                         pl, pf = S.store.afm_plan(b.get("id"))
                         R = pl.setdefault("results", {})
+                        if b.get("fresh"):                    # (2026-12-16j, by name: this flake's files start again)
+                            (pl.get("more") or {}).pop(str(n), None)
+                            if not pl.get("more"):
+                                pl.pop("more", None)
                         if b.get("add") and R.get(str(n)) is not None and R[str(n)].get("source") != str(f):
                             # (2026-11-04l, AFM file assignment: ＋ Add) another AFM file of the same flake, after its first
                             M = pl.setdefault("more", {}).setdefault(str(n), [])
@@ -5226,9 +5230,27 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(pl)
                 if path == "/api/afm/pickfile":
                     # (2026-11-04l, AFM file assignment: ＋ Add) one AFM file, the dialog opening in the list's AFM folder
+                    # (2026-12-16j: any file, so NanoScope's numbered ones (M3.001) can be chosen too)
                     fo, _ = afm_folder(S.store, pl)
-                    to = pick_file("AFM file of this flake (.spm)", ["spm"], fo)
+                    to = pick_file("AFM file of this flake (.spm, .001 …)", [], fo)
                     return self._json(dict(file=str(Path(to))) if to else dict(cancelled=True))
+                if path == "/api/afm/bynames":
+                    # (2026-12-16j) the AFM folder's files linked to the flakes by their names: {expr} a Python expression of
+                    # n (the flake's number in the list) giving the first part of its files' names (afmplan.match_names);
+                    # -> {match: {n: [files]}, rest: [files no flake got], folder}.  Kept with the list (afm_names) unless
+                    # {dry: true} (the page's preview as it is typed); the page then reads the files (/api/afm/analyse)
+                    fo, _ = afm_folder(S.store, pl)
+                    files = afm_files(fo) if fo else []
+                    try:
+                        match, rest = AP.match_names(b.get("expr"), [int(q["n"]) for q in pl.get("sites") or []], files)
+                    except ValueError as e:
+                        return self._json(dict(error=str(e)))
+                    if not b.get("dry"):
+                        with self.server.store.lock:
+                            pl, pf = S.store.afm_plan(b.get("id"))
+                            pl["afm_names"] = str(b.get("expr") or "").strip()
+                            pf.write_text(json.dumps(pl, indent=1), encoding="utf-8")
+                    return self._json(dict(match={str(k): v for k, v in match.items()}, rest=rest, folder=fo, n_files=len(files)))
                 if path == "/api/afm/tipoffset":
                     # (optional) where the tip really was at a scanned point: its AFM image matched to the site's 100x
                     # picture (afmplan.tip_offset); nothing changes until /api/afm/tip
