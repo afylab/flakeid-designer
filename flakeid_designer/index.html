@@ -323,6 +323,7 @@ dialog::backdrop{background:rgba(10,14,16,.5)}
 .afminame{width:150px;min-width:150px}.afminame>*{display:block;margin-bottom:6px}.afminame button{white-space:nowrap}
 .afmiopt canvas{width:240px!important;height:160px!important;max-width:none!important;display:block;border-radius:4px;cursor:zoom-in;background:var(--canvas)}
 .afmicell{width:220px;min-width:220px;font-size:12px}.afmicell>*{display:block;margin-bottom:3px}.afmicell img{width:220px;border-radius:4px;image-rendering:pixelated}
+.afmnames input{width:200px;font-family:var(--mono,monospace)}.afmpick{position:fixed;width:260px;display:flex;flex-direction:column;padding:6px;box-sizing:border-box;z-index:60}.afmpick input{width:100%;box-sizing:border-box;margin-bottom:4px}.afmpl{max-height:300px;min-height:0;flex:1 1 auto;overflow:auto;display:flex;flex-direction:column;gap:1px;margin-bottom:6px}.afmpick .afmpf{display:flex;justify-content:space-between;gap:8px;text-align:left;font-size:12px;padding:3px 6px;border:0;background:transparent;color:var(--ink);border-radius:4px;cursor:pointer}.afmpick .afmpf:hover:not(:disabled){background:var(--rule)}.afmpick .afmpf.on{color:var(--accent);cursor:default}
 .afmihead{display:flex!important;gap:4px;align-items:center}.afmihead .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.afmihead button{padding:0 6px}
 #imgAfm{display:grid;gap:4px;font-size:12px}#imgAfm img{width:100%;border-radius:6px;image-rendering:pixelated}
 /* Fabrication: the step viewer (device photos of each fabrication step) and the steps list */
@@ -1005,7 +1006,7 @@ const LOCAL=window.FLAKEID_LOCAL||null;
 // (2026-12-15b) this page's version: the designer's VERSION (__main__.py) it was released with.  After Update… the page
 // is read from the new files, but a designer that was not closed and opened again still runs the old program: newer
 // buttons then get "Make sure Z drive is connected" (an unknown request, e.g. Take image).  Said at once instead.
-const PAGE_VERSION="2026-12-16i";
+const PAGE_VERSION="2026-12-16j";
 function verCheck(){const v=LOCAL&&LOCAL.version,b=$("verBanner");if(!b)return;const old=!!v&&String(v)<PAGE_VERSION;b.hidden=!old;
   if(old){b.textContent="Updated: close the designer and open it again";b.title=`This page is ${PAGE_VERSION}; the designer program behind it is still ${v} (not restarted after Update…). Newer buttons, e.g. Take image, do not work until it is opened again.`}}
 // offline (portable version, offline.py): the drive not reachable, the stacks kept on this computer (OFFST: their state)
@@ -4198,7 +4199,7 @@ const afmPost=(u,b)=>fetch(u,{method:"POST",headers:AFMHDR,body:JSON.stringify(b
 const AFMFOLD={};          // AFM list id -> {folder, default, n (AFM files in it)}
 async function afmFold(id,how){
   const d=await afmPost(how==="change"?"/api/afm/pickdir":"/api/afm/folder",how==="change"?{id,change:true}:how==="reset"?{id,reset:true}:{id});
-  if(!d.error&&"folder" in d&&!d.cancelled)AFMFOLD[id]={folder:d.folder,default:!!d.default,n:(d.files||[]).length};
+  if(!d.error&&"folder" in d&&!d.cancelled)AFMFOLD[id]={folder:d.folder,default:!!d.default,n:(d.files||[]).length,files:d.files||[]};
   else if(!AFMFOLD[id]&&!d.error)AFMFOLD[id]={folder:d.folder||null,default:!!d.default,n:0};
   return d}
 // (2026-11-04n) the AFM files of a folder against the list's points (from "first file = point"): a mismatch is flagged
@@ -4208,7 +4209,7 @@ function afmCountAsk(P,d,first){const nf=(d.files||[]).length,np=(P.sites||[]).l
   return confirm(`${afmListNm(P)}: ${np} points${(first||1)>1?` (from point ${first}: ${np-first+1})`:""}, but ${nf} AFM file${nf===1?"":"s"} in ${pathTail(d.folder)}.\n\nRead them anyway?`)}
 function afmCountWarn(P,d,first){const nf=(d.files||[]).length,np=(P.sites||[]).length;if(nf&&afmCountBad(np,nf,first))alert(`${afmListNm(P)}: ${np} points, but ${nf} AFM file${nf===1?"":"s"} in ${pathTail(d.folder)}.`)}
 const AFMBADT="The number of AFM files does not match the number of points of the list";
-function afmFoldSet(id,d){if(d&&!d.error&&!d.cancelled&&"folder" in d)AFMFOLD[id]={folder:d.folder,default:!!d.default,n:(d.files||[]).length}}
+function afmFoldSet(id,d){if(d&&!d.error&&!d.cancelled&&"folder" in d)AFMFOLD[id]={folder:d.folder,default:!!d.default,n:(d.files||[]).length,files:d.files||[]}}
 function pathTail(p,n=3){const a=String(p||"").split(/[\\/]+/).filter(Boolean);return a.length>n?"…/"+a.slice(-n).join("/"):String(p||"")}   // (the last 3 folders; the whole path on hover, 2026-11-04e)
 function afmFoldHtml(id,pre,np,first){const F=AFMFOLD[id],bad=F&&F.n&&np!=null&&afmCountBad(np,F.n,first);
   return `<span class="sub" id="${pre}FoldTxt">AFM images folder: ${!F?"…":F.folder?`<code title="${escapeHtml(F.folder)}">${escapeHtml(pathTail(F.folder))}</code>${F.default?"":" (chosen for this list)"} · <span${bad?` class="afmbad" title="${AFMBADT}"`:""}>${bad?"⚠ ":""}<b>${F.n}</b> AFM file${F.n===1?"":"s"}</span>`:"none (choose one: Change folder…)"}</span>
@@ -4540,6 +4541,7 @@ function afmRender(){const B=$("afmBody");if(!$("afmDlg").open)return;const S=AF
       ${P.tip&&P.tip.offset?`<div class="sub afmok">Tip offset taken off every point: the scans landed X ${afmNum(P.tip.offset[0])}, Y ${afmNum(P.tip.offset[1])} (AFM units) from where they should${P.tip.site?` (measured at point ${P.tip.site})`:" (from an earlier list)"}. Save the list to the AFM again${P.tip.site?` and go on from point ${P.tip.site+1}`:""}. ${done?"":`<button id="afmTipOff">Remove the tip offset</button>`}</div>`:""}</div>`;
     const R=P.results||{};const nR=Object.keys(R).length;
     h+=`<div class="afmsec"><h4>4. AFM images</h4><div class="row">${afmFoldHtml(P.id,"afm",P.sites.length,AFM.first)}</div><div class="row"><button id="afmImp" title="Read the AFM files (.spm) of the folder above: in name order, to the list's points from the one given here">Import AFM images</button><label class="sub" title="The point the first image was taken at (if the run started later in the list)">first image = point <input type="number" id="afmFirst" min="1" value="${AFM.first}" style="width:56px"></label><span class="sub" id="afmImpMsg">${escapeHtml(AFM.imp||"")}</span></div>
+      <div class="row afmnames"><label class="sub" title="${AFMNAMEST}">names <input id="afmNames" spellcheck="false" autocomplete="off" placeholder='"M"+str(n)' value="${escapeHtml(afmNamesOf(P))}"></label><button id="afmNamesGo" title="Link the files of the folder above to the flakes by their names (the files of a flake that matches replace the ones it had)">Assign by name</button><span class="sub" id="afmNamesMsg"></span></div>
       ${P.sites.length?afmImgTable(P):""}${nR?afmTipHtml(P):""}</div>`}
   h+=`</div>`;
   B.innerHTML=h;afmCalibWire();
@@ -4626,7 +4628,7 @@ function afmRender(){const B=$("afmBody");if(!$("afmDlg").open)return;const S=AF
       AFM.imp=`${done-bad} image${done-bad===1?"":"s"} imported (points ${AFM.first}–${n-1})${bad?`, ${bad} could not be read`:""}${fs.length>done?`; ${fs.length-done} more files than points left`:""}.`;
       await afmLoadPlans();afmLoadAll();afmRender();if($("afmRunsDlg").open)afmRunsLoad()};
     B.querySelectorAll("[data-afmmove]").forEach(inp=>inp.onchange=async()=>{const r=await afmPost("/api/afm/assign",{id:P.id,from:+inp.dataset.afmmove,to:+inp.value});if(!r.error){AFM.plan=r;afmLoadAll();afmRender()}});
-    afmImgWire(P);afmTipWire(P)}
+    afmImgWire(P);afmNamesWire(P);afmTipWire(P)}
   if($("afmUseTip"))$("afmUseTip").onchange=e=>{AFM.useTip=e.target.checked};
   if($("afmOpenLatest"))$("afmOpenLatest").onclick=()=>afmUsePlan(afmLatestPlan());
   if(AFM.lastTip===undefined){AFM.lastTip=null;fetch("/api/afm/lasttip").then(r=>r.json()).then(j=>{AFM.lastTip=j&&j.offset?j:null;if(AFM.lastTip&&!AFM.plan)afmRender()}).catch(()=>{})}
@@ -4970,7 +4972,7 @@ function afmImgTable(P){const R=P.results||{},rows=P.sites.slice().sort((a,b)=>a
       <span class="sub">${x.scan_um} µm · noise ${x.noise_nm} nm${x.levels&&x.levels.length>1?` · other levels ${x.levels.slice(1).map(q=>q.step_nm).join(", ")} nm`:""}</span>
       ${k===0?`<label class="sub" title="The point this AFM file belongs to (imported in file order: a file one point off is moved here); 0 takes it off">point <input type="number" min="0" value="${s.n}" data-afmmove="${s.n}" style="width:52px"></label>`:""}</td>`};
   return `<div class="afmimgwrap"><table class="afmimgtab"><tbody>${rows.map(s=>{const f=FL[s.flake],FS=afmFilesOf(P,s.n);
-    return `<tr data-afmirow="${s.n}"><td class="afminame"><b>${s.n}. flake ${f&&f.rank!=null?f.rank:escapeHtml(s.flake)}</b>${s.t_nm?`<span class="sub">${s.t_nm} nm</span>`:""}<button data-afmiadd="${s.n}" title="Link an AFM file (.spm) to this flake, chosen by hand (the window opens in the list's AFM folder); a flake can have several">＋ Assign manually…</button></td>
+    return `<tr data-afmirow="${s.n}"><td class="afminame"><b>${s.n}. flake ${f&&f.rank!=null?f.rank:escapeHtml(s.flake)}</b>${s.t_nm?`<span class="sub">${s.t_nm} nm</span>`:""}<button data-afmiadd="${s.n}" title="Link AFM files to this flake by hand: click files of the list's AFM folder (a flake can have several); Other file… for one elsewhere">＋ Assign manually</button></td>
       <td class="afmiopt">${f?`<canvas data-afmithumb="${s.n}" width="360" height="240" title="The 100x picture"></canvas>`:`<span class="sub">not loaded</span>`}</td>
       ${FS.map((x,k)=>cell(s,x,k)).join("")}${FS.length?"":`<td class="afmicell afminone"><span class="sub">No AFM file</span></td>`}${"<td></td>".repeat(Math.max(0,nc-Math.max(1,FS.length)))}</tr>`}).join("")}</tbody></table></div>`}
 function afmImgWire(P){const B=$("afmBody");if(!B||!P)return;const m=t=>{const e=$("afmImpMsg");if(e)e.textContent=t};
@@ -4978,12 +4980,58 @@ function afmImgWire(P){const B=$("afmBody");if(!B||!P)return;const m=t=>{const e
     afmFlakePic(c,f,(TR[s.terrace]&&TR[s.terrace].t)||f.terraces.find(q=>!q.user)||f.terraces[0],false);
     c.onclick=()=>{const i=AFM.sites.findIndex(x=>x.f.id===f.id);if(i>=0&&f.frame)afmView(i);else status2("No 100x picture of this flake is loaded.")}});
   const fresh=async()=>{const all=await fetch("/api/afm/plans").then(r=>r.json()).catch(()=>null),np=Array.isArray(all)&&all.find(x=>x.id===P.id);if(np)AFM.plan=np;afmLoadAll();afmRender()};
-  B.querySelectorAll("[data-afmiadd]").forEach(b=>b.onclick=async()=>{const n=+b.dataset.afmiadd;
-    m("Choose the AFM file…");const d=await afmPost("/api/afm/pickfile",{id:P.id});if(d.cancelled){m("");return}if(d.error){m(d.error);return}
-    m(`Reading ${d.file.split(/[\\/]/).pop()} …`);const r=await afmPost("/api/afm/analyse",{id:P.id,file:d.file,site:n,add:true,want_plan:true});if(r.error){m(`${d.file.split(/[\\/]/).pop()}: ${r.error}`);return}
-    AFM.imp="";m("");if(r.plan&&r.plan.id===P.id)AFM.plan=r.plan;else await fresh();afmLoadAll();afmRender();const row=$("afmBody").querySelector(`tr[data-afmirow="${n}"]`);if(row)row.scrollIntoView({block:"nearest"})});
+  const link=async(n,file)=>{const nm=file.split(/[\\/]/).pop();m(`Reading ${nm} …`);const r=await afmPost("/api/afm/analyse",{id:P.id,file,site:n,add:true,want_plan:true});
+    if(r.error){m(`${nm}: ${r.error}`);return false}AFM.imp="";m("");if(r.plan&&r.plan.id===P.id)AFM.plan=r.plan;else await fresh();return true};
+  B.querySelectorAll("[data-afmiadd]").forEach(b=>b.onclick=e=>{e.stopPropagation();const n=+b.dataset.afmiadd;if(AFM.pick===n){afmPickClose();return}AFM.pick=n;AFM.pickQ="";afmPickOpen(P,b,link)});
+  if(AFM.pick){const b=B.querySelector(`[data-afmiadd="${AFM.pick}"]`);if(b)afmPickOpen(P,b,link);else AFM.pick=0}
   B.querySelectorAll("[data-afmiun]").forEach(b=>b.onclick=async()=>{const [n,k]=b.dataset.afmiun.split(":").map(Number);const r=await afmPost("/api/afm/unlink",{id:P.id,site:n,k});
     if(r.error){m(r.error);return}AFM.plan=r;afmLoadAll();afmRender()})}
+// (2026-12-16j) ＋ Assign manually: the AFM folder's files in a list under the button (click one: linked to the flake,
+// the list stays open for more; a file of this flake ✓, of another flake its number); Other file… = the file window
+function afmPickClose(){AFM.pick=0;const x=$("afmPick");if(x)x.remove()}
+async function afmPickOpen(P,btn,link){const n=AFM.pick,old=$("afmPick");if(old)old.remove();
+  const box=document.createElement("div");box.id="afmPick";box.className="copymenu afmpick";box.onclick=e=>e.stopPropagation();
+  box.innerHTML=`<input id="afmPickQ" placeholder="Filter" spellcheck="false" autocomplete="off" value="${escapeHtml(AFM.pickQ||"")}"><div class="afmpl"><span class="sub">…</span></div><button id="afmPickOther" title="Choose a file anywhere (a file window)">Other file…</button>`;
+  const rc=btn.getBoundingClientRect();box.style.left=Math.max(4,Math.min(rc.left,innerWidth-270))+"px";box.style.top=(rc.bottom+4)+"px";box.style.maxHeight=Math.max(160,innerHeight-rc.bottom-16)+"px";
+  ($("afmDlg").open?$("afmDlg"):document.body).appendChild(box);const W=btn.closest(".afmimgwrap");if(W)W.addEventListener("scroll",afmPickClose,{once:true});
+  if(!AFMFOLD[P.id]||!AFMFOLD[P.id].files)await afmFold(P.id);if(AFM.pick!==n||!box.isConnected)return;
+  const own={};for(const s of P.sites)afmFilesOf(P,s.n).forEach(x=>{if(x&&x.source)(own[x.source]=own[x.source]||[]).push(s.n)});
+  const F=(AFMFOLD[P.id]&&AFMFOLD[P.id].files)||[],L=box.querySelector(".afmpl"),Q=$("afmPickQ");
+  const draw=()=>{const q=Q.value.trim().toLowerCase();AFM.pickQ=Q.value;const fs=F.filter(f=>!q||f.split(/[\\/]/).pop().toLowerCase().includes(q));
+    L.innerHTML=fs.length?fs.map(f=>{const nm=f.split(/[\\/]/).pop(),o=own[f]||[],me=o.includes(n),oth=o.filter(k=>k!==n);
+      return `<button class="afmpf${me?" on":""}" data-afmpf="${escapeHtml(f)}"${me?` disabled title="Already linked to flake ${n}"`:` title="${escapeHtml(f)}"`}><span>${me?"✓ ":""}${escapeHtml(nm)}</span>${oth.length?`<span class="sub" title="Also linked to point ${oth.join(", ")}">${oth.join(", ")}</span>`:""}</button>`}).join("")
+      :`<span class="sub">${F.length?"No match":"No AFM files in the folder"}</span>`;
+    L.querySelectorAll("[data-afmpf]").forEach(x=>x.onclick=async()=>{x.disabled=true;if(await link(n,x.dataset.afmpf)){await afmLoadPlans();afmLoadAll();afmRender()}else x.disabled=false})};
+  Q.oninput=draw;draw();Q.focus();
+  $("afmPickOther").onclick=async()=>{const d=await afmPost("/api/afm/pickfile",{id:P.id});if(d.cancelled||!AFM.pick)return;if(d.error){const e=$("afmImpMsg");if(e)e.textContent=d.error;return}
+    if(await link(n,d.file)){await afmLoadPlans();afmLoadAll();afmRender()}}}
+document.addEventListener("click",e=>{if(AFM.pick&&!e.target.closest("#afmPick,[data-afmiadd]"))afmPickClose()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&AFM.pick&&$("afmPick")){e.preventDefault();e.stopPropagation();afmPickClose()}},true);
+// (2026-12-16j) Assign by name: a Python expression of n (the flake's number in the list) gives the first part of its
+// AFM files' names (before the first "."): "M"+str(n) links M3.001, M3.002 … to flake 3.  Checked by the server as it
+// is typed (afmplan.match_names), kept with the list and for the next list
+const AFMNAMEST='A Python expression of n, the flake\'s number in this list, giving the first part of its AFM files\' names (before the first "."). "M"+str(n): M3.001 and M3.002 belong to flake 3. Also f"M{n:03d}", str(n).zfill(2), n+100';
+function afmNamesOf(P){if(P&&P.afm_names)return P.afm_names;try{return localStorage.getItem("fd_afmnames")||""}catch(e){return""}}
+function afmNamesWire(P){const I=$("afmNames"),G=$("afmNamesGo"),M=$("afmNamesMsg");if(!I||!P)return;let tm=0,seq=0;
+  const show=(t,bad,tip)=>{M.textContent=t;M.classList.toggle("afmbad",!!bad);M.title=tip||""};
+  const look=async()=>{const q=++seq,e=I.value.trim();if(!e){show("");G.disabled=true;return}
+    const d=await afmPost("/api/afm/bynames",{id:P.id,expr:e,dry:true});if(q!==seq)return;
+    if(d.error){show(d.error,true);G.disabled=true;return}const k=Object.keys(d.match||{}),nf=k.reduce((a,x)=>a+d.match[x].length,0);G.disabled=!k.length;
+    const n1=P.sites.slice().sort((a,b)=>a.n-b.n)[0];
+    show(`${nf} file${nf===1?"":"s"} → ${k.length} of ${P.sites.length} flakes${d.rest&&d.rest.length?` · ${d.rest.length} unmatched`:""}`,!k.length,
+      (d.rest||[]).length?"Unmatched:\n"+d.rest.map(f=>f.split(/[\\/]/).pop()).join("\n"):"")};
+  I.oninput=()=>{clearTimeout(tm);tm=setTimeout(look,250)};
+  I.onkeydown=e=>{if(e.key==="Enter"&&!G.disabled){e.preventDefault();G.click()}};
+  G.onclick=async()=>{const e=I.value.trim();G.disabled=true;const d=await afmPost("/api/afm/bynames",{id:P.id,expr:e});if(d.error){show(d.error,true);G.disabled=false;return}
+    try{localStorage.setItem("fd_afmnames",e)}catch(x){}
+    const jobs=[];for(const n of Object.keys(d.match).map(Number).sort((a,b)=>a-b))d.match[n].forEach((f,i)=>jobs.push([n,f,i]));
+    let bad=[],k=0;for(const [n,f,i] of jobs){k++;show(`Reading ${k} of ${jobs.length}: ${f.split(/[\\/]/).pop()} …`);
+      const r=await afmPost("/api/afm/analyse",{id:P.id,file:f,site:n,fresh:i===0,add:i>0});if(r.error)bad.push(`${f.split(/[\\/]/).pop()}: ${r.error}`)}
+    const all=await fetch("/api/afm/plans").then(r=>r.json()).catch(()=>null),np=Array.isArray(all)&&all.find(x=>x.id===P.id);if(np)AFM.plan=np;
+    const nfl=Object.keys(d.match).length;AFM.namesDone=`${jobs.length-bad.length} file${jobs.length-bad.length===1?"":"s"} linked to ${nfl} flake${nfl===1?"":"s"}${bad.length?`, ${bad.length} could not be read`:""}`;AFM.namesBad=bad.join("\n");
+    await afmLoadPlans();afmLoadAll();afmRender();if($("afmRunsDlg").open)afmRunsLoad()};
+  if(AFM.namesDone){show(AFM.namesDone,!!AFM.namesBad,AFM.namesBad);G.disabled=!I.value.trim();AFM.namesDone="";AFM.namesBad=""}   // (the outcome stays until typed again)
+  else if(I.value.trim())look();else G.disabled=true}
 async function afmManualFiles(P){if(!P)return;const scan=String(P.scan||AFM.key||"");
   try{localStorage.setItem("fd_afmask:"+P.id,"1");localStorage.setItem("fd_afmlist:"+P.run+"|"+scan,P.id)}catch(e){}   // (no folder import by file order: the files are linked by hand)
   if($("afmDlg").open)$("afmDlg").close();if($("afmRunsDlg").open)$("afmRunsDlg").close();

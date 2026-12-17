@@ -517,3 +517,79 @@ def analyse_file(spm, out_png):
     return dict(file=Path(spm).name, scan_um=round(float(img.scan_um), 3), pixel_nm=round(float(img.pixel_nm), 3), channel=ch,
                 noise_nm=round(float(r["noise_nm"]), 3), bad_frac=round(float(r["bad_frac"]), 3), levels=levels,
                 range_nm=[round(lo, 2), round(hi, 2)], png=Path(out_png).name)
+
+
+# ---- (2026-12-16j) AFM files linked to flakes by their names: a Python expression of n (the flake's number in the
+# AFM list) gives the first part of its files' names (the part before the first "."), e.g. "M"+str(n) for M3.001,
+# M3.002 (flake 3).  Only a small safe part of Python is allowed: n, numbers, strings, + - // % and (), str() int()
+# len() abs() min() max(), f-strings (f"M{n:03d}"), and the string methods below; anything else is refused (and
+# numbers over 1000, so that no expression can make a huge string).
+NAME_FUNCS = {"str": str, "int": int, "len": len, "abs": abs, "min": min, "max": max}
+NAME_METHODS = {"zfill", "rjust", "ljust", "upper", "lower", "strip", "replace"}
+
+
+def name_rule(expr):
+    """The expression `expr` checked and compiled: a function n -> the first part of flake n's file names.  Raises
+    ValueError with what is wrong (not allowed, not Python)."""
+    import ast
+    expr = str(expr or "").strip()
+    if not expr:
+        raise ValueError("no expression")
+    try:
+        tree = ast.parse(expr, mode="eval")
+    except SyntaxError as e:
+        raise ValueError(f"not Python: {e.msg}") from None
+    ok = (ast.Expression, ast.BinOp, ast.UnaryOp, ast.Add, ast.Sub, ast.FloorDiv, ast.Mod, ast.USub, ast.UAdd,
+          ast.Constant, ast.Name, ast.Load, ast.Call, ast.Attribute, ast.JoinedStr, ast.FormattedValue, ast.keyword,
+          ast.Subscript, ast.Slice, ast.Index if hasattr(ast, "Index") else ast.Slice)
+    for x in ast.walk(tree):
+        if not isinstance(x, ok):
+            raise ValueError(f"not allowed here: {type(x).__name__}")
+        if isinstance(x, ast.Name) and x.id != "n" and x.id not in NAME_FUNCS:
+            raise ValueError(f"unknown name: {x.id} (use n, the flake's number)")
+        if isinstance(x, ast.Attribute) and x.attr not in NAME_METHODS:
+            raise ValueError(f"not allowed: .{x.attr}")
+        if isinstance(x, ast.Constant) and isinstance(x.value, (int, float)) and abs(x.value) > 1000:
+            raise ValueError("number too large")
+        if isinstance(x, ast.FormattedValue) and x.format_spec is not None and re.search(r"\d{4}", ast.dump(x.format_spec)):
+            raise ValueError("number too large")
+    code = compile(tree, "<name rule>", "eval")
+
+    def f(n):
+        v = eval(code, {"__builtins__": {}}, dict(NAME_FUNCS, n=int(n)))   # noqa: S307 (checked above)
+        if not isinstance(v, (str, int)):
+            raise ValueError(f"gives {type(v).__name__}, not a name")
+        v = str(v)
+        if len(v) > 200:
+            raise ValueError("name too long")
+        return v
+    return f
+
+
+def first_part(name):
+    """The first part of a file name: before its first "." (M3.001 -> M3, M3.scan2.spm -> M3)."""
+    return Path(str(name)).name.split(".", 1)[0]
+
+
+def match_names(expr, ns, files):
+    """The AFM files of `files` linked to each flake number of `ns` by the expression (name_rule): {n: [files in the
+    given order]} for the flakes with a file (names compared without case, as Windows does), and the files no flake
+    got.  ValueError when the expression is refused or fails for a flake."""
+    f = name_rule(expr)
+    want = {}
+    for n in ns:
+        try:
+            want.setdefault(f(n).lower(), []).append(int(n))
+        except ValueError as e:
+            raise ValueError(f"n={n}: {e}") from None
+        except Exception as e:                    # (e.g. str(n)[5] out of range: the expression's own error)
+            raise ValueError(f"n={n}: {type(e).__name__}: {e}") from None
+    out, rest = {}, []
+    for fi in files:
+        hit = want.get(first_part(fi).lower())
+        if hit:
+            for n in hit:
+                out.setdefault(n, []).append(fi)
+        else:
+            rest.append(fi)
+    return out, rest
