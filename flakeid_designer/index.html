@@ -997,7 +997,7 @@ const LOCAL=window.FLAKEID_LOCAL||null;
 // (2026-12-15b) this page's version: the designer's VERSION (__main__.py) it was released with.  After Update… the page
 // is read from the new files, but a designer that was not closed and opened again still runs the old program: newer
 // buttons then get "Make sure Z drive is connected" (an unknown request, e.g. Take image).  Said at once instead.
-const PAGE_VERSION="2026-12-16e";
+const PAGE_VERSION="2026-12-16f";
 function verCheck(){const v=LOCAL&&LOCAL.version,b=$("verBanner");if(!b)return;const old=!!v&&String(v)<PAGE_VERSION;b.hidden=!old;
   if(old){b.textContent="Updated: close the designer and open it again";b.title=`This page is ${PAGE_VERSION}; the designer program behind it is still ${v} (not restarted after Update…). Newer buttons, e.g. Take image, do not work until it is opened again.`}}
 // offline (portable version, offline.py): the drive not reachable, the stacks kept on this computer (OFFST: their state)
@@ -4749,9 +4749,19 @@ $("afmSiteFull").onclick=()=>{const x=afmSiteX();if(x)openImg(x.f,x.t||x.f.terra
 function afmMapFocus(x){const im=AFM._mapIm,V=AFM.mapV,cv=$("afmMap");if(!im||!V||!cv)return;
   if(im.mount){V.cx=x.chip[0]-im.b0[0];V.cy=x.chip[1]-im.b0[1]}else{const sc=CAT.scans[AFM.key];V.cx=(x.f.origin_px[0]+x.px[0])*sc.scale;V.cy=(x.f.origin_px[1]+x.px[1])*sc.scale}
   V.z=Math.max(V.z,8);afmMapDraw();cv.scrollIntoView({block:"nearest",behavior:"smooth"})}
+// (2026-12-16f) a block's / polygon run's map is in stage µm; its chips' pictures are turned ~180° there (chip_to_stage).
+// The map is shown turned back (Q: the inverse of the chips' mean chip_to_stage, made a pure turn / mirror), so each chip
+// looks as its own picture does everywhere else (the close-ups, the chip map, the 100x pictures).
+function afmMountQ(){const m=AFM.mount;if(!m)return null;if(m._Q!==undefined)return m._Q;let a=0,b=0,c=0,d=0,n=0;
+  (m.keys||[]).forEach(k=>{const T=CAT.scans[k]&&CAT.scans[k].chip_to_stage;if(!T)return;a+=T[0][0];b+=T[0][1];c+=T[1][0];d+=T[1][1];n++});
+  if(!n)return m._Q=null;const det=a*d-b*c;let O;
+  if(det>=0){const t=Math.atan2(c-b,a+d),C=Math.cos(t),S=Math.sin(t);O=[C,-S,S,C]}
+  else{const t=Math.atan2(c+b,a-d),C=Math.cos(t),S=Math.sin(t);O=[C,S,S,-C]}
+  return m._Q=[O[0],O[2],O[1],O[3]]}                       // (Oᵀ = O⁻¹)
+function afmMapM(k){const M=oriM(k),Q=afmMountQ();if(!Q)return M;return [M[0]*Q[0]+M[1]*Q[2],M[0]*Q[1]+M[1]*Q[3],M[2]*Q[0]+M[3]*Q[2],M[2]*Q[1]+M[3]*Q[3]]}
 function afmMapZoom(f,mx,my){const cv=$("afmMap"),im=AFM._mapIm,V=AFM.mapV;if(!cv||!im||!V)return;if(mx==null){mx=cv.width/2;my=cv.height/2}
-  const d0=oriInv(oriM(afmMapK(cv,im)*V.z),mx-cv.width/2,my-cv.height/2),ix=V.cx+d0[0],iy=V.cy+d0[1];V.z=Math.max(1,Math.min(60,V.z*f));
-  const d1=oriInv(oriM(afmMapK(cv,im)*V.z),mx-cv.width/2,my-cv.height/2);V.cx=ix-d1[0];V.cy=iy-d1[1];afmMapDraw()}
+  const d0=oriInv(afmMapM(afmMapK(cv,im)*V.z),mx-cv.width/2,my-cv.height/2),ix=V.cx+d0[0],iy=V.cy+d0[1];V.z=Math.max(1,Math.min(60,V.z*f));
+  const d1=oriInv(afmMapM(afmMapK(cv,im)*V.z),mx-cv.width/2,my-cv.height/2);V.cx=ix-d1[0];V.cy=iy-d1[1];afmMapDraw()}
 // (2026-12-16) the calibration points' suggestions (orange: where the fit so far puts a point not typed in yet), the
 // fit line, 📍 Add a point on the map (then a click on the map: a spot, its X, Y, Z typed in its card)
 const afmNumS=v=>(Math.round(v*10)/10).toString();
@@ -4778,10 +4788,10 @@ function afmMapWire(){const cv=$("afmMap");if(!cv||cv._wired)return;cv._wired=tr
   const pos=e=>{const b=cv.getBoundingClientRect();return [(e.clientX-b.left)*cv.width/b.width,(e.clientY-b.top)*cv.height/b.height]};
   cv.addEventListener("wheel",e=>{e.preventDefault();const p=pos(e);afmMapZoom(Math.exp(-e.deltaY*(e.deltaMode===1?0.05:0.0018)),p[0],p[1])},{passive:false});
   let drag=null,down=null;cv.addEventListener("pointerdown",e=>{drag=pos(e);down=drag.slice();cv.setPointerCapture(e.pointerId);cv.style.cursor="grabbing";e.preventDefault()});
-  cv.addEventListener("pointermove",e=>{if(!drag)return;const p=pos(e),V=AFM.mapV,d=oriInv(oriM(afmMapK(cv,AFM._mapIm)*V.z),p[0]-drag[0],p[1]-drag[1]);V.cx-=d[0];V.cy-=d[1];drag=p;afmMapDraw()});
+  cv.addEventListener("pointermove",e=>{if(!drag)return;const p=pos(e),V=AFM.mapV,d=oriInv(afmMapM(afmMapK(cv,AFM._mapIm)*V.z),p[0]-drag[0],p[1]-drag[1]);V.cx-=d[0];V.cy-=d[1];drag=p;afmMapDraw()});
   const up=e=>{drag=null;cv.style.cursor=AFM.pickSpot?"crosshair":"grab";
     // (2026-12-16) 📍 Add a point on the map: a click (not a drag) on the map places the calibration point
-    if(e.type==="pointerup"&&AFM.pickSpot&&down){const p=pos(e);if(Math.hypot(p[0]-down[0],p[1]-down[1])<6){const V=AFM.mapV,d=oriInv(oriM(afmMapK(cv,AFM._mapIm)*V.z),p[0]-cv.width/2,p[1]-cv.height/2);
+    if(e.type==="pointerup"&&AFM.pickSpot&&down){const p=pos(e);if(Math.hypot(p[0]-down[0],p[1]-down[1])<6){const V=AFM.mapV,d=oriInv(afmMapM(afmMapK(cv,AFM._mapIm)*V.z),p[0]-cv.width/2,p[1]-cv.height/2);
       afmSpotAt([V.cx+d[0],V.cy+d[1]])}}down=null};cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
   cv.addEventListener("dragstart",e=>e.preventDefault());
   cv.addEventListener("dblclick",e=>{const V=AFM.mapV,im=AFM._mapIm;V.z=1;V.cx=im.width/2;V.cy=im.height/2;afmMapDraw()});
@@ -4790,7 +4800,7 @@ function afmMapWire(){const cv=$("afmMap");if(!cv||cv._wired)return;cv._wired=tr
 // a block: its chips' overviews placed in the stage's frame (each by its chip_to_stage), the sites, the corners and
 // flakes used as references (numbered); the map's units are stage um from the corner of the block's bounding box
 function afmMapDrawMount(){const cv=$("afmMap"),im=AFM._mapIm,V=AFM.mapV;if(!cv||!im||!V)return;afmMapClamp();
-  const g=cv.getContext("2d"),k=afmMapK(cv,im)*V.z,M=oriM(k),X0=cv.width/2,Y0=cv.height/2;   // (turned / mirrored as the chip picture)
+  const g=cv.getContext("2d"),k=afmMapK(cv,im)*V.z,M=afmMapM(k),X0=cv.width/2,Y0=cv.height/2;   // (turned / mirrored as the chip pictures: afmMountQ)
   const toPx=p=>{const u=p[0]-im.b0[0]-V.cx,v=p[1]-im.b0[1]-V.cy;return [X0+M[0]*u+M[1]*v,Y0+M[2]*u+M[3]*v]},r=Math.min(7,2.5*Math.sqrt(V.z));
   g.fillStyle=getCss("--canvas");g.fillRect(0,0,cv.width,cv.height);g.imageSmoothingEnabled=V.z<4;
   AFM.mount.keys.forEach(key=>{const I=im.ims[key];if(!I)return;const sc=CAT.scans[key],T=sc.chip_to_stage,s=sc.px_um/sc.scale,o=toPx([T[0][2],T[1][2]]);
@@ -4806,11 +4816,8 @@ function afmMapDrawMount(){const cv=$("afmMap"),im=AFM._mapIm,V=AFM.mapV;if(!cv|
 // Each reference's view is kept across the page's redraws (AFM.ctxV).
 function afmCtx(c,im,sc,pt,label){afmCtxSet(c,im,sc,[pt[0]*sc.scale/sc.px_um,pt[1]*sc.scale/sc.px_um],label||"","cross")}
 function afmCtxSet(c,im,sc,ip,label,mark){const r=AFM.refs[+c.dataset.afmctx]||{},key=r.spot?"spot"+r.cu:r.flake||("corner"+r.corner);AFM.ctxV=AFM.ctxV||{};
-  const V=AFM.ctxV[key]||(AFM.ctxV[key]={z:1,pan:[0,0]}),T=AFM.mount&&sc.chip_to_stage;
-  // (2026-12-16e) a block / polygons: the map shows each chip turned by its chip_to_stage (~180° for polygons); the close-up the same
-  c._ctx={im,sc,ip,label,mark,V,T2:T?[T[0][0],T[0][1],T[1][0],T[1][1]]:null};c.title="Scroll to zoom, drag to move, double-click for 1.2 mm across";c.style.cursor="grab";c.style.touchAction="none";afmCtxDraw(c);afmCtxWire(c)}
-function afmCtxM(c){const C=c._ctx,M=oriM(c.width/(1200/C.sc.px_um*C.sc.scale)*C.V.z),T=C.T2;if(!T)return M;
-  return [M[0]*T[0]+M[1]*T[2],M[0]*T[1]+M[1]*T[3],M[2]*T[0]+M[3]*T[2],M[2]*T[1]+M[3]*T[3]]}
+  const V=AFM.ctxV[key]||(AFM.ctxV[key]={z:1,pan:[0,0]});c._ctx={im,sc,ip,label,mark,V};c.title="Scroll to zoom, drag to move, double-click for 1.2 mm across";c.style.cursor="grab";c.style.touchAction="none";afmCtxDraw(c);afmCtxWire(c)}
+function afmCtxM(c){const C=c._ctx;return oriM(c.width/(1200/C.sc.px_um*C.sc.scale)*C.V.z)}
 function afmCtxDraw(c){const C=c._ctx;if(!C)return;const g=c.getContext("2d"),V=C.V,M=afmCtxM(c),cx=C.ip[0]+V.pan[0],cy=C.ip[1]+V.pan[1],X0=c.width/2,Y0=c.height/2;
   g.setTransform(1,0,0,1,0,0);g.fillStyle=getCss("--canvas");g.fillRect(0,0,c.width,c.height);g.imageSmoothingEnabled=V.z<3;
   g.setTransform(M[0],M[2],M[1],M[3],X0-M[0]*cx-M[1]*cy,Y0-M[2]*cx-M[3]*cy);g.drawImage(C.im,0,0);g.setTransform(1,0,0,1,0,0);
