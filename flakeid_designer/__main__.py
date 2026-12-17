@@ -96,7 +96,7 @@ for _r in (HERE.parent, HERE / "builder"):         # (2026-11-05y) `python flake
 # decode byte 0xba" (2026-11-20, third_2poly_run_1).  The files this program reads itself name their encoding.
 os.environ.setdefault("PYTHONUTF8", "1")
 APP = "flakeid-designer"
-VERSION = "2026-12-16g"
+VERSION = "2026-12-16h"
 CONFIG = Path.home() / ".flakeid_designer.json"
 LOG = Path.home() / ".flakeid_designer_log.txt"
 DEFAULT_PORT = 8765
@@ -4978,7 +4978,13 @@ class Handler(BaseHTTPRequestHandler):
                 if path == "/api/afm/typed":             # (2026-11-03q) reference X / Y / Z as typed
                     r = afm_typed(S.store, b.get("key"), b.get("data"), True)
                     return self._json(r, 400 if r.get("error") else 200)
-                builder_main()                           # (numpy, flakeid on the path)
+                if path == "/api/afm/readpos":           # (2026-12-16h) Fill: the AFM's X / Y / Z from its screen
+                    try:
+                        from . import afmread as AR
+                    except ImportError:
+                        import afmread as AR             # type: ignore
+                    return self._json(AR.read_afm_position(keep_failed=Path.home() / ".flakeid_designer_afm_fill"))
+                builder_main()                         # (numpy, flakeid on the path)
                 try:
                     from . import afmplan as AP
                 except ImportError:
