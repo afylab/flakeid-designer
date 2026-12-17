@@ -96,7 +96,7 @@ for _r in (HERE.parent, HERE / "builder"):         # (2026-11-05y) `python flake
 # decode byte 0xba" (2026-11-20, third_2poly_run_1).  The files this program reads itself name their encoding.
 os.environ.setdefault("PYTHONUTF8", "1")
 APP = "flakeid-designer"
-VERSION = "2026-12-16h"
+VERSION = "2026-12-16i"
 CONFIG = Path.home() / ".flakeid_designer.json"
 LOG = Path.home() / ".flakeid_designer_log.txt"
 DEFAULT_PORT = 8765
@@ -5200,7 +5200,8 @@ class Handler(BaseHTTPRequestHandler):
                         else:
                             R[str(n)] = r
                         pf.write_text(json.dumps(pl, indent=1), encoding="utf-8")
-                    return self._json(r)
+                    # (2026-12-16i, 4. AFM images › Assign manually: the list as now, with the file linked)
+                    return self._json(dict(r, plan=pl) if b.get("want_plan") else r)
                 if path == "/api/afm/unlink":
                     # (2026-11-04l, AFM file assignment: ✕) one AFM file taken off a point (k: 0 the first, then the added);
                     # the first taken off: the next added one becomes the first
