@@ -41,7 +41,7 @@ def viewer_and_flakes(res: Path):
 def h100(vd: Path):
     h = (vd / "index.html").read_text(encoding="utf-8")
     i = h.index("const H100=") + 11
-    return json.loads(h[i:h.index(";\n", i)])
+    return json.loads(h[i:h.index(";\n", i)]) or {}   # (H100=null: a piece without 100x pictures)
 
 
 def piece(res: Path, radius_um=120.0, log=print):

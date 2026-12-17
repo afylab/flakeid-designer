@@ -87,7 +87,9 @@ def t100x(R, material=None):
 def h100(viewer: Path) -> dict:
     h = (viewer / "index.html").read_text(encoding="utf-8")
     i = h.index("const H100=") + 11
-    return json.loads(h[i:h.index(";\n", i)])
+    # (2026-12-16k) a piece without 100x pictures (H100=null, e.g. the run ended before it was imaged at 100x): none,
+    # so the rest of the run is still built (BN22_27_run_1's third piece stopped its whole build)
+    return json.loads(h[i:h.index(";\n", i)]) or {}
 
 
 def read_bytes(path, tries=4, wait_s=2.0):
