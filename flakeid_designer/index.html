@@ -315,7 +315,7 @@ dialog::backdrop{background:rgba(10,14,16,.5)}
 .afmrefs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}   /* (2026-12-16g: always 2 a row, more below) */
 @media (max-width:700px){.afmrefs{grid-template-columns:minmax(0,1fr)}}
 .afmref{border:1px solid var(--rule);border-radius:8px;padding:8px;display:grid;gap:6px;min-width:0}#afmDlg canvas{position:static!important;inset:auto!important;display:block;height:auto!important;max-width:100%}.afmref canvas{width:100%;height:auto;border-radius:6px;background:var(--canvas)}
-.afmref .row input{width:92px}.afmref .row input[data-afmx],.afmref .row input[data-afmy]{width:118px}.afmok{color:var(--accent)}.afmbad{color:#c0392b}
+.afmref .row input{width:92px}.afmref .row input[data-afmx],.afmref .row input[data-afmy],.afmref .row input[data-afmz]{width:118px}.afmok{color:var(--accent)}.afmbad{color:#c0392b}
 .afmres{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}.afmres .it{border:1px solid var(--rule);border-radius:8px;padding:6px;font-size:12px;display:grid;gap:4px}
 .afmres img{width:100%;border-radius:4px;image-rendering:pixelated}
 #imgAfm{display:grid;gap:4px;font-size:12px}#imgAfm img{width:100%;border-radius:6px;image-rendering:pixelated}
@@ -999,7 +999,7 @@ const LOCAL=window.FLAKEID_LOCAL||null;
 // (2026-12-15b) this page's version: the designer's VERSION (__main__.py) it was released with.  After Update… the page
 // is read from the new files, but a designer that was not closed and opened again still runs the old program: newer
 // buttons then get "Make sure Z drive is connected" (an unknown request, e.g. Take image).  Said at once instead.
-const PAGE_VERSION="2026-12-16g";
+const PAGE_VERSION="2026-12-16h";
 function verCheck(){const v=LOCAL&&LOCAL.version,b=$("verBanner");if(!b)return;const old=!!v&&String(v)<PAGE_VERSION;b.hidden=!old;
   if(old){b.textContent="Updated: close the designer and open it again";b.title=`This page is ${PAGE_VERSION}; the designer program behind it is still ${v} (not restarted after Update…). Newer buttons, e.g. Take image, do not work until it is opened again.`}}
 // offline (portable version, offline.py): the drive not reachable, the stacks kept on this computer (OFFST: their state)
@@ -1979,7 +1979,21 @@ function fmapOpen(keep,focus,key){if(focus){FMAP.focus=focus;FMAP.go=focus}else 
   if(focus)FMAP.key=focus.f.scan;else if(key)FMAP.key=key;else if(!keep||!scans.includes(FMAP.key))FMAP.key=scans.includes(FMAP.key)?FMAP.key:scans[0]||null;
   sel.innerHTML=scans.map(k=>`<option value="${escapeHtml(k)}"${k===FMAP.key?" selected":""}>${escapeHtml(k)} (${RESALL.filter(x=>x.f.scan===k).length})</option>`).join("");sel.hidden=scans.length<2;
   const n=RESALL.filter(x=>x.f.scan===FMAP.key).length;$("fmapTitle").textContent=FMAP.key?`${n} flake${n===1?"":"s"} · ${FMAP.key}`:"No flakes shown";
+  FMAP.nums=FMAP.key?fmapAfmNums(FMAP.key):null;
+  $("fmapCv").title=FMAP.nums&&FMAP.nums.n?`#n: the flake's place in the AFM list (${FMAP.nums.n} flakes${/:polygons$|:block/.test(FMAP.nums.akey)?", of all the "+(/:polygons$/.test(FMAP.nums.akey)?"polygons":"chips of the block"):""}); scroll to zoom, drag to move`:"Scroll to zoom, drag to move";
   if(!$("fmapDlg").open)$("fmapDlg").showModal();fmapWire();fmapLoad()}
+// (2026-12-16h) the chip map's numbers: each flake's place in the AFM list of its chip (a polygon run, a block: of all
+// its polygons / chips, as one list), as the AFM list shows it (the list open in the AFM window, else the one it
+// makes: kept flakes in its scan order); flakes not in that list: no number.  {ids: Map(flake id -> n), n, name}
+function fmapAfmNums(key){const f0=CAT&&CAT.flakes.find(f=>f.scan===key);if(!f0)return null;const run=f0.run;
+  let MT=null;try{MT=afmMountOf(run,key)}catch(e){}
+  const akey=MT?`${run}:${MT.poly?"polygons":"block"+MT.m}`:key,ids=new Map();
+  const sites=[];if($("afmDlg").open&&AFM.key===akey&&AFM.sites.length){AFM.sites.forEach((x,i)=>{ids.set(x.f.id,x.n??i+1);sites.push({f:x.f,t:x.t})});return {ids,sites,n:ids.size,akey}}
+  const fl=CAT.flakes.filter(f=>!f.manual&&f.run===run&&(MT?MT.keys.includes(f.scan):f.scan===key));
+  const keep={};["flakes","only","key","mount","mountAvail","lists","draft","fellBack","keptSig","minusN","sites"].forEach(k=>keep[k]=AFM[k]);
+  try{Object.assign(AFM,{flakes:fl,only:"kept",key:akey,mount:MT,mountAvail:MT,lists:[],draft:null,fellBack:false});afmSites();
+    AFM.sites.forEach((x,i)=>{ids.set(x.f.id,i+1);sites.push({f:x.f,t:x.t})})}catch(e){return null}finally{Object.assign(AFM,keep)}
+  return {ids,sites,n:ids.size,akey}}
 function fmapLoad(){const sc=FMAP.key&&CAT.scans[FMAP.key];if(!sc){FMAP.im=null;fmapDraw();return}
   const shown=()=>{if(FMAP.whole&&FMAP.im){FMAP.whole=false;FMAP.V={z:1,cx:FMAP.im.width/2,cy:FMAP.im.height/2}}fmapGo();if((FMAP.hits||[]).some(h=>h.f.scan===FMAP.key))fmapFit();else fmapDraw()};   // (a flake searched: in view)
   if(FMAP.im&&FMAP.im._src===sc.file){shown();return}
@@ -1993,6 +2007,7 @@ function fmapDraw(){const cv=$("fmapCv"),g=cv.getContext("2d");g.setTransform(1,
   const M=fmapM(),X0=cv.width/2,Y0=cv.height/2,T=(ix,iy)=>{const u=ix-V.cx,v=iy-V.cy;return [X0+M[0]*u+M[1]*v,Y0+M[2]*u+M[3]*v]};
   g.imageSmoothingEnabled=V.z<4;g.setTransform(M[0],M[2],M[1],M[3],X0-M[0]*V.cx-M[1]*V.cy,Y0-M[2]*V.cx-M[3]*V.cy);g.drawImage(im,0,0);g.setTransform(1,0,0,1,0,0);
   RESALL.forEach((x,i)=>{if(x.f.scan!==FMAP.key||!x.f.origin_px)return;FMAP.pts.push({q:T(...fmapPx(x.f,x.t)),i,x})});
+  if(FMAP.nums)FMAP.nums.sites.forEach(x=>{if(x.f.scan!==FMAP.key||!x.f.origin_px||FMAP.pts.some(o=>o.x.f.id===x.f.id))return;FMAP.pts.push({q:T(...fmapPx(x.f,x.t)),i:-1,x})});   // (the AFM list's flakes, also those the Library's filters hide)
   const fo=FMAP.focus&&FMAP.focus.f.scan===FMAP.key&&FMAP.focus.f.origin_px?FMAP.focus:null;let foP=null;
   if(fo){foP=FMAP.pts.find(o=>o.x.f.id===fo.f.id);if(!foP){foP={q:T(...fmapPx(fo.f,fo.t)),i:-1,x:fo};FMAP.pts.push(foP)}}
   const hitP=(FMAP.hits||[]).filter(h=>h.f.scan===FMAP.key&&h.f.origin_px).map(h=>{let o=FMAP.pts.find(o=>o.x.f.id===h.f.id);if(!o){o={q:T(...fmapPx(h.f,h.t)),i:-1,x:h};FMAP.pts.push(o)}return o});
@@ -2000,8 +2015,13 @@ function fmapDraw(){const cv=$("fmapCv"),g=cv.getContext("2d");g.setTransform(1,
   FMAP.pts.forEach(({q})=>{g.fillStyle="#ff2d2d";g.strokeStyle="#000";g.beginPath();g.arc(q[0],q[1],r,0,7);g.fill();g.stroke()});
   [foP,...hitP].forEach(o=>{if(!o)return;g.lineWidth=3;g.strokeStyle="#00f0ff";g.beginPath();g.arc(o.q[0],o.q[1],r+9,0,7);g.stroke();g.lineWidth=1.5});
   g.font="bold 15px sans-serif";g.textAlign="center";g.textBaseline="bottom";g.lineJoin="round";
-  FMAP.pts.forEach(({q,i,x})=>{if(q[0]<-60||q[1]<-30||q[0]>cv.width+60||q[1]>cv.height+30)return;const t=`${i>=0?"#"+(i+1)+" ":""}${x.f.rank!=null?"F"+String(x.f.rank).padStart(3,"0"):x.f.id}`;
-    g.lineWidth=4;g.strokeStyle="#000";g.strokeText(t,q[0],q[1]-r-3);g.fillStyle="#fff";g.fillText(t,q[0],q[1]-r-3)});
+  // (2026-12-16h) a label not over another one: above its dot, else below, right or left of it (the AFM list's flakes first)
+  const boxes=[],nOf=x=>FMAP.nums&&FMAP.nums.ids.get(x.f.id);
+  FMAP.pts.slice().sort((a,b)=>(nOf(a.x)??1e9)-(nOf(b.x)??1e9)).forEach(({q,x})=>{if(q[0]<-60||q[1]<-30||q[0]>cv.width+60||q[1]>cv.height+30)return;const nn=nOf(x),t=`${nn!=null?"#"+nn+" ":""}${x.f.rank!=null?"F"+String(x.f.rank).padStart(3,"0"):x.f.id}`;
+    const w=g.measureText(t).width+4,h=17,at=[[q[0],q[1]-r-3],[q[0],q[1]+r+3+h],[q[0]+r+5+w/2,q[1]+h/2],[q[0]-r-5-w/2,q[1]+h/2]];
+    const box=p=>[p[0]-w/2,p[1]-h,p[0]+w/2,p[1]],hit=b=>boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]);
+    const p=at.find(p=>!hit(box(p)))||at[0];boxes.push(box(p));
+    g.lineWidth=4;g.strokeStyle="#000";g.strokeText(t,p[0],p[1]);g.fillStyle="#fff";g.fillText(t,p[0],p[1])});
   g.textAlign="start";g.textBaseline="alphabetic";
   const pxum=sc.scale/sc.px_um*afmMapK(cv,im)*V.z,nice=[10,20,50,100,200,500,1000,2000,5000],L=nice.find(v=>v*pxum>=cv.width*0.1)||5000,w=L*pxum,x0=cv.width-w-24,y0=cv.height-22;
   g.fillStyle="rgba(0,0,0,.55)";g.fillRect(x0-10,y0-26,w+20,36);g.fillStyle="#fff";g.fillRect(x0,y0,w,4);g.font="14px sans-serif";g.textAlign="center";g.fillText(L>=1000?(L/1000)+" mm":L+" µm",x0+w/2,y0-8);g.textAlign="start"}
@@ -4484,7 +4504,7 @@ function afmRender(){const B=$("afmBody");if(!$("afmDlg").open)return;const S=AF
   else if(!P&&!done&&S.length)h+=`<div class="afmsec"><div class="row"><button id="afmManual" title="Scan these ${S.length} flakes on the AFM by hand: no reference flakes and no AFM point file; then link each flake's AFM files to it (AFM file assignment)">Manual AFM</button></div></div>`;
   h+=`<div${MAN?" hidden":""}>`;
   // (2026-12-16) 2. calibration: points on the map (📍) or reference flakes, each with the AFM X, Y (Z) typed there
-  const xyz=(i,r)=>`<div class="row"><label class="sub">X <input type="number" step="any" data-afmx="${i}" value="${escapeHtml(String(r.afm[0]??""))}"></label><label class="sub">Y <input type="number" step="any" data-afmy="${i}" value="${escapeHtml(String(r.afm[1]??""))}"></label><label class="sub">Z <input type="number" step="any" data-afmz="${i}" value="${escapeHtml(String(r.afm[2]??""))}"></label></div>${done?"":`<div class="sub afmsug" data-afmsug="${i}" style="color:#ffb454"></div>`}`;
+  const xyz=(i,r)=>`<div class="row"><label class="sub">X <input type="number" step="any" data-afmx="${i}" value="${escapeHtml(String(r.afm[0]??""))}"></label><label class="sub">Y <input type="number" step="any" data-afmy="${i}" value="${escapeHtml(String(r.afm[1]??""))}"></label><label class="sub">Z <input type="number" step="any" data-afmz="${i}" value="${escapeHtml(String(r.afm[2]??""))}"></label>${!done&&AFM_FILL?`<button data-afmfill="${i}" title="X, Y, Z from the NanoScope window's status bar (bottom right of its window: X: … µm | Y: … µm), read from the screen; the status bar's piece read is shown below">Fill</button>`:""}</div>${(c=>`<img data-afmfillimg="${i}" alt=""${c?` src="${c.src}" title="${escapeHtml(c.title)}"`:" hidden"} style="display:block;max-width:100%;margin-top:4px;border-radius:4px;image-rendering:pixelated">`)(AFM_FILLCROP.get(r))}${done?"":`<div class="sub afmsug" data-afmsug="${i}" style="color:#ffb454"></div>`}`;
   const SPOT_T="Put the AFM's crosshair on a spot you can recognise on the chip map (a chip corner, a flake, a scratch), zoom in on the map and click that spot, then type the AFM's X, Y (and Z) there. 1 point: only the shift (the chip taken as not turned); 2 points far apart: the turn too; 3 or more: also the scale, and a check of the fit (misfit). Each point typed in suggests the AFM X, Y of the other points (orange).";
   h+=`<div class="afmsec"><h4>2. Calibrate: microscope → AFM</h4>
     ${done?"":`<div class="row afmcal"><button id="afmSpotAdd"${AFM.pickSpot?' aria-pressed="true" style="background:#ffb454;color:#000"':""} title="${escapeHtml(SPOT_T)}">${AFM.pickSpot?"Click the spot on the map…":"📍 Add a point on the map"}</button>${P?"":`<button id="afmRefAdd" title="A flake as a calibration point: the larger flake farthest from the points so far, with its 100x picture and a cross on a sharp corner (more precise than a spot on the map)">＋ Reference flake</button>`}${afmPoly()?`<label class="sub" title="One calibration for all polygons (they were scanned in one stage frame: a point anywhere counts for all), or each polygon its own (its points only: if the sample moved between them, or for the best accuracy in each)">Calibration <select id="afmPerPoly"${P?" disabled":""}><option value="0"${AFM.perPoly?"":" selected"}>one for all polygons</option><option value="1"${AFM.perPoly?" selected":""}>each polygon</option></select></label>`:""}</div>`}
@@ -4782,8 +4802,24 @@ function afmPickMode(on){AFM.pickSpot=on;const b=$("afmSpotAdd"),cv=$("afmMap");
   if(b){b.textContent=on?"Click the spot on the map…":"📍 Add a point on the map";if(on){b.setAttribute("aria-pressed","true");b.style.background="#ffb454";b.style.color="#000"}else{b.removeAttribute("aria-pressed");b.style.background="";b.style.color=""}}
   if(cv){cv.style.cursor=on?"crosshair":"grab";if(on)cv.scrollIntoView({block:"nearest",behavior:"smooth"})}}
 function afmCalibWire(){const b=$("afmSpotAdd");if(b)b.onclick=()=>afmPickMode(!AFM.pickSpot);
+  document.querySelectorAll("[data-afmfill]").forEach(f=>f.onclick=()=>afmFill(+f.dataset.afmfill,f));
   const pp=$("afmPerPoly");if(pp)pp.onchange=()=>{AFM.perPoly=pp.value==="1";try{localStorage.setItem("afmPerPoly",AFM.perPoly?"1":"0")}catch(e){}AFM.ok3d=null;afmCalibUpdate()};
   afmCalibUpdate()}
+// (2026-12-16h) Fill: the AFM's X, Y, Z read from the NanoScope window's status bar on this (the AFM's, Windows) PC:
+// /api/afm/readpos (afmread.py: the status bar's text, else a screenshot read); the piece of the screen read shown
+// under the point.  Only on Windows (or localStorage afmFill=1: tests)
+const AFM_FILLCROP=new WeakMap();   // (each point's piece of the screen read, while the window is open)
+const AFM_FILL=LOCAL&&(/Windows/.test(navigator.userAgent)||(()=>{try{return localStorage.getItem("afmFill")==="1"}catch(e){return false}})());
+async function afmFill(i,btn){const B=$("afmBody");if(!B)return;btn.disabled=true;const t0=btn.textContent;btn.textContent="…";
+  let r;try{r=await afmPost("/api/afm/readpos",{})}catch(e){r={error:String(e)}}
+  btn.disabled=false;btn.textContent=t0;
+  const img=B.querySelector(`[data-afmfillimg="${i}"]`);
+  const ref=AFM.refs[i];if(ref){if(r&&r.crop)AFM_FILLCROP.set(ref,{src:r.crop,title:r.error?r.error:`Read (${r.src}): X ${r.x_text??r.x}, Y ${r.y_text??r.y}${r.z!=null?", Z "+(r.z_text??r.z):""}`});else AFM_FILLCROP.delete(ref)}
+  if(img){const c=ref&&AFM_FILLCROP.get(ref);if(c){img.src=c.src;img.title=c.title;img.hidden=false}else img.hidden=true}
+  if(!r||r.error||r.x==null||r.y==null){btn.classList.add("afmbad");btn.title=(r&&r.error)||"not read";status2(`Fill: ${(r&&r.error)||"not read"}`);return}
+  btn.classList.remove("afmbad");
+  [["x",r.x_text??r.x],["y",r.y_text??r.y],["z",r.z_text??r.z]].forEach(([a,v])=>{const q=B.querySelector(`[data-afm${a}="${i}"]`);if(q&&v!=null)q.value=String(v)});
+  const q=B.querySelector(`[data-afmx="${i}"]`);if(q)q.dispatchEvent(new Event("input"))}
 // a click on the map (map units) -> a spot on the chip there
 function afmSpotAt(m){let key,cu;
   if(AFM.mount){const im=AFM._mapIm;if(!im||!im.b0)return;const w=afmStageToChip([m[0]+im.b0[0],m[1]+im.b0[1]]);if(!w){status2("Click on a chip.");return}key=w.key;cu=w.c}
