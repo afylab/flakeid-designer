@@ -997,7 +997,7 @@ const LOCAL=window.FLAKEID_LOCAL||null;
 // (2026-12-15b) this page's version: the designer's VERSION (__main__.py) it was released with.  After Update… the page
 // is read from the new files, but a designer that was not closed and opened again still runs the old program: newer
 // buttons then get "Make sure Z drive is connected" (an unknown request, e.g. Take image).  Said at once instead.
-const PAGE_VERSION="2026-12-16d";
+const PAGE_VERSION="2026-12-16e";
 function verCheck(){const v=LOCAL&&LOCAL.version,b=$("verBanner");if(!b)return;const old=!!v&&String(v)<PAGE_VERSION;b.hidden=!old;
   if(old){b.textContent="Updated: close the designer and open it again";b.title=`This page is ${PAGE_VERSION}; the designer program behind it is still ${v} (not restarted after Update…). Newer buttons, e.g. Take image, do not work until it is opened again.`}}
 // offline (portable version, offline.py): the drive not reachable, the stacks kept on this computer (OFFST: their state)
@@ -4806,8 +4806,11 @@ function afmMapDrawMount(){const cv=$("afmMap"),im=AFM._mapIm,V=AFM.mapV;if(!cv|
 // Each reference's view is kept across the page's redraws (AFM.ctxV).
 function afmCtx(c,im,sc,pt,label){afmCtxSet(c,im,sc,[pt[0]*sc.scale/sc.px_um,pt[1]*sc.scale/sc.px_um],label||"","cross")}
 function afmCtxSet(c,im,sc,ip,label,mark){const r=AFM.refs[+c.dataset.afmctx]||{},key=r.spot?"spot"+r.cu:r.flake||("corner"+r.corner);AFM.ctxV=AFM.ctxV||{};
-  const V=AFM.ctxV[key]||(AFM.ctxV[key]={z:1,pan:[0,0]});c._ctx={im,sc,ip,label,mark,V};c.title="Scroll to zoom, drag to move, double-click for 1.2 mm across";c.style.cursor="grab";c.style.touchAction="none";afmCtxDraw(c);afmCtxWire(c)}
-function afmCtxM(c){const C=c._ctx;return oriM(c.width/(1200/C.sc.px_um*C.sc.scale)*C.V.z)}
+  const V=AFM.ctxV[key]||(AFM.ctxV[key]={z:1,pan:[0,0]}),T=AFM.mount&&sc.chip_to_stage;
+  // (2026-12-16e) a block / polygons: the map shows each chip turned by its chip_to_stage (~180° for polygons); the close-up the same
+  c._ctx={im,sc,ip,label,mark,V,T2:T?[T[0][0],T[0][1],T[1][0],T[1][1]]:null};c.title="Scroll to zoom, drag to move, double-click for 1.2 mm across";c.style.cursor="grab";c.style.touchAction="none";afmCtxDraw(c);afmCtxWire(c)}
+function afmCtxM(c){const C=c._ctx,M=oriM(c.width/(1200/C.sc.px_um*C.sc.scale)*C.V.z),T=C.T2;if(!T)return M;
+  return [M[0]*T[0]+M[1]*T[2],M[0]*T[1]+M[1]*T[3],M[2]*T[0]+M[3]*T[2],M[2]*T[1]+M[3]*T[3]]}
 function afmCtxDraw(c){const C=c._ctx;if(!C)return;const g=c.getContext("2d"),V=C.V,M=afmCtxM(c),cx=C.ip[0]+V.pan[0],cy=C.ip[1]+V.pan[1],X0=c.width/2,Y0=c.height/2;
   g.setTransform(1,0,0,1,0,0);g.fillStyle=getCss("--canvas");g.fillRect(0,0,c.width,c.height);g.imageSmoothingEnabled=V.z<3;
   g.setTransform(M[0],M[2],M[1],M[3],X0-M[0]*cx-M[1]*cy,Y0-M[2]*cx-M[3]*cy);g.drawImage(C.im,0,0);g.setTransform(1,0,0,1,0,0);
