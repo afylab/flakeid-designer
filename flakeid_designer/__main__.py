@@ -96,7 +96,7 @@ for _r in (HERE.parent, HERE / "builder"):         # (2026-11-05y) `python flake
 # decode byte 0xba" (2026-11-20, third_2poly_run_1).  The files this program reads itself name their encoding.
 os.environ.setdefault("PYTHONUTF8", "1")
 APP = "flakeid-designer"
-VERSION = "2026-12-16l"
+VERSION = "2026-12-18a"
 CONFIG = Path.home() / ".flakeid_designer.json"
 LOG = Path.home() / ".flakeid_designer_log.txt"
 DEFAULT_PORT = 8765
@@ -1478,7 +1478,7 @@ class Store:
             # (2026-11-25) "<flake>.note": a comment about the flake, with who wrote it
             out = [dict(id=k, data=dict(e.get("body") or {}, by=e.get("by")) if k.endswith(".note") else e.get("body", {}))
                    for k, e in latest.items()
-                   if any((e.get("body") or {}).get(k) for k in ("decision", "stars", "clean", "afmoff", "tchoice", "afmdec", "tset", "hist", "note"))]   # ("<flake>.stars", ".clean", ".afmoff", ".tchoice", ".afmdec", "<terrace>.tset")
+                   if any((e.get("body") or {}).get(k) for k in ("decision", "stars", "clean", "afmoff", "tchoice", "afmdec", "tset", "hist", "note", "claude"))]   # ("<flake>.stars", ".clean", ".afmoff", ".tchoice", ".afmdec", ".claude", "<terrace>.tset")
             self._lists["review"] = (sig, out, latest)
             return sig, out, latest
 
@@ -4058,7 +4058,7 @@ def afm_copy_list(store, AP, pid):
 
 
 # ---- (2026-11-27a) the lists and saves of the page through sharegate.py (a slow share is never waited on long)
-REVIEW_KEYS = ("decision", "stars", "clean", "afmoff", "tchoice", "afmdec", "tset", "hist", "note")
+REVIEW_KEYS = ("decision", "stars", "clean", "afmoff", "tchoice", "afmdec", "tset", "hist", "note", "claude")
 OUTBOXED = ("review", "seen", "archived", "terraces", "manual", "designs")   # saved here first (stacks: see do_PUT)
 LIVE = dict(store=None)                             # the server's store (the outbox uploads to its data folder)
 _OTHER_STORES = {}
