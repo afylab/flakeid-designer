@@ -6,12 +6,23 @@ Install once per computer
   Mac:     double-click "Install shortcut (Mac).command"   (uses python3; macOS may ask to allow it the first time)
   This puts a "FlakeIdentifier Designer" icon on the desktop (Mac: also in Applications; drag it to the Dock).
 
+More documentation (in the docs folder, next to this one)
+  docs/how_it_works.md   the scan program and the designer together: where a run's files are, how runs are built,
+                         updating, moving a run on the share
+  docs/afm_runs.md       AFM runs: lists, calibration (points on the map, Fill), the AFM file, AFM images
+  docs/claude_kept.md    Claude kept: flakes picked by Claude Code
+
 Use
   Four views (buttons at the top), in the order of the work:
-    Library   scan runs, the flakes found, screening (keep / discard)
-    Plan      design the stack (Design with Claude is here)
-    Stack     assemble it at the stacker: pick-up order, live camera, pictures, where each layer really went
-    Finalize  the finished stack on a picture from the better microscope; Export to KLayout
+    Library      scan runs, the flakes found, screening (keep / discard), AFM runs
+    Plan         design the stack (Design with Claude is here)
+    Stack        assemble it at the stacker: pick-up order, live camera, pictures, where each layer really went
+    Fabrication  the device photos of each fabrication step, the finished stack on a picture from the better
+                 microscope; Export to KLayout (called Finalize below)
+  User (top bar; "Who are you?" until chosen): your runs, the runs you loaded and your name on decisions follow you
+  to any computer (a file in your own folder on the share, Microscope Images/<Name>/flakeid_designer_user.json).
+  Library: + Add run adds a run from any folder; tick a run to load its flakes.  Show filters them: kept, discarded,
+  automatically discarded, Claude kept, AFM screened and kept / discarded, used, not screened.
   Directory (next to the view buttons): whose scan results, stacks and decisions; switch to another person's.
   Right-hand panel: Flake info (the selected layer), Visibility (overlap, contacts, layer images, outlines, planned
   positions, hBN, grid), plus Design with Claude in Plan and Steps in Stack.  In Stack the pick-up marker is always
