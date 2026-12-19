@@ -1,5 +1,7 @@
 # FlakeIdentifier analysis reference
 
+> **This is an older copy.** The current version is in [afylab/Flake-Finder](https://github.com/afylab/Flake-Finder/blob/main/docs/manual.md), where the scan program is developed. For the designer, start at [how_it_works.md](how_it_works.md).
+
 This document describes the analysis: how flakes are found in an optical scan, how their thickness is estimated,
 how they are scored, what the outputs are, how the models are calibrated, the supporting tools and the Python API.
 Scanning chips at the microscope (the Python scan program, `python -m flakeid.scope`) is described in

@@ -18,6 +18,18 @@ designs: it loads the scan results, lets you screen the flakes, plans stacks, ch
 device through its fabrication steps and exports to KLayout. It runs on your own computer in the browser (or as a
 desktop app); its installer sets up Python and the packages it needs. Developed in the Young Lab, UCSB.
 
+## Documentation
+
+| you want to | read |
+|---|---|
+| understand how the scan program and the designer fit together, where a run's files are, how runs are built, updating | [docs/how_it_works.md](docs/how_it_works.md) |
+| use the designer: screening, stacks, the stacker, KLayout, offline | [flakeid_designer/README.txt](flakeid_designer/README.txt) |
+| take flakes to the AFM and bring the images back (AFM runs) | [docs/afm_runs.md](docs/afm_runs.md) |
+| have Claude pick the flakes it would keep | [docs/claude_kept.md](docs/claude_kept.md) |
+| stack files and fabrication steps (formats) | [docs/stack_workflow.md](docs/stack_workflow.md) |
+| scan chips, set up the microscope PC | [afylab/Flake-Finder](https://github.com/afylab/Flake-Finder): `docs/scan_guide.md` |
+| how flakes, thickness and scores are computed | [afylab/Flake-Finder](https://github.com/afylab/Flake-Finder): `docs/manual.md` |
+
 This repository holds the designer (`flakeid_designer/`) and a copy of the FlakeIdentifier analysis code it builds its
 runs with. The scan program itself, which finds and images the flakes at the microscope, is developed in
 [afylab/Flake-Finder](https://github.com/afylab/Flake-Finder).
@@ -45,9 +57,12 @@ The parts of FlakeIdentifier:
 | `tools/archive/` | one-off analyses and labelling-set makers from development, kept for reference (see its README) |
 | `tests/` | tests of the designer and its builders (`python -m pytest tests`) |
 | `flats/` | flat fields (not in git; see `flats/README.md`) |
-| `docs/scan_guide.md` | **how to scan**: step-by-step use of the scan program, common mistakes, setup and calibration |
+| `docs/how_it_works.md` | the scan program and the designer together: data, builds, updating, moving a run, notes for developers |
+| `docs/afm_runs.md` | AFM runs: lists, calibration, the AFM file, AFM images |
+| `docs/claude_kept.md` | Claude kept: flakes picked by Claude Code |
 | `docs/stack_workflow.md` | the designer's stack folders and fabrication steps (formats) |
-| `docs/manual.md` | the detailed original manual (partly out of date) |
+| `docs/scan_guide.md` | how to scan: an older copy; the current one is in afylab/Flake-Finder |
+| `docs/manual.md` | the analysis reference: an older copy; the current one is in afylab/Flake-Finder |
 
 Data (scans, images, results, label sets) is not in the repository.
 

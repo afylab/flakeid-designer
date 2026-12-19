@@ -1,5 +1,7 @@
 # Scanning chips with the autoscanner
 
+> **This is an older copy.** The current version is in [afylab/Flake-Finder](https://github.com/afylab/Flake-Finder/blob/main/docs/scan_guide.md), where the scan program is developed. For the designer, start at [how_it_works.md](how_it_works.md).
+
 How to scan exfoliated chips on the BX51 with the FlakeIdentifier scan program: the program finds each chip's edges,
 scans it at 10x, finds the flakes while it scans, and takes 100x images of the best ones. Results open in a chip
 viewer and in the vdW Stack Designer.
