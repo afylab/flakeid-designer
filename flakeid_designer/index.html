@@ -1007,7 +1007,7 @@ const LOCAL=window.FLAKEID_LOCAL||null;
 // (2026-12-15b) this page's version: the designer's VERSION (__main__.py) it was released with.  After Update… the page
 // is read from the new files, but a designer that was not closed and opened again still runs the old program: newer
 // buttons then get "Make sure Z drive is connected" (an unknown request, e.g. Take image).  Said at once instead.
-const PAGE_VERSION="2026-12-18a";
+const PAGE_VERSION="2026-12-25a";
 function verCheck(){const v=LOCAL&&LOCAL.version,b=$("verBanner");if(!b)return;const old=!!v&&String(v)<PAGE_VERSION;b.hidden=!old;
   if(old){b.textContent="Updated: close the designer and open it again";b.title=`This page is ${PAGE_VERSION}; the designer program behind it is still ${v} (not restarted after Update…). Newer buttons, e.g. Take image, do not work until it is opened again.`}}
 // offline (portable version, offline.py): the drive not reachable, the stacks kept on this computer (OFFST: their state)
@@ -1133,10 +1133,22 @@ let BASE=null,RUNS={},RUNDATA={},runsReady=false,firstBuild=true,assets=null;
 const blobUrl=id=>"/_blob/"+id;
 (LOCAL?Promise.resolve(null):fetch("catalog.json").then(r=>r.ok?r.json():null).catch(()=>null)).then(c=>{BASE=c||{flakes:[],atlases:[],thumbs:[],scans:{},atlas_size:4096};maybeBuild()});
 setTimeout(()=>{if(!runsReady){runsReady=true;maybeBuild()}},12000);
-function loadRunBundles(){Object.entries(RUNS).forEach(([rid,R])=>{if(!runOn(rid))return;const X=RUNDATA[rid];if(X&&X._bundle===R.bundle)return;
-  RUNDATA[rid]={_loading:true,_bundle:R.bundle};
-  fetch(blobUrl(R.bundle)).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>{j._bundle=R.bundle;RUNDATA[rid]=j})
-    .catch(()=>{RUNDATA[rid]={error:true,_bundle:R.bundle}}).then(maybeBuild)})}
+// (2026-12-25a) a run built again while this page has it loaded (the microscope PC builds a run chip by chip and adds the
+// IR pictures at the end of the scan: a run opened before that showed no IR pictures until the designer was opened
+// again; Refresh did not help) is loaded again: R.bundle_v is its bundle.json's time.  Its flakes stay as they are until
+// the new ones are here; a 100x window or a screening under way goes on with the new ones (relinkFlakes).
+const bundleKey=R=>R.bundle+"@"+(R.bundle_v||0);
+let RELOADED=false;
+function loadRunBundles(){Object.entries(RUNS).forEach(([rid,R])=>{if(!runOn(rid))return;const X=RUNDATA[rid],key=bundleKey(R);
+  if(X&&(X._bundle===key||X._next===key))return;
+  const again=!!(X&&X.kind==="flakeid-designer-bundle");
+  if(again)X._next=key;else RUNDATA[rid]={_loading:true,_bundle:key};
+  fetch(blobUrl(R.bundle),{cache:"no-cache"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
+    .then(j=>{j._bundle=key;if(again&&RUNDATA[rid]!==X)return;RUNDATA[rid]=j;if(again)RELOADED=true})
+    .catch(()=>{if(again){if(RUNDATA[rid]===X){X._next=null;setTimeout(loadRunBundles,20000)}}else RUNDATA[rid]={error:true,_bundle:key}}).then(maybeBuild)})}
+function relinkFlakes(){const nf=f=>(f&&FL[f.id])||f;
+  if(SCREEN.list){const a=SCREEN.all,l=SCREEN.list;if(a)SCREEN.all=a.map(nf);SCREEN.list=l===a?SCREEN.all:l.map(nf)}
+  if(IMG.f&&!IMG.f.manual){const g=FL[IMG.f.id];if(g&&g!==IMG.f){const t=IMG.t&&g.terraces.find(x=>x.id===IMG.t.id);IMG.f=g;if(t)IMG.t=t;if($("imgDlg").open)$("imgIr").hidden=!g.img_ir}}}
 // the catalog is built as the runs arrive (each run's flakes as soon as its bundle is loaded: before, nothing until the
 // last one, 2026-10-16); several arrivals in a moment make one build
 let buildT=0;
@@ -1162,6 +1174,7 @@ function buildCatalog(){const B=BASE;
   Object.values(MANUAL||{}).forEach(m=>{if(!m||!m.picture||!m.picture.url||(m.outline||[]).length<6||!(+m.thickness_nm>0))return;
     const ai=cat.atlases.push(m.picture.url)-1;try{cat.flakes.push(manualFlake(m,ai))}catch(e){}});        // (flakes imported by hand)
   CAT=cat;FL={};TR={};cat.flakes.forEach(f=>{FL[f.id]=f;f.terraces.forEach(t=>{TR[t.id]={t,f}})});applyDrawn(false);tfixApply();setTimeout(tfixCount,0);
+  if(RELOADED){RELOADED=false;try{relinkFlakes()}catch(e){console.error(e)}}
   ATL=cat.atlases.map(src=>{if(!ATLCACHE[src]){const im=new Image();im.onload=()=>draw();im.src=src;ATLCACHE[src]=im}return ATLCACHE[src]});
   const scans=[...new Set(cat.flakes.filter(f=>!f.archived).map(f=>f.scan))];const fs=$("fScan"),cur=fs.value;fs.innerHTML=`<option value="all">all</option>`;
   scans.forEach(s=>{const o=document.createElement("option");o.value=s;o.textContent=s;fs.appendChild(o)});if(scans.includes(cur))fs.value=cur;
