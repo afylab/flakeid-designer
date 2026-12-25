@@ -96,7 +96,7 @@ for _r in (HERE.parent, HERE / "builder"):         # (2026-11-05y) `python flake
 # decode byte 0xba" (2026-11-20, third_2poly_run_1).  The files this program reads itself name their encoding.
 os.environ.setdefault("PYTHONUTF8", "1")
 APP = "flakeid-designer"
-VERSION = "2026-12-18a"
+VERSION = "2026-12-25a"
 CONFIG = Path.home() / ".flakeid_designer.json"
 LOG = Path.home() / ".flakeid_designer_log.txt"
 DEFAULT_PORT = 8765
@@ -925,19 +925,25 @@ class Store:
         try:
             src = rj if rj.is_file() else bj
             mt = src.stat().st_mtime
+            # (2026-12-25a) bundle_v: the bundle's own time.  A build writes run.json, then bundle.json last: a page that
+            # has the run loaded loads it again when this changes (the IR pictures added at the end of a scan)
+            try:
+                bmt = mt if src is bj else bj.stat().st_mtime
+            except OSError:
+                bmt = mt
             hit = self.cache.get(str(src))
-            if hit and hit[0] == mt:
+            if hit and hit[0] == (mt, bmt):
                 return hit[1]
             j = json.loads(src.read_text(encoding="utf-8"))
             if j.get("kind") not in ("flakeid-designer-bundle", "flakeid-designer-run"):
                 return None
             doc = dict(run=j.get("run") or ddir.parent.name, title=j.get("title") or j.get("run") or ddir.parent.name,
-                       created=j.get("created"), added=int(mt * 1000),
+                       created=j.get("created"), added=int(mt * 1000), bundle_v=int(bmt * 1000),
                        n_flakes=j.get("n_flakes", len(j.get("flakes", []))), materials=j.get("materials", []),
                        scans=list(j.get("scans", {}) if isinstance(j.get("scans"), dict) else j.get("scans", [])),
                        files_list=j.get("files", []), path=str(ddir.parent), started=run_started(ddir.parent),
                        pieces=run_pieces(ddir.parent))
-            self.cache[str(src)] = (mt, doc)
+            self.cache[str(src)] = ((mt, bmt), doc)
             return doc
         except (OSError, ValueError):
             return None
